@@ -86,6 +86,38 @@ class AcademicViewModel @Inject constructor(
         }
     }
 
+    fun submitHifzEntries(requests: List<CreateHifzLogRequest>) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, statusMessage = null, error = null)
+            var failed = 0
+            requests.forEach { r ->
+                if (safeApiCall(json) { apiService.createHifzLog(r) } is ApiResult.Error) failed++
+            }
+            _uiState.value = _uiState.value.copy(
+                isLoading = false,
+                statusMessage = if (failed == 0) "হিফজ এন্ট্রি সফলভাবে সংরক্ষিত হয়েছে।" else null,
+                error = if (failed > 0) "$failed টি এন্ট্রি সংরক্ষণ করা যায়নি।" else null
+            )
+            loadHifzAndKitab()
+        }
+    }
+
+    fun submitKitabEntries(requests: List<CreateKitabLogRequest>) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, statusMessage = null, error = null)
+            var failed = 0
+            requests.forEach { r ->
+                if (safeApiCall(json) { apiService.createKitabLog(r) } is ApiResult.Error) failed++
+            }
+            _uiState.value = _uiState.value.copy(
+                isLoading = false,
+                statusMessage = if (failed == 0) "আজকের কিতাব পাঠ সফলভাবে সংরক্ষিত হয়েছে!" else null,
+                error = if (failed > 0) "$failed টি এন্ট্রি সংরক্ষণ করা যায়নি।" else null
+            )
+            loadHifzAndKitab()
+        }
+    }
+
     fun loadHifzAndKitab() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
