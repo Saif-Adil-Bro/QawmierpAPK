@@ -15,6 +15,9 @@ object Routes {
     const val FEES = "fees"
     const val NOTIFICATIONS = "notifications"
     const val SETTINGS = "settings"
+    const val STUDENT_ATTENDANCE = "student_attendance"
+    const val STUDENT_ACADEMIC = "student_academic"
+    const val STUDENT_EXAMS = "student_exams"
 }
 
 fun resolveHomeRouteForUser(user: UserDto?): String {

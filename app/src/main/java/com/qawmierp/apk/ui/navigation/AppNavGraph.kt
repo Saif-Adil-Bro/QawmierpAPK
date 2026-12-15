@@ -19,6 +19,9 @@ import com.qawmierp.apk.ui.auth.RegisterScreen
 import com.qawmierp.apk.ui.dashboard.AdminDashboardScreen
 import com.qawmierp.apk.ui.portal.StudentPortalScreen
 import com.qawmierp.apk.ui.portal.TeacherPortalScreen
+import com.qawmierp.apk.ui.portal.StudentAttendanceScreen
+import com.qawmierp.apk.ui.portal.StudentAcademicScreen
+import com.qawmierp.apk.ui.portal.StudentExamsScreen
 import com.qawmierp.apk.ui.utility.FeesScreen
 import com.qawmierp.apk.ui.utility.NotificationsScreen
 import com.qawmierp.apk.ui.utility.SettingsScreen
@@ -85,6 +88,15 @@ fun AppNavGraph(sessionExpired: Boolean) {
         }
         composable(Routes.STUDENT_PORTAL) {
             StudentPortalScreen(onNavigate = { navController.navigate(it) })
+        }
+        composable(Routes.STUDENT_ATTENDANCE) {
+            StudentAttendanceScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.STUDENT_ACADEMIC) {
+            StudentAcademicScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.STUDENT_EXAMS) {
+            StudentExamsScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.STUDENTS) {
             StudentsScreen(onBack = { navController.popBackStack() })

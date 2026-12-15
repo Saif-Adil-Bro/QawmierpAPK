@@ -35,9 +35,9 @@ private val studentDrawer = listOf(
     SNav("দৈনিক পড়া ও অ্যাসাইনমেন্ট", Icons.Default.MenuBook, null),
     SNav("ডিজিটাল আইডি কার্ড", Icons.Default.Badge, null),
     SNav("সনদপত্র ও প্রত্যয়ন", Icons.Default.EmojiEvents, null),
-    SNav("দৈনিক হাজিরা রেকর্ড", Icons.Default.CalendarMonth, null),
-    SNav("হিফজ ও কিতাবাত অগ্রগতি", Icons.Default.School, null),
-    SNav("পরীক্ষা ও ফলাফল শিট", Icons.Default.EmojiEvents, null),
+    SNav("দৈনিক হাজিরা রেকর্ড", Icons.Default.CalendarMonth, Routes.STUDENT_ATTENDANCE),
+    SNav("হিফজ ও কিতাবাত অগ্রগতি", Icons.Default.School, Routes.STUDENT_ACADEMIC),
+    SNav("পরীক্ষা ও ফলাফল শিট", Icons.Default.EmojiEvents, Routes.STUDENT_EXAMS),
     SNav("ফি ও পেমেন্ট হিস্ট্রি", Icons.Default.CreditCard, Routes.FEES),
     SNav("অভিযোগ, পরামর্শ ও সাক্ষাতকার", Icons.Default.Feedback, null),
     SNav("ক্লাস ও পরীক্ষার রুটিন", Icons.Default.DateRange, null),
@@ -48,9 +48,9 @@ private val studentDrawer = listOf(
 
 private val studentBottom = listOf(
     SNav("হোম", Icons.Default.Dashboard, Routes.STUDENT_PORTAL),
-    SNav("হাজিরা", Icons.Default.CalendarMonth, null),
-    SNav("হিফজ", Icons.Default.School, null),
-    SNav("ফলাফল", Icons.Default.EmojiEvents, null),
+    SNav("হাজিরা", Icons.Default.CalendarMonth, Routes.STUDENT_ATTENDANCE),
+    SNav("হিফজ", Icons.Default.School, Routes.STUDENT_ACADEMIC),
+    SNav("ফলাফল", Icons.Default.EmojiEvents, Routes.STUDENT_EXAMS),
     SNav("ফি", Icons.Default.CreditCard, Routes.FEES)
 )
 
@@ -58,9 +58,9 @@ private data class QuickItem(val title: String, val sub: String, val icon: Image
 
 private val quickItems = listOf(
     QuickItem("আজকের পড়া", "সবক ও কাজ", Icons.Default.MenuBook, Color(0xFFECFDF5), Color(0xFF047857), null),
-    QuickItem("দৈনিক হাজিরা", "মাসিক উপস্থিতি", Icons.Default.CalendarMonth, Color(0xFFF1F5F9), Color(0xFF334155), null),
-    QuickItem("হিফজ ও পাঠ", "সবক ও আমুখতা", Icons.Default.School, Color(0xFFF1F5F9), Color(0xFF334155), null),
-    QuickItem("পরীক্ষার ফলাফল", "মার্কশিট ও মেধাস্থান", Icons.Default.EmojiEvents, Color(0xFFF1F5F9), Color(0xFF334155), null),
+    QuickItem("দৈনিক হাজিরা", "মাসিক উপস্থিতি", Icons.Default.CalendarMonth, Color(0xFFF1F5F9), Color(0xFF334155), Routes.STUDENT_ATTENDANCE),
+    QuickItem("হিফজ ও পাঠ", "সবক ও আমুখতা", Icons.Default.School, Color(0xFFF1F5F9), Color(0xFF334155), Routes.STUDENT_ACADEMIC),
+    QuickItem("পরীক্ষার ফলাফল", "মার্কশিট ও মেধাস্থান", Icons.Default.EmojiEvents, Color(0xFFF1F5F9), Color(0xFF334155), Routes.STUDENT_EXAMS),
     QuickItem("ফি ও রসিদ", "পেমেন্ট হিস্ট্রি", Icons.Default.CreditCard, Color(0xFFF1F5F9), Color(0xFF334155), Routes.FEES),
     QuickItem("ক্লাস রুটিন", "ঘণ্টা ও বিষয়", Icons.Default.DateRange, Color(0xFFF1F5F9), Color(0xFF334155), null),
     QuickItem("ছুটির আবেদন", "বার্তা ও ছুটি", Icons.Default.Send, Color(0xFFF1F5F9), Color(0xFF334155), null)
