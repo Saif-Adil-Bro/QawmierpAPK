@@ -20,7 +20,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "DEFAULT_BASE_URL", "\"https://qawmierp.example.com/api/mobile/\"")
+        // Staging default (director-approved resume 2026-12-16); switch to
+        // production URL before any pilot/release build.
+        buildConfigField("String", "DEFAULT_BASE_URL", "\"https://qawmierp-staging.netlify.app/api/mobile/\"")
         buildConfigField("String", "MOBILE_API_KEY", "\"dev-mobile-api-key\"")
     }
 

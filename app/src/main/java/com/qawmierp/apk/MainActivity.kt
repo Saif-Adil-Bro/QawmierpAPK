@@ -30,19 +30,17 @@ class MainActivity : ComponentActivity() {
             val lang by sessionManager.languageFlow.collectAsState()
             val sessionExpired by sessionManager.sessionExpiredFlow.collectAsState()
 
-            val locale = Locale(lang)
-            Locale.setDefault(locale)
-            val config = Configuration(resources.configuration).apply { setLocale(locale) }
-            // Wrap the Activity (instead of replacing it) so Hilt can still unwrap to the Activity,
-            // while resources resolve with the selected locale.
-            val localizedResources = createConfigurationContext(config).resources
-            val localizedContext = remember(lang) {
+            val localizedActivityContext = remember(lang) {
+                val locale = Locale(lang)
+                Locale.setDefault(locale)
+                val config = Configuration(resources.configuration).apply { setLocale(locale) }
+                val resContext = createConfigurationContext(config)
                 object : ContextWrapper(this@MainActivity) {
-                    override fun getResources(): Resources = localizedResources
+                    override fun getResources(): Resources = resContext.resources
                 }
             }
 
-            CompositionLocalProvider(LocalContext provides localizedContext) {
+            CompositionLocalProvider(LocalContext provides localizedActivityContext) {
                 QawmiErpTheme {
                     AppNavGraph(sessionExpired = sessionExpired)
                 }
