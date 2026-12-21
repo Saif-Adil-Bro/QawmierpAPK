@@ -3,6 +3,8 @@ package com.qawmierp.apk.core.network
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import retrofit2.Response
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 
 @Serializable
 private data class ErrorEnvelope(
@@ -46,9 +48,16 @@ suspend fun <T> safeApiCall(
                 httpCode = response.code()
             )
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IOException) {
+        ApiResult.Error(
+            message = e.localizedMessage ?: "Network error",
+            isNetworkError = true
+        )
     } catch (e: Exception) {
         ApiResult.Error(
-            message = e.localizedMessage ?: "Network error"
+            message = e.localizedMessage ?: "Unknown error"
         )
     }
 }

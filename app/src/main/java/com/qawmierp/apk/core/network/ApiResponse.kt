@@ -30,6 +30,8 @@ sealed class ApiResult<out T> {
     data class Error(
         val message: String,
         val code: String? = null,
-        val httpCode: Int? = null
+        val httpCode: Int? = null,
+        /** True only for transport failures (no HTTP response) — safe to queue offline. */
+        val isNetworkError: Boolean = false
     ) : ApiResult<Nothing>()
 }

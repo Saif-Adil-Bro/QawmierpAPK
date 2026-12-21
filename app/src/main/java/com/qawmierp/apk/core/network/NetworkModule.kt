@@ -1,6 +1,7 @@
 package com.qawmierp.apk.core.network
 
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import com.qawmierp.apk.BuildConfig
 import com.qawmierp.apk.core.storage.SessionManager
 import dagger.Module
 import dagger.Provides
@@ -50,7 +51,9 @@ object NetworkModule {
         tokenAuthenticator: TokenAuthenticator
     ): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
+            // BODY logs passwords/tokens — debug builds only, never release.
+            level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
+                    else HttpLoggingInterceptor.Level.NONE
         }
         return OkHttpClient.Builder()
             .addInterceptor(authInterceptor)

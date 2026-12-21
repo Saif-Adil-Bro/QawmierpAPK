@@ -22,7 +22,8 @@ data class ExamsUiState(
     val leaves: List<LeaveDto> = emptyList(),
     val holidays: List<HolidayDto> = emptyList(),
     val admissions: List<AdmissionDto> = emptyList(),
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val error: String? = null
 )
 
 @HiltViewModel
@@ -41,15 +42,23 @@ class ExamsViewModel @Inject constructor(
     fun loadAll() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
-            val exams = (safeApiCall(json) { api.getExams() } as? ApiResult.Success)?.data ?: emptyList()
-            val results = (safeApiCall(json) { api.getExamResults() } as? ApiResult.Success)?.data ?: emptyList()
-            val routines = (safeApiCall(json) { api.getExamRoutines() } as? ApiResult.Success)?.data ?: emptyList()
-            val leaves = (safeApiCall(json) { api.getLeaves() } as? ApiResult.Success)?.data ?: emptyList()
-            val holidays = (safeApiCall(json) { api.getHolidays() } as? ApiResult.Success)?.data ?: emptyList()
-            val admissions = (safeApiCall(json) { api.getAdmissions() } as? ApiResult.Success)?.data ?: emptyList()
+            val examsRes = safeApiCall(json) { api.getExams() }
+            val exams = (examsRes as? ApiResult.Success)?.data ?: emptyList()
+            val resultsRes = safeApiCall(json) { api.getExamResults() }
+            val results = (resultsRes as? ApiResult.Success)?.data ?: emptyList()
+            val routinesRes = safeApiCall(json) { api.getExamRoutines() }
+            val routines = (routinesRes as? ApiResult.Success)?.data ?: emptyList()
+            val leavesRes = safeApiCall(json) { api.getLeaves() }
+            val leaves = (leavesRes as? ApiResult.Success)?.data ?: emptyList()
+            val holidaysRes = safeApiCall(json) { api.getHolidays() }
+            val holidays = (holidaysRes as? ApiResult.Success)?.data ?: emptyList()
+            val admissionsRes = safeApiCall(json) { api.getAdmissions() }
+            val admissions = (admissionsRes as? ApiResult.Success)?.data ?: emptyList()
 
+            val loadErrors = listOfNotNull(examsRes, resultsRes, routinesRes, leavesRes, holidaysRes, admissionsRes).filterIsInstance<ApiResult.Error>()
             _uiState.value = ExamsUiState(
                 isLoading = false,
+                error = if (loadErrors.isEmpty()) null else "কিছু তথ্য লোড করা যায়নি: ${loadErrors.first().message}",
                 exams = exams,
                 results = results,
                 routines = routines,

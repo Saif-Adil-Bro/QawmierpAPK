@@ -69,7 +69,7 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
             role in setOf("student", "parent", "guardian") || currentRoute == Routes.STUDENT_PORTAL -> listOf(
                 BottomNavTab(Routes.STUDENT_PORTAL, "পোর্টাল", Icons.Default.Home),
                 BottomNavTab(Routes.FEES, "ফি", Icons.Default.Payments),
-                BottomNavTab(Routes.EXAMS, "পরীক্ষা", Icons.Default.Assignment),
+                BottomNavTab(Routes.STUDENT_EXAMS, "পরীক্ষা", Icons.Default.Assignment),
                 BottomNavTab(Routes.SETTINGS, "সেটিংস", Icons.Default.Settings)
             )
             else -> listOf(

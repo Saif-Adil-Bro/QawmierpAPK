@@ -103,12 +103,27 @@ class SessionManager @Inject constructor(
         _languageFlow.value = lang
     }
 
+    /** Guardian's selected child, shared across portal sub-pages and Fees. */
+    fun getSelectedStudentId(): String? = prefs.getString(KEY_SELECTED_STUDENT, null)
+    fun setSelectedStudentId(id: String?) {
+        prefs.edit().apply {
+            if (id.isNullOrBlank()) remove(KEY_SELECTED_STUDENT) else putString(KEY_SELECTED_STUDENT, id)
+        }.apply()
+    }
+
+    /** Cache scope so one user's offline portal data never shows to another. */
+    fun cacheScope(): String {
+        val user = getUser()
+        return "${user?.madrasa_id ?: "no-tenant"}_${user?.id ?: "no-user"}"
+    }
+
     fun clearSession(expired: Boolean = false) {
         prefs.edit()
             .remove(KEY_ACCESS_TOKEN)
             .remove(KEY_REFRESH_TOKEN)
             .remove(KEY_USER)
             .remove(KEY_MADRASA)
+            .remove(KEY_SELECTED_STUDENT)
             .apply()
         if (expired) _sessionExpiredFlow.value = true
     }
@@ -121,5 +136,6 @@ class SessionManager @Inject constructor(
         private const val KEY_BASE_URL = "custom_base_url"
         private const val KEY_API_KEY = "custom_api_key"
         private const val KEY_LANGUAGE = "app_language"
+        private const val KEY_SELECTED_STUDENT = "selected_student_id"
     }
 }

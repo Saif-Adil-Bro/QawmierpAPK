@@ -45,15 +45,9 @@ private data class NavItem(val label: String, val icon: ImageVector, val route: 
 
 private val drawerItems = listOf(
     NavItem("শিক্ষক ড্যাশবোর্ড", Icons.Default.Dashboard, Routes.TEACHER_PORTAL),
-    NavItem("সিলেবাস ও পড়া ট্র্যাকার", Icons.Default.MenuBook, null),
     NavItem("দৈনিক হাজিরা গ্রহণ", Icons.Default.CalendarMonth, Routes.ATTENDANCE),
-    NavItem("গেট ডিউটি ও পাস যাচাই", Icons.Default.VerifiedUser, null),
-    NavItem("দৈনিক পড়া ও অ্যাসাইনমেন্ট", Icons.Default.MenuBook, null),
     NavItem("হিফজ সবক ও আমুখতা", Icons.Default.MenuBook, Routes.HIFZ_KITAB),
     NavItem("কিতাবাত ও পাঠ ডায়েরি", Icons.Default.Description, Routes.HIFZ_KITAB),
-    NavItem("পরীক্ষার নম্বর এন্ট্রি", Icons.Default.Assignment, null),
-    NavItem("এআই প্রশ্ন স্ক্যানার", Icons.Default.AutoAwesome, null),
-    NavItem("আমার ক্লাস রুটিন", Icons.Default.DateRange, null),
     NavItem("শিক্ষার্থী ও যোগাযোগ", Icons.Default.Group, Routes.STUDENTS),
     NavItem("মাদরাসা নোটিশ বোর্ড", Icons.Default.Notifications, Routes.NOTIFICATIONS),
     NavItem("আমার প্রোফাইল ও বেতন", Icons.Default.Person, Routes.SETTINGS)
@@ -64,7 +58,6 @@ private val bottomItems = listOf(
     NavItem("হাজিরা", Icons.Default.CalendarMonth, Routes.ATTENDANCE),
     NavItem("হিফজ", Icons.Default.MenuBook, Routes.HIFZ_KITAB),
     NavItem("কিতাবাত", Icons.Default.Description, Routes.HIFZ_KITAB),
-    NavItem("নম্বর", Icons.Default.Assignment, null)
 )
 
 private data class Module(
@@ -76,8 +69,6 @@ private val modules = listOf(
     Module("দৈনিক হাজিরা গ্রহণ", "জামাতভিত্তিক উপস্থিতি ও অনুপস্থিতি রেকর্ড করুন।", Icons.Default.CalendarMonth, Color(0xFFECFDF5), Color(0xFF047857), Routes.ATTENDANCE),
     Module("হিফজ সবক ও আমুখতা", "সবক, সবকি ও আমুখতা ট্র্যাকিং ও মূল্যায়ন দিন।", Icons.Default.MenuBook, Color(0xFFF0FDFA), Color(0xFF0F766E), Routes.HIFZ_KITAB),
     Module("কিতাবাত ও পাঠ ডায়েরি", "দৈনিক পঠিত কিতাব ও পৃষ্ঠা আপডেট করুন।", Icons.Default.Description, Color(0xFFEEF2FF), Color(0xFF4338CA), Routes.HIFZ_KITAB),
-    Module("পরীক্ষার নম্বর এন্ট্রি", "বিষয়ভিত্তিক পরীক্ষার নম্বর ও গ্রেড প্রদান করুন।", Icons.Default.Assignment, Color(0xFFFAF5FF), Color(0xFF7E22CE), null),
-    Module("আমার ক্লাস রুটিন", "সাপ্তাহিক ক্লাস ঘণ্টা ও ক্লাসরুম শিডিউল দেখুন।", Icons.Default.DateRange, Color(0xFFFFFBEB), Color(0xFFB45309), null),
     Module("শিক্ষার্থী ও অভিভাবক তালিকা", "শিক্ষার্থীর তথ্য ও অভিভাবকের নম্বরে কল/বার্তা।", Icons.Default.Group, Color(0xFFEFF6FF), Color(0xFF1D4ED8), Routes.STUDENTS),
     Module("মাদরাসা নোটিশ বোর্ড", "মাদরাসার দাপ্তরিক ঘোষণা ও ছুটি সংক্রান্ত নোটিশ।", Icons.Default.Notifications, Color(0xFFFFF1F2), Color(0xFFBE123C), Routes.NOTIFICATIONS)
 )
@@ -248,6 +239,25 @@ fun TeacherPortalScreen(
                     }
                 }
                 items(modules) { m -> ModuleCard(m, onNavigate) }
+
+                // Notice board (actual text, not just a count)
+                if (!data?.notices.isNullOrEmpty()) {
+                    item {
+                        Text("মাদরাসা নোটিশ বোর্ড", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)
+                    }
+                    items(data!!.notices.take(5)) { n ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, WebColors.Slate200)
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(n.title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900)
+                                n.content?.let { Text(it, fontSize = 12.sp, color = WebColors.Slate500, maxLines = 3) }
+                            }
+                        }
+                    }
+                }
 
                 // Today's routine
                 if (!data?.routines.isNullOrEmpty()) {

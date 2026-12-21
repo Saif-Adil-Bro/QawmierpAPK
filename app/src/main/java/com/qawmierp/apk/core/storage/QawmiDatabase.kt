@@ -30,6 +30,9 @@ interface PendingAttendanceDao {
 
     @Query("SELECT COUNT(*) FROM pending_attendance")
     suspend fun count(): Int
+
+    @Query("DELETE FROM pending_attendance")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -39,6 +42,9 @@ interface PortalCacheDao {
 
     @Query("SELECT * FROM portal_cache WHERE cacheKey = :key LIMIT 1")
     suspend fun get(key: String): PortalCacheEntity?
+
+    @Query("DELETE FROM portal_cache")
+    suspend fun deleteAll()
 }
 
 @Database(

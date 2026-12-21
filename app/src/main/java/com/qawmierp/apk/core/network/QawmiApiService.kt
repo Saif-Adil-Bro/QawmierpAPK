@@ -23,6 +23,11 @@ interface QawmiApiService {
     @POST("auth/logout")
     suspend fun logout(): Response<ApiResponse<LogoutDataDto>>
 
+    @POST("auth/change-password")
+    suspend fun changePassword(
+        @Body request: ChangePasswordRequest
+    ): Response<ApiResponse<ChangePasswordResultDto>>
+
     // 2. Dashboard & Search
     @GET("dashboard")
     suspend fun getDashboard(): Response<ApiResponse<DashboardDto>>
@@ -77,7 +82,7 @@ interface QawmiApiService {
     @POST("attendance/bulk")
     suspend fun submitBulkAttendance(
         @Body request: BulkAttendanceRequest
-    ): Response<ApiResponse<List<AttendanceDto>>>
+    ): Response<ApiResponse<BulkAttendanceResultDto>>
 
     @GET("hifz")
     suspend fun getHifzLogs(
@@ -127,7 +132,7 @@ interface QawmiApiService {
     @PATCH("notifications")
     suspend fun markNotifications(
         @Body request: MarkNotificationRequest
-    ): Response<ApiResponse<Unit>>
+    ): Response<ApiResponse<MarkReadResultDto>>
 
     @GET("settings")
     suspend fun getSettings(): Response<ApiResponse<SettingsDataDto>>

@@ -48,3 +48,21 @@ data class SettingsDataDto(
 data class UploadResponseDto(
     val url: String = ""
 )
+
+@Serializable
+data class FeeInvoiceDto(
+    val id: String = "",
+    val billing_period: String? = null,
+    val title: String? = null,
+    val fee_type: String? = null,
+    val payable_amount: Double = 0.0,
+    val paid_amount: Double = 0.0,
+    val due_amount: Double = 0.0,
+    val due_date: String? = null,
+    val status: String? = null
+)
+
+@Serializable
+data class MarkReadResultDto(
+    val updated: Boolean = false
+)

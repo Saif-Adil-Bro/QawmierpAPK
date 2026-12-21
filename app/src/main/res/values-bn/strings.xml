@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">কওমী ইআরপি ২.০</string>
     <string name="login_title">কওমী ইআরপি লগইন</string>
-    <string name="identifier_hint">ইমেইল / ছাত্র আইডি / রোল / মোবাইল</string>
+    <string name="identifier_hint">ইমেইল / prefixসহ ছাত্র আইডি (যেমন MM-480001) / মোবাইল</string>
     <string name="password_hint">পাসওয়ার্ড</string>
     <string name="login_button">লগইন করুন</string>
     <string name="register_link">নতুন মাদ্রাসা নিবন্ধন করুন</string>

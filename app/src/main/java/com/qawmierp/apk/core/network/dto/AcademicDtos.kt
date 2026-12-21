@@ -53,6 +53,13 @@ data class BulkAttendanceRecordDto(
 )
 
 @Serializable
+data class BulkAttendanceResultDto(
+    val savedCount: Int = 0,
+    val date: String = "",
+    val records: List<AttendanceDto> = emptyList()
+)
+
+@Serializable
 data class BulkAttendanceRequest(
     val date: String,
     val records: List<BulkAttendanceRecordDto>

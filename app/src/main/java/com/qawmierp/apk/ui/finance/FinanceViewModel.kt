@@ -21,7 +21,8 @@ data class FinanceUiState(
     val donors: List<DonorDto> = emptyList(),
     val donations: List<DonationDto> = emptyList(),
     val fundraising: List<FundraisingDto> = emptyList(),
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val error: String? = null
 )
 
 @HiltViewModel
@@ -40,14 +41,21 @@ class FinanceViewModel @Inject constructor(
     fun loadAll() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
-            val expenses = (safeApiCall(json) { api.getExpenses() } as? ApiResult.Success)?.data ?: emptyList()
-            val funds = (safeApiCall(json) { api.getFunds() } as? ApiResult.Success)?.data ?: emptyList()
-            val donors = (safeApiCall(json) { api.getDonors() } as? ApiResult.Success)?.data ?: emptyList()
-            val donations = (safeApiCall(json) { api.getDonations() } as? ApiResult.Success)?.data ?: emptyList()
-            val fundraising = (safeApiCall(json) { api.getFundraising() } as? ApiResult.Success)?.data ?: emptyList()
+            val expensesRes = safeApiCall(json) { api.getExpenses() }
+            val expenses = (expensesRes as? ApiResult.Success)?.data ?: emptyList()
+            val fundsRes = safeApiCall(json) { api.getFunds() }
+            val funds = (fundsRes as? ApiResult.Success)?.data ?: emptyList()
+            val donorsRes = safeApiCall(json) { api.getDonors() }
+            val donors = (donorsRes as? ApiResult.Success)?.data ?: emptyList()
+            val donationsRes = safeApiCall(json) { api.getDonations() }
+            val donations = (donationsRes as? ApiResult.Success)?.data ?: emptyList()
+            val fundraisingRes = safeApiCall(json) { api.getFundraising() }
+            val fundraising = (fundraisingRes as? ApiResult.Success)?.data ?: emptyList()
 
+            val loadErrors = listOfNotNull(expensesRes, fundsRes, donorsRes, donationsRes, fundraisingRes).filterIsInstance<ApiResult.Error>()
             _uiState.value = FinanceUiState(
                 isLoading = false,
+                error = if (loadErrors.isEmpty()) null else "কিছু তথ্য লোড করা যায়নি: ${loadErrors.first().message}",
                 expenses = expenses,
                 funds = funds,
                 donors = donors,
