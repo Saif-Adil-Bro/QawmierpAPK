@@ -77,3 +77,14 @@ data class MadrasaDto(
     val contact_email: String? = null,
     val logo_url: String? = null
 )
+
+@Serializable
+data class ChangePasswordRequest(
+    val current_password: String,
+    val new_password: String
+)
+
+@Serializable
+data class ChangePasswordResultDto(
+    val changed: Boolean = false
+)

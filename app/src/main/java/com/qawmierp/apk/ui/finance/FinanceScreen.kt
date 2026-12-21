@@ -52,6 +52,14 @@ fun FinanceScreen(
             }
 
             if (state.isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            state.error?.let { err ->
+                OutlinedCard(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(err, color = MaterialTheme.colorScheme.error)
+                        OutlinedButton(onClick = { viewModel.loadAll() }) { Text("আবার চেষ্টা করুন") }
+                    }
+                }
+            }
 
             state.statusMessage?.let { msg ->
                 Card(modifier = Modifier.fillMaxWidth().padding(12.dp)) {

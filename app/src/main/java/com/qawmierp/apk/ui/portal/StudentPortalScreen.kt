@@ -31,19 +31,11 @@ private data class SNav(val label: String, val icon: ImageVector, val route: Str
 // Mirrors web PortalNav.tsx
 private val studentDrawer = listOf(
     SNav("ড্যাশবোর্ড ও ওভারভিউ", Icons.Default.Dashboard, Routes.STUDENT_PORTAL),
-    SNav("নূরানী কায়দা ও ১৭ মাখরাজ অডিও", Icons.Default.VolumeUp, null),
-    SNav("দৈনিক পড়া ও অ্যাসাইনমেন্ট", Icons.Default.MenuBook, null),
-    SNav("ডিজিটাল আইডি কার্ড", Icons.Default.Badge, null),
-    SNav("সনদপত্র ও প্রত্যয়ন", Icons.Default.EmojiEvents, null),
     SNav("দৈনিক হাজিরা রেকর্ড", Icons.Default.CalendarMonth, Routes.STUDENT_ATTENDANCE),
     SNav("হিফজ ও কিতাবাত অগ্রগতি", Icons.Default.School, Routes.STUDENT_ACADEMIC),
     SNav("পরীক্ষা ও ফলাফল শিট", Icons.Default.EmojiEvents, Routes.STUDENT_EXAMS),
     SNav("ফি ও পেমেন্ট হিস্ট্রি", Icons.Default.CreditCard, Routes.FEES),
-    SNav("অভিযোগ, পরামর্শ ও সাক্ষাতকার", Icons.Default.Feedback, null),
-    SNav("ক্লাস ও পরীক্ষার রুটিন", Icons.Default.DateRange, null),
-    SNav("ছুটির ক্যালেন্ডার ও বন্ধ", Icons.Default.DateRange, null),
     SNav("মাদরাসা নোটিশ বোর্ড", Icons.Default.Notifications, Routes.NOTIFICATIONS),
-    SNav("ছুটির আবেদন ও বার্তা", Icons.Default.Send, null)
 )
 
 private val studentBottom = listOf(
@@ -57,13 +49,10 @@ private val studentBottom = listOf(
 private data class QuickItem(val title: String, val sub: String, val icon: ImageVector, val bg: Color, val fg: Color, val route: String?)
 
 private val quickItems = listOf(
-    QuickItem("আজকের পড়া", "সবক ও কাজ", Icons.Default.MenuBook, Color(0xFFECFDF5), Color(0xFF047857), null),
     QuickItem("দৈনিক হাজিরা", "মাসিক উপস্থিতি", Icons.Default.CalendarMonth, Color(0xFFF1F5F9), Color(0xFF334155), Routes.STUDENT_ATTENDANCE),
     QuickItem("হিফজ ও পাঠ", "সবক ও আমুখতা", Icons.Default.School, Color(0xFFF1F5F9), Color(0xFF334155), Routes.STUDENT_ACADEMIC),
     QuickItem("পরীক্ষার ফলাফল", "মার্কশিট ও মেধাস্থান", Icons.Default.EmojiEvents, Color(0xFFF1F5F9), Color(0xFF334155), Routes.STUDENT_EXAMS),
     QuickItem("ফি ও রসিদ", "পেমেন্ট হিস্ট্রি", Icons.Default.CreditCard, Color(0xFFF1F5F9), Color(0xFF334155), Routes.FEES),
-    QuickItem("ক্লাস রুটিন", "ঘণ্টা ও বিষয়", Icons.Default.DateRange, Color(0xFFF1F5F9), Color(0xFF334155), null),
-    QuickItem("ছুটির আবেদন", "বার্তা ও ছুটি", Icons.Default.Send, Color(0xFFF1F5F9), Color(0xFF334155), null)
 )
 
 private fun bn(s: String): String = s.map { if (it in '0'..'9') ('০' + (it - '0')) else it }.joinToString("")
@@ -231,8 +220,8 @@ fun StudentPortalScreen(
                     val absent = portal.attendance.count { it.status.equals("absent", true) }
                     val total = portal.attendance.size
                     val pct = if (total > 0) present * 100 / total else 0
-                    val paid = portal.fees.sumOf { it.paid_amount }
-                    val due = portal.fees.sumOf { (it.amount - it.paid_amount).coerceAtLeast(0.0) }
+                    val paid = portal.total_paid
+                    val due = portal.total_due
                     val latestHifz = portal.hifz_logs.firstOrNull()
                     val latestExam = portal.exam_results.firstOrNull()
 
@@ -252,7 +241,7 @@ fun StudentPortalScreen(
                         StudentCard("পরিশোধিত ফি", Icons.Default.CreditCard, Color(0xFFEEF2FF), Color(0xFF4338CA)) {
                             Text("৳ ${bn(paid.toLong().toString())}", fontSize = 22.sp, fontWeight = FontWeight.Black, color = WebColors.Slate900)
                             Text(
-                                if (portal.fees.isEmpty()) "ফি নির্ধারণ হয়নি / ইনভয়েস তৈরি হয়নি"
+                                if (portal.fee_invoices.isEmpty()) "ফি নির্ধারণ হয়নি / ইনভয়েস তৈরি হয়নি"
                                 else if (due > 0) "বর্তমান বকেয়া: ৳ ${bn(due.toLong().toString())}"
                                 else "কোনো বকেয়া নেই (পরিশোধিত)",
                                 fontSize = 11.sp, fontWeight = FontWeight.SemiBold,

@@ -123,7 +123,7 @@ fun LoginScreen(
         var apiKey by remember { mutableStateOf(viewModel.getApiKey()) }
         AlertDialog(
             onDismissRequest = { showServerDialog = false },
-            title = { Text(stringResource(R.string.server_settings)) },
+            title = { Text("ডেভেলপার অপশন — " + stringResource(R.string.server_settings)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -136,7 +136,8 @@ fun LoginScreen(
                         value = apiKey,
                         onValueChange = { apiKey = it },
                         label = { Text("x-api-key") },
-                        singleLine = true
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation()
                     )
                 }
             },

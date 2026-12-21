@@ -28,7 +28,8 @@ data class OperationsUiState(
     val childSafety: List<ChildSafetyDto> = emptyList(),
     val biometricDevices: List<BiometricDeviceDto> = emptyList(),
     val auditLogs: List<AuditLogDto> = emptyList(),
-    val statusMessage: String? = null
+    val statusMessage: String? = null,
+    val error: String? = null
 )
 
 @HiltViewModel
@@ -47,21 +48,35 @@ class OperationsViewModel @Inject constructor(
     fun loadAll() {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
-            val meals = (safeApiCall(json) { api.getBoardingMeals() } as? ApiResult.Success)?.data ?: emptyList()
-            val bazar = (safeApiCall(json) { api.getBoardingBazar() } as? ApiResult.Success)?.data ?: emptyList()
-            val books = (safeApiCall(json) { api.getLibraryBooks() } as? ApiResult.Success)?.data ?: emptyList()
-            val issues = (safeApiCall(json) { api.getBookIssues() } as? ApiResult.Success)?.data ?: emptyList()
-            val inventory = (safeApiCall(json) { api.getInventory() } as? ApiResult.Success)?.data ?: emptyList()
-            val transport = (safeApiCall(json) { api.getTransport() } as? ApiResult.Success)?.data ?: emptyList()
-            val notices = (safeApiCall(json) { api.getNotices() } as? ApiResult.Success)?.data ?: emptyList()
-            val smsLogs = (safeApiCall(json) { api.getSmsLogs() } as? ApiResult.Success)?.data ?: emptyList()
-            val badges = (safeApiCall(json) { api.getTarbiyahBadges() } as? ApiResult.Success)?.data ?: emptyList()
-            val safety = (safeApiCall(json) { api.getChildSafety() } as? ApiResult.Success)?.data ?: emptyList()
-            val biometric = (safeApiCall(json) { api.getBiometricDevices() } as? ApiResult.Success)?.data ?: emptyList()
-            val audit = (safeApiCall(json) { api.getAuditLogs() } as? ApiResult.Success)?.data ?: emptyList()
+            val mealsRes = safeApiCall(json) { api.getBoardingMeals() }
+            val meals = (mealsRes as? ApiResult.Success)?.data ?: emptyList()
+            val bazarRes = safeApiCall(json) { api.getBoardingBazar() }
+            val bazar = (bazarRes as? ApiResult.Success)?.data ?: emptyList()
+            val booksRes = safeApiCall(json) { api.getLibraryBooks() }
+            val books = (booksRes as? ApiResult.Success)?.data ?: emptyList()
+            val issuesRes = safeApiCall(json) { api.getBookIssues() }
+            val issues = (issuesRes as? ApiResult.Success)?.data ?: emptyList()
+            val inventoryRes = safeApiCall(json) { api.getInventory() }
+            val inventory = (inventoryRes as? ApiResult.Success)?.data ?: emptyList()
+            val transportRes = safeApiCall(json) { api.getTransport() }
+            val transport = (transportRes as? ApiResult.Success)?.data ?: emptyList()
+            val noticesRes = safeApiCall(json) { api.getNotices() }
+            val notices = (noticesRes as? ApiResult.Success)?.data ?: emptyList()
+            val smsLogsRes = safeApiCall(json) { api.getSmsLogs() }
+            val smsLogs = (smsLogsRes as? ApiResult.Success)?.data ?: emptyList()
+            val badgesRes = safeApiCall(json) { api.getTarbiyahBadges() }
+            val badges = (badgesRes as? ApiResult.Success)?.data ?: emptyList()
+            val safetyRes = safeApiCall(json) { api.getChildSafety() }
+            val safety = (safetyRes as? ApiResult.Success)?.data ?: emptyList()
+            val biometricRes = safeApiCall(json) { api.getBiometricDevices() }
+            val biometric = (biometricRes as? ApiResult.Success)?.data ?: emptyList()
+            val auditRes = safeApiCall(json) { api.getAuditLogs() }
+            val audit = (auditRes as? ApiResult.Success)?.data ?: emptyList()
 
+            val loadErrors = listOfNotNull(mealsRes, bazarRes, booksRes, issuesRes, inventoryRes, transportRes, noticesRes, smsLogsRes, badgesRes, safetyRes, biometricRes, auditRes).filterIsInstance<ApiResult.Error>()
             _uiState.value = OperationsUiState(
                 isLoading = false,
+                error = if (loadErrors.isEmpty()) null else "কিছু তথ্য লোড করা যায়নি: ${loadErrors.first().message}",
                 meals = meals,
                 bazar = bazar,
                 books = books,

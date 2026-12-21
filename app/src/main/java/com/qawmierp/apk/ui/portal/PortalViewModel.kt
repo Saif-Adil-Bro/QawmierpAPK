@@ -57,11 +57,16 @@ class PortalViewModel @Inject constructor(
     val teacherState: StateFlow<TeacherPortalUiState> = _teacherState.asStateFlow()
 
     fun loadStudentPortal(studentId: String? = null) {
+        // Selected child is remembered (SessionManager) so sub-pages and
+        // Fees keep showing the same child the guardian picked.
+        val effectiveId = studentId ?: sessionManager.getSelectedStudentId()
+        if (studentId != null) sessionManager.setSelectedStudentId(studentId)
         viewModelScope.launch {
             _studentState.value = _studentState.value.copy(isLoading = true, error = null)
-            val cacheKey = "student_portal_${studentId ?: "default"}"
-            when (val result = safeApiCall(json) { apiService.getStudentPortal(studentId) }) {
+            val cacheKey = "student_portal_${sessionManager.cacheScope()}_${effectiveId ?: "default"}"
+            when (val result = safeApiCall(json) { apiService.getStudentPortal(effectiveId) }) {
                 is ApiResult.Success -> {
+                    result.data.active_student?.id?.let { sessionManager.setSelectedStudentId(it) }
                     portalCacheDao.upsert(PortalCacheEntity(cacheKey, json.encodeToString(result.data)))
                     _studentState.value = _studentState.value.copy(
                         isLoading = false,
@@ -88,7 +93,7 @@ class PortalViewModel @Inject constructor(
     fun loadTeacherPortal() {
         viewModelScope.launch {
             _teacherState.value = _teacherState.value.copy(isLoading = true, error = null)
-            val cacheKey = "teacher_portal"
+            val cacheKey = "teacher_portal_${sessionManager.cacheScope()}"
             when (val result = safeApiCall(json) { apiService.getTeacherPortal() }) {
                 is ApiResult.Success -> {
                     portalCacheDao.upsert(PortalCacheEntity(cacheKey, json.encodeToString(result.data)))

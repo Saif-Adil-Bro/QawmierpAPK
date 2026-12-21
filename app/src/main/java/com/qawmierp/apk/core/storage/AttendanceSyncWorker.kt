@@ -23,7 +23,7 @@ class AttendanceSyncWorker @AssistedInject constructor(
         val pendingItems = pendingDao.getAll()
         if (pendingItems.isEmpty()) return Result.success()
 
-        var allSucceeded = true
+        var retryNeeded = false
         for (item in pendingItems) {
             val request = runCatching {
                 json.decodeFromString(BulkAttendanceRequest.serializer(), item.payloadJson)
@@ -35,13 +35,25 @@ class AttendanceSyncWorker @AssistedInject constructor(
             }
 
             val response = runCatching { apiService.submitBulkAttendance(request) }.getOrNull()
-            if (response != null && response.isSuccessful && response.body()?.success == true) {
-                pendingDao.deleteById(item.id)
-            } else {
-                allSucceeded = false
+            when {
+                response != null && response.isSuccessful && response.body()?.success == true ->
+                    pendingDao.deleteById(item.id)
+                // Permanent client error (validation/scope): retrying can never
+                // succeed, so drop instead of looping forever. Auth/rate-limit
+                // and server/network failures stay retryable (bounded below).
+                response != null && response.code() in 400..499 &&
+                    response.code() !in setOf(401, 408, 429) ->
+                    pendingDao.deleteById(item.id)
+                else -> retryNeeded = true
             }
         }
 
-        return if (allSucceeded) Result.success() else Result.retry()
+        if (!retryNeeded) return Result.success()
+        // Bounded retry with WorkManager backoff — never an endless loop.
+        return if (runAttemptCount >= MAX_ATTEMPTS) Result.failure() else Result.retry()
+    }
+
+    companion object {
+        const val MAX_ATTEMPTS = 5
     }
 }

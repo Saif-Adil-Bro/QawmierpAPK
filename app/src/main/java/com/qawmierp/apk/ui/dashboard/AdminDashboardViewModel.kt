@@ -74,7 +74,7 @@ class AdminDashboardViewModel @Inject constructor(
         viewModelScope.launch {
             when (val result = safeApiCall(json) { apiService.search(query.trim()) }) {
                 is ApiResult.Success -> _uiState.value = _uiState.value.copy(searchResults = result.data)
-                is ApiResult.Error -> Unit
+                is ApiResult.Error -> _uiState.value = _uiState.value.copy(error = result.message)
             }
         }
     }

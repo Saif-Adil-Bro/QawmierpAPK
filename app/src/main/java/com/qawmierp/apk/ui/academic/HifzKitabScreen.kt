@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -147,6 +148,27 @@ fun HifzKitabScreen(
                 }
             }
             if (state.isLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600) }
+
+            if (state.classes.isNotEmpty()) {
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item {
+                            FilterChip(
+                                selected = state.selectedClassId == null,
+                                onClick = { viewModel.selectClass(null) },
+                                label = { Text("সব জামাত") }
+                            )
+                        }
+                        items(state.classes, key = { it.id }) { cls ->
+                            FilterChip(
+                                selected = state.selectedClassId == cls.id,
+                                onClick = { viewModel.selectClass(cls.id) },
+                                label = { Text(cls.name) }
+                            )
+                        }
+                    }
+                }
+            }
 
             if (tab == 1) {
                 item {

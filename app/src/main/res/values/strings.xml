@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">QawmiERP V2.0</string>
     <string name="login_title">Sign In to QawmiERP</string>
-    <string name="identifier_hint">Email / Student ID / Roll / Phone</string>
+    <string name="identifier_hint">Email / Student ID with prefix (e.g. MM-480001) / Phone</string>
     <string name="password_hint">Password</string>
     <string name="login_button">Sign In</string>
     <string name="register_link">Register New Madrasa</string>
