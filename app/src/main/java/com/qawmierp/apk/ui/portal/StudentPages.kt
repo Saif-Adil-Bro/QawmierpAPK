@@ -163,7 +163,7 @@ fun StudentAcademicScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltV
             items(p.hifz_logs) { h ->
                 WhiteCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(bn(h.date), Modifier.weight(1f), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500)
+                        Text(bn(h.displayDate), Modifier.weight(1f), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500)
                         h.status?.let { Pill(it, Color(0xFFECFDF5), Color(0xFF047857)) }
                     }
                     Text("সবক: ${h.sabak ?: "-"}", fontWeight = FontWeight.Black, fontSize = 14.sp, color = WebColors.Slate900)
@@ -175,7 +175,7 @@ fun StudentAcademicScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltV
             if (p.kitab_logs.isEmpty()) EmptyItem(this, "কোনো কিতাবাত রেকর্ড নেই।")
             items(p.kitab_logs) { k ->
                 WhiteCard {
-                    Text(bn(k.date), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500)
+                    Text(bn(k.displayDate), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500)
                     Text(k.kitab_name ?: "কিতাব", fontWeight = FontWeight.Black, fontSize = 14.sp, color = WebColors.Slate900)
                     Text("পৃষ্ঠা: ${bn((k.page_from ?: "-").toString())} থেকে ${bn((k.page_to ?: "-").toString())}", fontSize = 11.sp, color = WebColors.Slate500)
                     k.remarks?.takeIf { it.isNotBlank() }?.let { Text("মন্তব্য: $it", fontSize = 11.sp, color = WebColors.Slate800) }
@@ -206,6 +206,88 @@ fun StudentExamsScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltView
                             r.grade?.let { Spacer(Modifier.width(8.dp)); Pill(it, Color(0xFFFAF5FF), Color(0xFF7E22CE)) }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+// ---------------- Assignments ----------------
+@Composable
+fun StudentAssignmentsScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltViewModel()) {
+    // StudentPageFrame reloads the portal with the selected child id.
+    StudentPageFrame("অ্যাসাইনমেন্ট ও বাড়ির পড়া", "", onBack, viewModel) { p ->
+        if (p.assignments.isEmpty()) EmptyItem(this, "কোনো অ্যাসাইনমেন্ট নেই।")
+        items(p.assignments, key = { it.id }) { a ->
+            WhiteCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        a.title.ifBlank { "অ্যাসাইনমেন্ট" },
+                        Modifier.weight(1f),
+                        fontWeight = FontWeight.Black, fontSize = 14.sp, color = WebColors.Slate900
+                    )
+                    (a.type_bangla ?: a.type)?.let {
+                        Pill(it, Color(0xFFECFDF5), Color(0xFF047857))
+                    }
+                }
+                val meta = listOfNotNull(
+                    a.subject_name,
+                    a.teacher_name?.let { "উস্তাদ: $it" },
+                    a.assigned_date?.let { "দেওয়া: ${bn(it)}" },
+                    a.due_date?.let { "জমা: ${bn(it)}" }
+                ).joinToString(" • ")
+                if (meta.isNotBlank()) Text(meta, fontSize = 11.sp, color = WebColors.Slate500)
+                a.description?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, fontSize = 12.sp, color = WebColors.Slate800)
+                }
+                val pages = listOfNotNull(a.page_from, a.page_to).joinToString(" - ")
+                if (pages.isNotBlank()) {
+                    Text("পৃষ্ঠা: ${bn(pages)}", fontSize = 11.sp, color = WebColors.Slate500)
+                }
+            }
+        }
+    }
+}
+
+// ---------------- Holidays ----------------
+private fun holidayCategoryBn(category: String?): String = when (category) {
+    "exam_vacation" -> "পরীক্ষার ছুটি"
+    "eid_vacation" -> "ঈদের ছুটি"
+    "ramadan" -> "রমজানের অবকাশ"
+    "religious" -> "ধর্মীয় ও বিশেষ ছুটি"
+    "national" -> "জাতীয় দিবস"
+    "emergency" -> "জরুরি / দুর্যোগকালীন বন্ধ"
+    "general" -> "সাধারণ ছুটি"
+    else -> category ?: "ছুটি"
+}
+
+@Composable
+fun StudentHolidaysScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltViewModel()) {
+    StudentPageFrame("ছুটির তালিকা", "", onBack, viewModel) { p ->
+        if (p.holidays.isEmpty()) EmptyItem(this, "কোনো ছুটির ঘোষণা নেই।")
+        items(p.holidays, key = { it.id }) { h ->
+            WhiteCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        h.title.ifBlank { "ছুটি" },
+                        Modifier.weight(1f),
+                        fontWeight = FontWeight.Black, fontSize = 14.sp, color = WebColors.Slate900
+                    )
+                    Pill(holidayCategoryBn(h.category), Color(0xFFEEF2FF), Color(0xFF4338CA))
+                }
+                Text(
+                    "${bn(h.start_date ?: "-")} থেকে ${bn(h.end_date ?: "-")}" +
+                        (h.total_days?.let { " • ${bn(it.toString())} দিন" } ?: ""),
+                    fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500
+                )
+                h.reopen_date?.let {
+                    Text(
+                        "মাদরাসা খুলবে: ${bn(it)}" + (h.reopen_time?.let { t -> " • $t" } ?: ""),
+                        fontSize = 11.sp, color = WebColors.Emerald700
+                    )
+                }
+                h.description?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, fontSize = 12.sp, color = WebColors.Slate800)
                 }
             }
         }

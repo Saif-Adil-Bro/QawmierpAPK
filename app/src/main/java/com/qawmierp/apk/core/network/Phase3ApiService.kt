@@ -37,15 +37,9 @@ interface Phase3ApiService {
     @GET("sms-logs")
     suspend fun getSmsLogs(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20): Response<ApiResponse<List<SmsLogDto>>>
 
-    @GET("parent-communication")
-    suspend fun getParentCommunications(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20): Response<ApiResponse<List<ParentCommunicationDto>>>
-
     // Tarbiyah, Child Safety & Biometric
     @GET("tarbiyah/badges")
     suspend fun getTarbiyahBadges(): Response<ApiResponse<List<TarbiyahBadgeDto>>>
-
-    @GET("tarbiyah/amal-tracker")
-    suspend fun getAmalTracker(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20): Response<ApiResponse<List<AmalTrackerDto>>>
 
     @GET("child-safety")
     suspend fun getChildSafety(): Response<ApiResponse<List<ChildSafetyDto>>>
@@ -53,13 +47,7 @@ interface Phase3ApiService {
     @GET("biometric")
     suspend fun getBiometricDevices(): Response<ApiResponse<List<BiometricDeviceDto>>>
 
-    // Users, Roles & Security Audit Logs
-    @GET("users")
-    suspend fun getUsers(@Query("page") page: Int = 1, @Query("limit") limit: Int = 20): Response<ApiResponse<List<UserDto>>>
-
-    @GET("roles")
-    suspend fun getRoles(): Response<ApiResponse<List<RoleDto>>>
-
+    // Security Audit Logs
     @GET("audit-logs")
     suspend fun getAuditLogs(@Query("page") page: Int = 1, @Query("limit") limit: Int = 30): Response<ApiResponse<List<AuditLogDto>>>
 }

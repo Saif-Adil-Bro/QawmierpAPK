@@ -13,40 +13,17 @@ interface Phase2ApiService {
         @Query("limit") limit: Int = 20
     ): Response<ApiResponse<List<ExamDto>>>
 
-    @POST("exams")
-    suspend fun createExam(@Body request: CreateExamRequest): Response<ApiResponse<ExamDto>>
-
-    @GET("exam-results")
-    suspend fun getExamResults(
-        @Query("exam_id") examId: String? = null,
-        @Query("student_id") studentId: String? = null,
-        @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 50
-    ): Response<ApiResponse<List<ExamResultDto>>>
-
     @GET("exam-routines")
     suspend fun getExamRoutines(
         @Query("page") page: Int = 1,
         @Query("limit") limit: Int = 30
     ): Response<ApiResponse<List<ExamRoutineDto>>>
 
-    @GET("questions")
-    suspend fun getQuestions(
-        @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 20
-    ): Response<ApiResponse<List<QuestionDto>>>
-
     @GET("admissions")
     suspend fun getAdmissions(
         @Query("page") page: Int = 1,
         @Query("limit") limit: Int = 20
     ): Response<ApiResponse<List<AdmissionDto>>>
-
-    @GET("alumni")
-    suspend fun getAlumni(
-        @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 20
-    ): Response<ApiResponse<List<AlumniDto>>>
 
     @GET("leaves")
     suspend fun getLeaves(

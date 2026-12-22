@@ -15,13 +15,6 @@ data class ExamDto(
 )
 
 @Serializable
-data class CreateExamRequest(
-    val name: String,
-    val exam_type: String? = null,
-    val start_date: String? = null,
-    val end_date: String? = null
-)
-
 @Serializable
 data class ExamResultDto(
     val id: String = "",
@@ -47,14 +40,6 @@ data class ExamRoutineDto(
 )
 
 @Serializable
-data class QuestionDto(
-    val id: String = "",
-    val subject_name: String? = null,
-    val question_text: String = "",
-    val marks: Int? = null
-)
-
-@Serializable
 data class AdmissionDto(
     val id: String = "",
     val applicant_name: String = "",
@@ -65,28 +50,31 @@ data class AdmissionDto(
 )
 
 @Serializable
-data class AlumniDto(
-    val id: String = "",
-    val full_name: String = "",
-    val graduation_year: String? = null,
-    val phone: String? = null
-)
-
-@Serializable
 data class LeaveDto(
     val id: String = "",
+    val applicant_id: String? = null,
+    val applicant_user_id: String? = null,
     val applicant_name: String? = null,
+    val type: String? = null,
     val reason: String? = null,
+    val from_date: String? = null,
+    val to_date: String? = null,
     val start_date: String? = null,
     val end_date: String? = null,
-    val status: String = "pending"
-)
+    val total_days: Int? = null,
+    val status: String = "PENDING",
+    val created_at: String? = null
+) {
+    val displayFrom: String? get() = from_date ?: start_date
+    val displayTo: String? get() = to_date ?: end_date
+}
 
 @Serializable
 data class CreateLeaveRequest(
     val reason: String,
-    val start_date: String,
-    val end_date: String
+    val from_date: String,
+    val to_date: String,
+    val type: String = "CASUAL"
 )
 
 @Serializable

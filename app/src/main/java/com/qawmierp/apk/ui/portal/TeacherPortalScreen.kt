@@ -49,6 +49,8 @@ private val drawerItems = listOf(
     NavItem("হিফজ সবক ও আমুখতা", Icons.Default.MenuBook, Routes.HIFZ_KITAB),
     NavItem("কিতাবাত ও পাঠ ডায়েরি", Icons.Default.Description, Routes.HIFZ_KITAB),
     NavItem("শিক্ষার্থী ও যোগাযোগ", Icons.Default.Group, Routes.STUDENTS),
+    NavItem("সাপ্তাহিক ক্লাস রুটিন", Icons.Default.Schedule, Routes.TEACHER_ROUTINE),
+    NavItem("আমার ছুটির আবেদন", Icons.Default.EventBusy, Routes.TEACHER_LEAVE),
     NavItem("মাদরাসা নোটিশ বোর্ড", Icons.Default.Notifications, Routes.NOTIFICATIONS),
     NavItem("আমার প্রোফাইল ও বেতন", Icons.Default.Person, Routes.SETTINGS)
 )
@@ -70,6 +72,8 @@ private val modules = listOf(
     Module("হিফজ সবক ও আমুখতা", "সবক, সবকি ও আমুখতা ট্র্যাকিং ও মূল্যায়ন দিন।", Icons.Default.MenuBook, Color(0xFFF0FDFA), Color(0xFF0F766E), Routes.HIFZ_KITAB),
     Module("কিতাবাত ও পাঠ ডায়েরি", "দৈনিক পঠিত কিতাব ও পৃষ্ঠা আপডেট করুন।", Icons.Default.Description, Color(0xFFEEF2FF), Color(0xFF4338CA), Routes.HIFZ_KITAB),
     Module("শিক্ষার্থী ও অভিভাবক তালিকা", "শিক্ষার্থীর তথ্য ও অভিভাবকের নম্বরে কল/বার্তা।", Icons.Default.Group, Color(0xFFEFF6FF), Color(0xFF1D4ED8), Routes.STUDENTS),
+    Module("সাপ্তাহিক ক্লাস রুটিন", "সপ্তাহের সব দিনের ক্লাসের সময়সূচি দেখুন।", Icons.Default.Schedule, Color(0xFFEEF2FF), Color(0xFF4338CA), Routes.TEACHER_ROUTINE),
+    Module("আমার ছুটির আবেদন", "ছুটির আবেদন করুন ও অবস্থা দেখুন।", Icons.Default.EventBusy, Color(0xFFFFFBEB), Color(0xFFB45309), Routes.TEACHER_LEAVE),
     Module("মাদরাসা নোটিশ বোর্ড", "মাদরাসার দাপ্তরিক ঘোষণা ও ছুটি সংক্রান্ত নোটিশ।", Icons.Default.Notifications, Color(0xFFFFF1F2), Color(0xFFBE123C), Routes.NOTIFICATIONS)
 )
 
@@ -80,6 +84,7 @@ fun TeacherPortalScreen(
     viewModel: PortalViewModel = hiltViewModel()
 ) {
     val state by viewModel.teacherState.collectAsState()
+    val unreadCount by viewModel.unreadCount.collectAsState()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val teacherName = state.data?.teacher?.full_name ?: "মুহতারাম উস্তাদ"
@@ -138,6 +143,14 @@ fun TeacherPortalScreen(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
+                            if (item.route == Routes.NOTIFICATIONS && unreadCount > 0) {
+                                Text(
+                                    if (unreadCount > 99) "99+" else unreadCount.toString(),
+                                    color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(CircleShape).background(Color(0xFFBE123C))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
                             if (active) Box(Modifier.size(6.dp).clip(CircleShape).background(WebColors.Emerald300))
                         }
                     }
@@ -168,7 +181,13 @@ fun TeacherPortalScreen(
                             Text(teacherName, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WebColors.Slate900, maxLines = 1)
                         }
                         IconButton(onClick = { onNavigate(Routes.NOTIFICATIONS) }) {
-                            Icon(Icons.Default.Notifications, null, tint = WebColors.Slate500)
+                            BadgedBox(badge = {
+                                if (unreadCount > 0) {
+                                    Badge { Text(if (unreadCount > 99) "99+" else unreadCount.toString()) }
+                                }
+                            }) {
+                                Icon(Icons.Default.Notifications, null, tint = WebColors.Slate500)
+                            }
                         }
                     }
                 }
@@ -221,7 +240,7 @@ fun TeacherPortalScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             KpiCard("বরাদ্দকৃত কিতাব", (data?.assigned_subjects?.size ?: 0).toString(), Icons.Default.MenuBook, WebColors.Emerald50, WebColors.Emerald700, Modifier.weight(1f))
-                            KpiCard("আজকের ক্লাস", (data?.routines?.size ?: 0).toString(), Icons.Default.Schedule, Color(0xFFEEF2FF), Color(0xFF4338CA), Modifier.weight(1f))
+                            KpiCard("আজকের ক্লাস", RoutineDays.todayRoutines(data?.routines ?: emptyList()).size.toString(), Icons.Default.Schedule, Color(0xFFEEF2FF), Color(0xFF4338CA), Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             KpiCard("আমার জামাত", (data?.classes?.size ?: 0).toString(), Icons.Default.CalendarMonth, Color(0xFFF0FDFA), Color(0xFF0F766E), Modifier.weight(1f))
@@ -259,12 +278,13 @@ fun TeacherPortalScreen(
                     }
                 }
 
-                // Today's routine
-                if (!data?.routines.isNullOrEmpty()) {
+                // Today's routine (filtered to today only; weekly view is its own screen)
+                val todayRoutines = RoutineDays.todayRoutines(data?.routines ?: emptyList())
+                if (todayRoutines.isNotEmpty()) {
                     item {
                         Text("আজকের ক্লাস রুটিন", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)
                     }
-                    items(data!!.routines) { r ->
+                    items(todayRoutines) { r ->
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = WebColors.Slate50,
@@ -272,7 +292,7 @@ fun TeacherPortalScreen(
                         ) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text("${r.start_time ?: ""} - ${r.end_time ?: ""}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4338CA))
-                                Text(r.subject_name ?: "-", fontWeight = FontWeight.Black, fontSize = 14.sp, color = WebColors.Slate900)
+                                Text(r.title, fontWeight = FontWeight.Black, fontSize = 14.sp, color = WebColors.Slate900)
                                 Text(r.class_name ?: "-", fontSize = 11.sp, color = WebColors.Slate500)
                             }
                         }

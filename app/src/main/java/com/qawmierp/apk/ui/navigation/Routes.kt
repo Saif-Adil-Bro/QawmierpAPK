@@ -21,6 +21,11 @@ object Routes {
     const val STUDENT_ATTENDANCE = "student_attendance"
     const val STUDENT_ACADEMIC = "student_academic"
     const val STUDENT_EXAMS = "student_exams"
+    const val TEACHER_LEAVE = "teacher_leave"
+    const val TEACHER_ROUTINE = "teacher_routine"
+    const val STUDENT_ROUTINE = "student_routine"
+    const val STUDENT_ASSIGNMENTS = "student_assignments"
+    const val STUDENT_HOLIDAYS = "student_holidays"
 }
 
 fun resolveHomeRouteForUser(user: UserDto?): String {

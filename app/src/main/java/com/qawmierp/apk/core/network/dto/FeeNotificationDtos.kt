@@ -14,39 +14,34 @@ data class StudentFeeDto(
 )
 
 @Serializable
-data class FeePaymentDto(
-    val id: String = "",
-    val student_id: String? = null,
-    val student_fee_id: String? = null,
-    val amount: Double = 0.0,
-    val payment_date: String? = null,
-    val payment_method: String? = null
-)
-
-@Serializable
 data class NotificationDto(
     val id: String = "",
+    val category: String? = null,
     val title: String = "",
     val message: String = "",
+    // Portal-filtered rows carry description/timestamp, not message/created_at.
+    val description: String? = null,
+    val timestamp: String? = null,
+    val severity: String? = null,
     val is_read: Boolean = false,
     val created_at: String? = null
+) {
+    val displayText: String get() = message.ifBlank { description ?: "" }
+    val displayTime: String? get() = timestamp ?: created_at
+}
+
+@Serializable
+data class AppVersionDto(
+    val min_supported_version_code: Int = 1,
+    val latest_version_code: Int = 1,
+    val update_url: String? = null,
+    val message_bn: String = ""
 )
 
 @Serializable
 data class MarkNotificationRequest(
     val notification_id: String? = null,
     val mark_all: Boolean? = null
-)
-
-@Serializable
-data class SettingsDataDto(
-    val madrasa: MadrasaDto? = null,
-    val settings: Map<String, String> = emptyMap()
-)
-
-@Serializable
-data class UploadResponseDto(
-    val url: String = ""
 )
 
 @Serializable

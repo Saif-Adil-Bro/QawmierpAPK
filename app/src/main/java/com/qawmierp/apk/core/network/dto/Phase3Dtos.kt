@@ -76,15 +76,6 @@ data class SmsLogDto(
     val sent_at: String? = null
 )
 
-@Serializable
-data class ParentCommunicationDto(
-    val id: String = "",
-    val student_name: String? = null,
-    val subject: String = "",
-    val message: String = "",
-    val created_at: String? = null
-)
-
 // --- Tarbiyah, Child Safety & Biometric ---
 @Serializable
 data class TarbiyahBadgeDto(
@@ -92,15 +83,6 @@ data class TarbiyahBadgeDto(
     val title: String = "",
     val description: String? = null,
     val points: Int = 0
-)
-
-@Serializable
-data class AmalTrackerDto(
-    val id: String = "",
-    val student_name: String? = null,
-    val date: String = "",
-    val salah_count: Int = 0,
-    val tilawat_minutes: Int = 0
 )
 
 @Serializable
@@ -120,13 +102,6 @@ data class BiometricDeviceDto(
 )
 
 // --- Users, Roles & Security Audit Logs ---
-@Serializable
-data class RoleDto(
-    val id: String = "",
-    val name: String = "",
-    val permissions: List<String> = emptyList()
-)
-
 @Serializable
 data class AuditLogDto(
     val id: String = "",

@@ -41,8 +41,7 @@ class AttendanceSyncWorker @AssistedInject constructor(
                 // Permanent client error (validation/scope): retrying can never
                 // succeed, so drop instead of looping forever. Auth/rate-limit
                 // and server/network failures stay retryable (bounded below).
-                response != null && response.code() in 400..499 &&
-                    response.code() !in setOf(401, 408, 429) ->
+                response != null && QueuePolicy.isPermanentFailure(response.code()) ->
                     pendingDao.deleteById(item.id)
                 else -> retryNeeded = true
             }
@@ -50,10 +49,6 @@ class AttendanceSyncWorker @AssistedInject constructor(
 
         if (!retryNeeded) return Result.success()
         // Bounded retry with WorkManager backoff — never an endless loop.
-        return if (runAttemptCount >= MAX_ATTEMPTS) Result.failure() else Result.retry()
-    }
-
-    companion object {
-        const val MAX_ATTEMPTS = 5
+        return if (runAttemptCount >= QueuePolicy.MAX_ATTEMPTS) Result.failure() else Result.retry()
     }
 }
