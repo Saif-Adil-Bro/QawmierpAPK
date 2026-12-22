@@ -20,11 +20,19 @@ object StorageModule {
             context,
             QawmiDatabase::class.java,
             "qawmierp_offline.db"
-        ).build()
+        ).addMigrations(QawmiDatabase.MIGRATION_1_2).build()
 
     @Provides
     fun providePendingAttendanceDao(db: QawmiDatabase): PendingAttendanceDao =
         db.pendingAttendanceDao()
+
+    @Provides
+    fun providePendingHifzDao(db: QawmiDatabase): PendingHifzDao =
+        db.pendingHifzDao()
+
+    @Provides
+    fun providePendingKitabDao(db: QawmiDatabase): PendingKitabDao =
+        db.pendingKitabDao()
 
     @Provides
     fun providePortalCacheDao(db: QawmiDatabase): PortalCacheDao =

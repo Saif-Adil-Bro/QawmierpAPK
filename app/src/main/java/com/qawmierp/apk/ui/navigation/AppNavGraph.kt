@@ -15,6 +15,7 @@ import androidx.navigation.compose.rememberNavController
 import com.qawmierp.apk.ui.academic.AttendanceScreen
 import com.qawmierp.apk.ui.academic.HifzKitabScreen
 import com.qawmierp.apk.ui.academic.StudentsScreen
+import com.qawmierp.apk.ui.auth.AppVersionGate
 import com.qawmierp.apk.ui.auth.AuthViewModel
 import com.qawmierp.apk.ui.auth.BrandedSplashScreen
 import com.qawmierp.apk.ui.auth.LoginScreen
@@ -27,7 +28,12 @@ import com.qawmierp.apk.ui.portal.StudentPortalScreen
 import com.qawmierp.apk.ui.portal.TeacherPortalScreen
 import com.qawmierp.apk.ui.portal.StudentAttendanceScreen
 import com.qawmierp.apk.ui.portal.StudentAcademicScreen
+import com.qawmierp.apk.ui.portal.StudentAssignmentsScreen
 import com.qawmierp.apk.ui.portal.StudentExamsScreen
+import com.qawmierp.apk.ui.portal.StudentHolidaysScreen
+import com.qawmierp.apk.ui.portal.StudentRoutineScreen
+import com.qawmierp.apk.ui.portal.TeacherLeaveScreen
+import com.qawmierp.apk.ui.portal.TeacherRoutineScreen
 import com.qawmierp.apk.ui.utility.FeesScreen
 import com.qawmierp.apk.ui.utility.NotificationsScreen
 import com.qawmierp.apk.ui.utility.SettingsScreen
@@ -81,6 +87,8 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
             )
         }
     }
+
+    AppVersionGate()
 
     Scaffold(
         bottomBar = {
@@ -196,6 +204,21 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
             }
             composable(Routes.NOTIFICATIONS) {
                 NotificationsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.TEACHER_LEAVE) {
+                TeacherLeaveScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.TEACHER_ROUTINE) {
+                TeacherRoutineScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.STUDENT_ROUTINE) {
+                StudentRoutineScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.STUDENT_ASSIGNMENTS) {
+                StudentAssignmentsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.STUDENT_HOLIDAYS) {
+                StudentHolidaysScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.SETTINGS) {
                 SettingsScreen(

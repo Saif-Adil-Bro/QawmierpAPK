@@ -23,7 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.qawmierp.apk.core.network.dto.CreateHifzLogRequest
 import com.qawmierp.apk.core.network.dto.CreateKitabLogRequest
 import com.qawmierp.apk.ui.portal.WebColors
 import java.text.SimpleDateFormat
@@ -54,6 +53,7 @@ fun HifzKitabScreen(
     LaunchedEffect(Unit) {
         viewModel.loadStudents()
         viewModel.loadHifzAndKitab()
+        viewModel.refreshPendingCounts()
     }
 
     val students = state.students.filter {
@@ -93,9 +93,11 @@ fun HifzKitabScreen(
                 Button(
                     onClick = {
                         if (tab == 0) {
-                            viewModel.submitHifzEntries(state.students.filter { !sabak[it.id].isNullOrBlank() }.map {
-                                CreateHifzLogRequest(
-                                    student_id = it.id, date = today, sabak = sabak[it.id]!!.trim(),
+                            viewModel.submitHifzEntries(today, state.students.filter { !sabak[it.id].isNullOrBlank() }.map {
+                                HifzEntryDraft(
+                                    studentId = it.id,
+                                    classId = it.class_id ?: it.classes?.id,
+                                    sabak = sabak[it.id]!!.trim(),
                                     sabqi = sabqi[it.id]?.takeIf { v -> v.isNotBlank() },
                                     manzil = manzil[it.id]?.takeIf { v -> v.isNotBlank() }
                                 )
@@ -103,7 +105,7 @@ fun HifzKitabScreen(
                         } else {
                             viewModel.submitKitabEntries(state.students.filter { !(kitab[it.id] ?: bulkKitab).isBlank() }.map {
                                 CreateKitabLogRequest(
-                                    student_id = it.id, date = today, kitab_name = (kitab[it.id] ?: bulkKitab).trim(),
+                                    student_id = it.id, log_date = today, kitab_name = (kitab[it.id] ?: bulkKitab).trim(),
                                     page_from = pageFrom[it.id]?.toIntOrNull(),
                                     page_to = pageTo[it.id]?.toIntOrNull(),
                                     remarks = remarks[it.id]?.takeIf { v -> v.isNotBlank() }
@@ -137,6 +139,24 @@ fun HifzKitabScreen(
                         Icon(Icons.Default.CheckCircle, null, tint = WebColors.Emerald700, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(msg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF065F46))
+                    }
+                }
+            }
+            val pendingTotal = state.pendingHifzCount + state.pendingKitabCount
+            if (pendingTotal > 0) {
+                item {
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFFBEB)).padding(12.dp)) {
+                        Text(
+                            "অফলাইনে জমা এন্ট্রি: হিফজ ${state.pendingHifzCount} টি, কিতাব ${state.pendingKitabCount} টি — ইন্টারনেট পেলে সিঙ্ক হবে।",
+                            fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF78350F)
+                        )
+                    }
+                }
+            }
+            state.syncError?.let { err ->
+                item {
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF1F2)).padding(12.dp)) {
+                        Text(err, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF9F1239))
                     }
                 }
             }
@@ -237,11 +257,11 @@ fun HifzKitabScreen(
             }
             if (tab == 0) {
                 items(state.hifzLogs.take(20)) { h ->
-                    LogCard("${h.date} — সবক: ${h.sabak ?: "-"}", "সবকী: ${h.sabqi ?: "-"} | মনজিল: ${h.manzil ?: "-"}")
+                    LogCard("${h.displayDate} — সবক: ${h.sabak ?: h.sabak_page?.let { "পৃষ্ঠা $it" } ?: "-"}", "সবকী: ${h.sabqi ?: h.saboki_para?.let { "পারা $it" } ?: "-"} | মনজিল: ${h.manzil ?: h.amukhta_para?.let { "পারা $it" } ?: "-"}")
                 }
             } else {
                 items(state.kitabLogs.take(20)) { k ->
-                    LogCard("${k.date} — ${k.kitab_name ?: "কিতাব"}", "পৃষ্ঠা: ${k.page_from ?: "-"} থেকে ${k.page_to ?: "-"}")
+                    LogCard("${k.displayDate} — ${k.kitab_name ?: "কিতাব"}", "পৃষ্ঠা: ${k.page_from ?: "-"} থেকে ${k.page_to ?: "-"}")
                 }
             }
         }

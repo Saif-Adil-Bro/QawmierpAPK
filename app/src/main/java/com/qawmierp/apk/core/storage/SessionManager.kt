@@ -111,6 +111,36 @@ class SessionManager @Inject constructor(
         }.apply()
     }
 
+    /** Last known app-version info, cached so the update gate works offline. */
+    fun saveAppVersion(minSupported: Int, latest: Int, updateUrl: String?, messageBn: String) {
+        prefs.edit()
+            .putInt(KEY_APP_MIN_VERSION, minSupported)
+            .putInt(KEY_APP_LATEST_VERSION, latest)
+            .putString(KEY_APP_UPDATE_URL, updateUrl)
+            .putString(KEY_APP_UPDATE_MESSAGE, messageBn)
+            .apply()
+    }
+
+    fun getCachedAppVersion(): Triple<Int, Int, Pair<String?, String>>? {
+        if (!prefs.contains(KEY_APP_MIN_VERSION)) return null
+        return Triple(
+            prefs.getInt(KEY_APP_MIN_VERSION, 1),
+            prefs.getInt(KEY_APP_LATEST_VERSION, 1),
+            prefs.getString(KEY_APP_UPDATE_URL, null) to
+                (prefs.getString(KEY_APP_UPDATE_MESSAGE, "") ?: "")
+        )
+    }
+
+    /** Last permanent offline-sync failure, surfaced in the hifz/kitab UI. */
+    fun setLastSyncError(message: String?) {
+        prefs.edit().apply {
+            if (message.isNullOrBlank()) remove(KEY_LAST_SYNC_ERROR)
+            else putString(KEY_LAST_SYNC_ERROR, message)
+        }.apply()
+    }
+
+    fun getLastSyncError(): String? = prefs.getString(KEY_LAST_SYNC_ERROR, null)
+
     /** Cache scope so one user's offline portal data never shows to another. */
     fun cacheScope(): String {
         val user = getUser()
@@ -124,6 +154,7 @@ class SessionManager @Inject constructor(
             .remove(KEY_USER)
             .remove(KEY_MADRASA)
             .remove(KEY_SELECTED_STUDENT)
+            .remove(KEY_LAST_SYNC_ERROR)
             .apply()
         if (expired) _sessionExpiredFlow.value = true
     }
@@ -137,5 +168,10 @@ class SessionManager @Inject constructor(
         private const val KEY_API_KEY = "custom_api_key"
         private const val KEY_LANGUAGE = "app_language"
         private const val KEY_SELECTED_STUDENT = "selected_student_id"
+        private const val KEY_APP_MIN_VERSION = "app_min_version"
+        private const val KEY_APP_LATEST_VERSION = "app_latest_version"
+        private const val KEY_APP_UPDATE_URL = "app_update_url"
+        private const val KEY_APP_UPDATE_MESSAGE = "app_update_message"
+        private const val KEY_LAST_SYNC_ERROR = "last_sync_error"
     }
 }

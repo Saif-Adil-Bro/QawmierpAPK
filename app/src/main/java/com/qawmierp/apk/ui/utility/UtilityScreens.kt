@@ -26,6 +26,8 @@ import com.qawmierp.apk.core.network.dto.MarkNotificationRequest
 import com.qawmierp.apk.core.network.dto.NotificationDto
 import com.qawmierp.apk.core.network.safeApiCall
 import com.qawmierp.apk.core.storage.PendingAttendanceDao
+import com.qawmierp.apk.core.storage.PendingHifzDao
+import com.qawmierp.apk.core.storage.PendingKitabDao
 import com.qawmierp.apk.core.storage.PortalCacheDao
 import com.qawmierp.apk.core.storage.SessionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -48,6 +50,7 @@ data class FeesUiState(
 data class NotificationsUiState(
     val isLoading: Boolean = false,
     val items: List<NotificationDto> = emptyList(),
+    val unreadCount: Int = 0,
     val error: String? = null
 )
 
@@ -63,6 +66,8 @@ class UtilityViewModel @Inject constructor(
     val sessionManager: SessionManager,
     private val portalCacheDao: PortalCacheDao,
     private val pendingAttendanceDao: PendingAttendanceDao,
+    private val pendingHifzDao: PendingHifzDao,
+    private val pendingKitabDao: PendingKitabDao,
     private val json: Json
 ) : ViewModel() {
 
@@ -128,7 +133,12 @@ class UtilityViewModel @Inject constructor(
             _notificationsState.value = _notificationsState.value.copy(isLoading = true, error = null)
             when (val res = safeApiCall(json) { apiService.getNotifications() }) {
                 is ApiResult.Success -> _notificationsState.value =
-                    NotificationsUiState(isLoading = false, items = res.data)
+                    NotificationsUiState(
+                        isLoading = false,
+                        items = res.data,
+                        unreadCount = res.meta?.unread_count
+                            ?: res.data.count { !it.is_read }
+                    )
                 is ApiResult.Error -> _notificationsState.value =
                     _notificationsState.value.copy(isLoading = false, error = res.message)
             }
@@ -180,6 +190,8 @@ class UtilityViewModel @Inject constructor(
             // never leave them for the next login on a shared phone.
             runCatching { portalCacheDao.deleteAll() }
             runCatching { pendingAttendanceDao.deleteAll() }
+            runCatching { pendingHifzDao.deleteAll() }
+            runCatching { pendingKitabDao.deleteAll() }
             sessionManager.clearSession()
             onDone()
         }
@@ -306,7 +318,12 @@ fun NotificationsScreen(
                 OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(n.title, fontWeight = if (n.is_read) FontWeight.Normal else FontWeight.Bold)
-                        Text(n.message, style = MaterialTheme.typography.bodySmall)
+                        if (n.displayText.isNotBlank()) {
+                            Text(n.displayText, style = MaterialTheme.typography.bodySmall)
+                        }
+                        n.displayTime?.let {
+                            Text(it.take(10), style = MaterialTheme.typography.labelSmall)
+                        }
                     }
                 }
             }

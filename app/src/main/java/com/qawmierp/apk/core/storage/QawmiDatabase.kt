@@ -10,6 +10,20 @@ data class PendingAttendanceEntity(
     val createdAt: Long = System.currentTimeMillis()
 )
 
+@Entity(tableName = "pending_hifz")
+data class PendingHifzEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val payloadJson: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "pending_kitab")
+data class PendingKitabEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val payloadJson: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 @Entity(tableName = "portal_cache")
 data class PortalCacheEntity(
     @PrimaryKey val cacheKey: String,
@@ -36,6 +50,42 @@ interface PendingAttendanceDao {
 }
 
 @Dao
+interface PendingHifzDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(item: PendingHifzEntity)
+
+    @Query("SELECT * FROM pending_hifz ORDER BY createdAt ASC")
+    suspend fun getAll(): List<PendingHifzEntity>
+
+    @Query("DELETE FROM pending_hifz WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("SELECT COUNT(*) FROM pending_hifz")
+    suspend fun count(): Int
+
+    @Query("DELETE FROM pending_hifz")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface PendingKitabDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(item: PendingKitabEntity)
+
+    @Query("SELECT * FROM pending_kitab ORDER BY createdAt ASC")
+    suspend fun getAll(): List<PendingKitabEntity>
+
+    @Query("DELETE FROM pending_kitab WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("SELECT COUNT(*) FROM pending_kitab")
+    suspend fun count(): Int
+
+    @Query("DELETE FROM pending_kitab")
+    suspend fun deleteAll()
+}
+
+@Dao
 interface PortalCacheDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(cache: PortalCacheEntity)
@@ -48,11 +98,41 @@ interface PortalCacheDao {
 }
 
 @Database(
-    entities = [PendingAttendanceEntity::class, PortalCacheEntity::class],
-    version = 1,
+    entities = [
+        PendingAttendanceEntity::class,
+        PendingHifzEntity::class,
+        PendingKitabEntity::class,
+        PortalCacheEntity::class
+    ],
+    version = 2,
     exportSchema = false
 )
 abstract class QawmiDatabase : RoomDatabase() {
     abstract fun pendingAttendanceDao(): PendingAttendanceDao
+    abstract fun pendingHifzDao(): PendingHifzDao
+    abstract fun pendingKitabDao(): PendingKitabDao
     abstract fun portalCacheDao(): PortalCacheDao
+
+    companion object {
+        /**
+         * v1 -> v2 adds the hifz/kitab offline queues only. Existing
+         * pending_attendance and portal_cache rows are untouched, so a
+         * queued attendance entry survives the upgrade. No destructive
+         * fallback anywhere.
+         */
+        val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `pending_hifz` " +
+                        "(`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`payloadJson` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `pending_kitab` " +
+                        "(`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`payloadJson` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+    }
 }

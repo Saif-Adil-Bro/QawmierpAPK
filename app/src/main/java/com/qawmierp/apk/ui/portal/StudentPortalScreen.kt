@@ -35,6 +35,9 @@ private val studentDrawer = listOf(
     SNav("হিফজ ও কিতাবাত অগ্রগতি", Icons.Default.School, Routes.STUDENT_ACADEMIC),
     SNav("পরীক্ষা ও ফলাফল শিট", Icons.Default.EmojiEvents, Routes.STUDENT_EXAMS),
     SNav("ফি ও পেমেন্ট হিস্ট্রি", Icons.Default.CreditCard, Routes.FEES),
+    SNav("সাপ্তাহিক ক্লাস রুটিন", Icons.Default.Schedule, Routes.STUDENT_ROUTINE),
+    SNav("অ্যাসাইনমেন্ট ও বাড়ির পড়া", Icons.Default.Assignment, Routes.STUDENT_ASSIGNMENTS),
+    SNav("ছুটির তালিকা", Icons.Default.EventBusy, Routes.STUDENT_HOLIDAYS),
     SNav("মাদরাসা নোটিশ বোর্ড", Icons.Default.Notifications, Routes.NOTIFICATIONS),
 )
 
@@ -53,6 +56,9 @@ private val quickItems = listOf(
     QuickItem("হিফজ ও পাঠ", "সবক ও আমুখতা", Icons.Default.School, Color(0xFFF1F5F9), Color(0xFF334155), Routes.STUDENT_ACADEMIC),
     QuickItem("পরীক্ষার ফলাফল", "মার্কশিট ও মেধাস্থান", Icons.Default.EmojiEvents, Color(0xFFF1F5F9), Color(0xFF334155), Routes.STUDENT_EXAMS),
     QuickItem("ফি ও রসিদ", "পেমেন্ট হিস্ট্রি", Icons.Default.CreditCard, Color(0xFFF1F5F9), Color(0xFF334155), Routes.FEES),
+    QuickItem("ক্লাস রুটিন", "সাপ্তাহিক সময়সূচি", Icons.Default.Schedule, Color(0xFFF1F5F9), Color(0xFF334155), Routes.STUDENT_ROUTINE),
+    QuickItem("অ্যাসাইনমেন্ট", "বাড়ির পড়া", Icons.Default.Assignment, Color(0xFFF1F5F9), Color(0xFF334155), Routes.STUDENT_ASSIGNMENTS),
+    QuickItem("ছুটির তালিকা", "ছুটি ও খোলার তারিখ", Icons.Default.EventBusy, Color(0xFFF1F5F9), Color(0xFF334155), Routes.STUDENT_HOLIDAYS),
 )
 
 private fun bn(s: String): String = s.map { if (it in '0'..'9') ('০' + (it - '0')) else it }.joinToString("")
@@ -64,6 +70,7 @@ fun StudentPortalScreen(
     viewModel: PortalViewModel = hiltViewModel()
 ) {
     val state by viewModel.studentState.collectAsState()
+    val unreadCount by viewModel.unreadCount.collectAsState()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val portal = state.data
@@ -101,6 +108,14 @@ fun StudentPortalScreen(
                             Icon(item.icon, null, Modifier.size(18.dp), tint = if (active) Color.White else WebColors.Slate400)
                             Spacer(Modifier.width(12.dp))
                             Text(item.label, Modifier.weight(1f), color = if (active) Color.White else WebColors.Slate400, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            if (item.route == Routes.NOTIFICATIONS && unreadCount > 0) {
+                                Text(
+                                    if (unreadCount > 99) "99+" else unreadCount.toString(),
+                                    color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(CircleShape).background(Color(0xFFBE123C))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
                             if (active) Box(Modifier.size(6.dp).clip(CircleShape).background(WebColors.Emerald300))
                         }
                     }
@@ -118,7 +133,15 @@ fun StudentPortalScreen(
                             Text("অভিভাবক ও শিক্ষার্থী পোর্টাল", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate800)
                             Text(student?.full_name ?: "", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = WebColors.Emerald700, maxLines = 1)
                         }
-                        IconButton(onClick = { onNavigate(Routes.NOTIFICATIONS) }) { Icon(Icons.Default.Notifications, null, tint = WebColors.Slate500) }
+                        IconButton(onClick = { onNavigate(Routes.NOTIFICATIONS) }) {
+                            BadgedBox(badge = {
+                                if (unreadCount > 0) {
+                                    Badge { Text(if (unreadCount > 99) "99+" else unreadCount.toString()) }
+                                }
+                            }) {
+                                Icon(Icons.Default.Notifications, null, tint = WebColors.Slate500)
+                            }
+                        }
                         IconButton(onClick = { onNavigate(Routes.SETTINGS) }) { Icon(Icons.Default.Settings, null, tint = WebColors.Slate500) }
                     }
                 }

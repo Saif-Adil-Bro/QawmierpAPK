@@ -70,12 +70,20 @@ data class HifzLogDto(
     val id: String = "",
     val student_id: String = "",
     val date: String = "",
+    val log_date: String? = null,
     val sabak: String? = null,
     val sabqi: String? = null,
     val manzil: String? = null,
+    val sabak_para: Int? = null,
+    val sabak_page: Int? = null,
+    val saboki_para: Int? = null,
+    val amukhta_para: Int? = null,
     val status: String? = null,
-    val remarks: String? = null
-)
+    val remarks: String? = null,
+    val notes: String? = null
+) {
+    val displayDate: String get() = log_date ?: date
+}
 
 @Serializable
 data class CreateHifzLogRequest(
@@ -87,32 +95,48 @@ data class CreateHifzLogRequest(
     val status: String = "completed"
 )
 
+/** Teacher portal hifz write (POST portal/teacher, roster-scoped writeHifz).
+ * Free-text sabak/sabqi/manzil ride in sabak_lines/saboki_pages/amukhta_amount,
+ * the text fields the server daily-record contract accepts. */
+@Serializable
+data class HifzPortalRecordDto(
+    val student_id: String,
+    val sabak_lines: String? = null,
+    val saboki_pages: String? = null,
+    val amukhta_amount: String? = null,
+    val notes: String? = null
+)
+
+@Serializable
+data class HifzPortalSubmitRequest(
+    val current_class_id: String,
+    val current_date: String,
+    val records: List<HifzPortalRecordDto>
+)
+
 @Serializable
 data class KitabLogDto(
     val id: String = "",
     val student_id: String = "",
     val date: String = "",
+    val log_date: String? = null,
     val kitab_name: String? = null,
     val page_from: Int? = null,
     val page_to: Int? = null,
-    val remarks: String? = null
-)
+    val performance_rating: String? = null,
+    val remarks: String? = null,
+    val notes: String? = null
+) {
+    val displayDate: String get() = log_date ?: date
+}
 
 @Serializable
 data class CreateKitabLogRequest(
     val student_id: String,
-    val date: String,
+    val log_date: String,
     val kitab_name: String,
     val page_from: Int? = null,
     val page_to: Int? = null,
     val remarks: String? = null
 )
 
-@Serializable
-data class NooraniProgressDto(
-    val id: String = "",
-    val student_id: String = "",
-    val lesson: String? = null,
-    val status: String? = null,
-    val updated_at: String? = null
-)

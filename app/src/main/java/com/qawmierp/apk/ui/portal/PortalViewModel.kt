@@ -56,7 +56,22 @@ class PortalViewModel @Inject constructor(
     )
     val teacherState: StateFlow<TeacherPortalUiState> = _teacherState.asStateFlow()
 
+    /** Unread notification count for the badge; refreshed on portal load
+     * (and therefore after returning from the notifications screen). */
+    private val _unreadCount = MutableStateFlow(0)
+    val unreadCount: StateFlow<Int> = _unreadCount.asStateFlow()
+
+    fun refreshUnreadCount() {
+        viewModelScope.launch {
+            val res = safeApiCall(json) { apiService.getNotifications(limit = 1) }
+            if (res is ApiResult.Success) {
+                _unreadCount.value = res.meta?.unread_count ?: 0
+            }
+        }
+    }
+
     fun loadStudentPortal(studentId: String? = null) {
+        refreshUnreadCount()
         // Selected child is remembered (SessionManager) so sub-pages and
         // Fees keep showing the same child the guardian picked.
         val effectiveId = studentId ?: sessionManager.getSelectedStudentId()
@@ -91,6 +106,7 @@ class PortalViewModel @Inject constructor(
     }
 
     fun loadTeacherPortal() {
+        refreshUnreadCount()
         viewModelScope.launch {
             _teacherState.value = _teacherState.value.copy(isLoading = true, error = null)
             val cacheKey = "teacher_portal_${sessionManager.cacheScope()}"

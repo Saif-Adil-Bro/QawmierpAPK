@@ -9,8 +9,15 @@ import com.qawmierp.apk.core.network.QawmiApiService
 import com.qawmierp.apk.core.network.dto.*
 import com.qawmierp.apk.core.network.safeApiCall
 import com.qawmierp.apk.core.storage.AttendanceSyncWorker
+import com.qawmierp.apk.core.storage.HifzSyncWorker
+import com.qawmierp.apk.core.storage.KitabSyncWorker
 import com.qawmierp.apk.core.storage.PendingAttendanceDao
 import com.qawmierp.apk.core.storage.PendingAttendanceEntity
+import com.qawmierp.apk.core.storage.PendingHifzDao
+import com.qawmierp.apk.core.storage.PendingHifzEntity
+import com.qawmierp.apk.core.storage.PendingKitabDao
+import com.qawmierp.apk.core.storage.PendingKitabEntity
+import com.qawmierp.apk.core.storage.QueuePolicy
 import com.qawmierp.apk.core.storage.SessionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -31,13 +38,28 @@ data class AcademicUiState(
     val hifzLogs: List<HifzLogDto> = emptyList(),
     val kitabLogs: List<KitabLogDto> = emptyList(),
     val statusMessage: String? = null,
-    val error: String? = null
+    val error: String? = null,
+    val pendingHifzCount: Int = 0,
+    val pendingKitabCount: Int = 0,
+    val syncError: String? = null
+)
+
+/** One student's hifz draft from the entry screen, with its class for the
+ * roster-scoped portal submit (current_class_id). */
+data class HifzEntryDraft(
+    val studentId: String,
+    val classId: String?,
+    val sabak: String,
+    val sabqi: String? = null,
+    val manzil: String? = null
 )
 
 @HiltViewModel
 class AcademicViewModel @Inject constructor(
     private val apiService: QawmiApiService,
     private val pendingAttendanceDao: PendingAttendanceDao,
+    private val pendingHifzDao: PendingHifzDao,
+    private val pendingKitabDao: PendingKitabDao,
     private val sessionManager: SessionManager,
     @ApplicationContext private val appContext: Context,
     private val json: Json
@@ -118,6 +140,30 @@ class AcademicViewModel @Inject constructor(
         }
     }
 
+    private fun enqueueSync(uniqueName: String, worker: Class<out ListenableWorker>) {
+        val workReq = OneTimeWorkRequest.Builder(worker)
+            .setConstraints(
+                Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+            )
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
+            .build()
+        WorkManager.getInstance(appContext).enqueueUniqueWork(
+            uniqueName,
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
+            workReq
+        )
+    }
+
+    fun refreshPendingCounts() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                pendingHifzCount = runCatching { pendingHifzDao.count() }.getOrDefault(0),
+                pendingKitabCount = runCatching { pendingKitabDao.count() }.getOrDefault(0),
+                syncError = sessionManager.getLastSyncError()
+            )
+        }
+    }
+
     fun submitBulkAttendance(date: String, records: List<BulkAttendanceRecordDto>) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, statusMessage = null, error = null)
@@ -130,23 +176,13 @@ class AcademicViewModel @Inject constructor(
                     )
                 }
                 is ApiResult.Error -> {
-                    if (res.isNetworkError) {
+                    if (QueuePolicy.shouldQueue(res.isNetworkError)) {
                         // Only a transport failure goes to the offline queue;
                         // a server rejection (4xx/5xx) is shown, not queued.
                         pendingAttendanceDao.insert(
                             PendingAttendanceEntity(date = date, payloadJson = json.encodeToString(req))
                         )
-                        val workReq = OneTimeWorkRequestBuilder<AttendanceSyncWorker>()
-                            .setConstraints(
-                                Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-                            )
-                            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 1, TimeUnit.MINUTES)
-                            .build()
-                        WorkManager.getInstance(appContext).enqueueUniqueWork(
-                            "sync_attendance",
-                            ExistingWorkPolicy.APPEND_OR_REPLACE,
-                            workReq
-                        )
+                        enqueueSync("sync_attendance", AttendanceSyncWorker::class.java)
                         _uiState.value = _uiState.value.copy(
                             isLoading = false,
                             statusMessage = "অফলাইনে সংরক্ষিত হয়েছে। ইন্টারনেট পেলে স্বয়ংক্রিয়ভাবে সিঙ্ক হবে।"
@@ -162,20 +198,85 @@ class AcademicViewModel @Inject constructor(
         }
     }
 
-    fun submitHifzEntries(requests: List<CreateHifzLogRequest>) {
+    fun submitHifzEntries(date: String, drafts: List<HifzEntryDraft>) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, statusMessage = null, error = null)
-            var failed = 0
+            if (drafts.isEmpty()) {
+                _uiState.value = _uiState.value.copy(isLoading = false, error = "কোনো সবক এন্ট্রি দেওয়া হয়নি।")
+                return@launch
+            }
+            if (!isTeacher) {
+                // Admin path keeps the generic endpoint (portal POST is teacher-only).
+                var failed = 0
+                var firstError: String? = null
+                drafts.forEach { d ->
+                    val res = safeApiCall(json) {
+                        apiService.createHifzLog(
+                            CreateHifzLogRequest(d.studentId, date, d.sabak, d.sabqi, d.manzil)
+                        )
+                    }
+                    if (res is ApiResult.Error) { failed++; if (firstError == null) firstError = res.message }
+                }
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    statusMessage = if (failed == 0) "হিফজ এন্ট্রি সফলভাবে সংরক্ষিত হয়েছে।" else null,
+                    error = if (failed > 0) "$failed টি এন্ট্রি সংরক্ষণ করা যায়নি। ${firstError ?: ""}" else null
+                )
+                loadHifzAndKitab()
+                return@launch
+            }
+            // Teacher path: roster-scoped portal submit, grouped by class.
+            val byClass = drafts.groupBy { it.classId ?: _uiState.value.selectedClassId }
+            if (byClass.keys.any { it.isNullOrBlank() }) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    error = "জামাত নির্বাচন করুন — কোন জামাতের সবক তা জানা যাচ্ছে না।"
+                )
+                return@launch
+            }
+            var saved = 0
+            var queued = 0
             var firstError: String? = null
-            requests.forEach { r ->
-                val res = safeApiCall(json) { apiService.createHifzLog(r) }
-                if (res is ApiResult.Error) { failed++; if (firstError == null) firstError = res.message }
+            byClass.forEach { (classId, classDrafts) ->
+                val req = HifzPortalSubmitRequest(
+                    current_class_id = classId!!,
+                    current_date = date,
+                    records = classDrafts.map {
+                        HifzPortalRecordDto(
+                            student_id = it.studentId,
+                            sabak_lines = it.sabak,
+                            saboki_pages = it.sabqi,
+                            amukhta_amount = it.manzil
+                        )
+                    }
+                )
+                when (val res = safeApiCall(json) { apiService.submitTeacherHifz(req) }) {
+                    is ApiResult.Success -> saved += classDrafts.size
+                    is ApiResult.Error -> {
+                        if (QueuePolicy.shouldQueue(res.isNetworkError)) {
+                            pendingHifzDao.insert(
+                                PendingHifzEntity(payloadJson = json.encodeToString(req))
+                            )
+                            enqueueSync("sync_hifz", HifzSyncWorker::class.java)
+                            queued += classDrafts.size
+                        } else if (firstError == null) {
+                            firstError = res.message
+                        }
+                    }
+                }
             }
             _uiState.value = _uiState.value.copy(
                 isLoading = false,
-                statusMessage = if (failed == 0) "হিফজ এন্ট্রি সফলভাবে সংরক্ষিত হয়েছে।" else null,
-                error = if (failed > 0) "$failed টি এন্ট্রি সংরক্ষণ করা যায়নি। ${firstError ?: ""}" else null
+                statusMessage = when {
+                    queued > 0 && saved > 0 ->
+                        "$saved টি এন্ট্রি সংরক্ষিত, $queued টি অফলাইনে জমা — ইন্টারনেট পেলে সিঙ্ক হবে।"
+                    queued > 0 -> "অফলাইনে সংরক্ষিত হয়েছে। ইন্টারনেট পেলে স্বয়ংক্রিয়ভাবে সিঙ্ক হবে।"
+                    firstError == null -> "হিফজ এন্ট্রি সফলভাবে সংরক্ষিত হয়েছে।"
+                    else -> null
+                },
+                error = firstError?.let { "হিফজ এন্ট্রি সংরক্ষণ করা যায়নি: $it" }
             )
+            refreshPendingCounts()
             loadHifzAndKitab()
         }
     }
@@ -183,17 +284,37 @@ class AcademicViewModel @Inject constructor(
     fun submitKitabEntries(requests: List<CreateKitabLogRequest>) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, statusMessage = null, error = null)
+            var saved = 0
+            var queued = 0
             var failed = 0
             var firstError: String? = null
             requests.forEach { r ->
-                val res = safeApiCall(json) { apiService.createKitabLog(r) }
-                if (res is ApiResult.Error) { failed++; if (firstError == null) firstError = res.message }
+                when (val res = safeApiCall(json) { apiService.createKitabLog(r) }) {
+                    is ApiResult.Success -> saved++
+                    is ApiResult.Error -> {
+                        if (QueuePolicy.shouldQueue(res.isNetworkError)) {
+                            pendingKitabDao.insert(
+                                PendingKitabEntity(payloadJson = json.encodeToString(r))
+                            )
+                            enqueueSync("sync_kitab", KitabSyncWorker::class.java)
+                            queued++
+                        } else {
+                            failed++
+                            if (firstError == null) firstError = res.message
+                        }
+                    }
+                }
             }
             _uiState.value = _uiState.value.copy(
                 isLoading = false,
-                statusMessage = if (failed == 0) "আজকের কিতাব পাঠ সফলভাবে সংরক্ষিত হয়েছে!" else null,
+                statusMessage = when {
+                    queued > 0 -> "অফলাইনে সংরক্ষিত হয়েছে ($queued টি)। ইন্টারনেট পেলে স্বয়ংক্রিয়ভাবে সিঙ্ক হবে।"
+                    failed == 0 -> "আজকের কিতাব পাঠ সফলভাবে সংরক্ষিত হয়েছে!"
+                    else -> null
+                },
                 error = if (failed > 0) "$failed টি এন্ট্রি সংরক্ষণ করা যায়নি। ${firstError ?: ""}" else null
             )
+            refreshPendingCounts()
             loadHifzAndKitab()
         }
     }
