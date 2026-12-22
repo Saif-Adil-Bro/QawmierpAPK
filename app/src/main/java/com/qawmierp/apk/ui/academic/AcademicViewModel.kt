@@ -141,7 +141,7 @@ class AcademicViewModel @Inject constructor(
     }
 
     private fun enqueueSync(uniqueName: String, worker: Class<out ListenableWorker>) {
-        val workReq = OneTimeWorkRequestBuilder(worker)
+        val workReq = OneTimeWorkRequest.Builder(worker)
             .setConstraints(
                 Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
             )
