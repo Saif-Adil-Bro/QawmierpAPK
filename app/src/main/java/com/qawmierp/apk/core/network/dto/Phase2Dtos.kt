@@ -15,7 +15,6 @@ data class ExamDto(
 )
 
 @Serializable
-@Serializable
 data class ExamResultDto(
     val id: String = "",
     val exam_id: String? = null,
