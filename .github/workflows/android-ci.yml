@@ -26,7 +26,16 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Run Unit Tests
-        run: gradle testDebugUnitTest
+        run: |
+          set +e
+          gradle testDebugUnitTest 2>&1 | tee /tmp/test.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            grep -E "^e: |error:|FAILED|What went wrong" /tmp/test.log | head -30 | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
+          exit $code
 
       - name: Run Lint
         run: gradle lintDebug
