@@ -89,4 +89,9 @@ object NetworkModule {
     @Singleton
     fun providePhase3ApiService(retrofit: Retrofit): Phase3ApiService =
         retrofit.create(Phase3ApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideP2ApiService(retrofit: Retrofit): P2ApiService =
+        retrofit.create(P2ApiService::class.java)
 }

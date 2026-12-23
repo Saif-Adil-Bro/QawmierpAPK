@@ -37,6 +37,16 @@ import com.qawmierp.apk.ui.portal.TeacherRoutineScreen
 import com.qawmierp.apk.ui.utility.FeesScreen
 import com.qawmierp.apk.ui.utility.NotificationsScreen
 import com.qawmierp.apk.ui.utility.SettingsScreen
+import com.qawmierp.apk.ui.p2.AdminFeeStructuresScreen
+import com.qawmierp.apk.ui.p2.AdminFeeWaiversScreen
+import com.qawmierp.apk.ui.p2.AdminSessionsScreen
+import com.qawmierp.apk.ui.p2.AdminStaffScreen
+import com.qawmierp.apk.ui.p2.GuardianDocumentsScreen
+import com.qawmierp.apk.ui.p2.GuardianFeedbackScreen
+import com.qawmierp.apk.ui.p2.NooraniProgressScreen
+import com.qawmierp.apk.ui.p2.TeacherAssignmentsScreen
+import com.qawmierp.apk.ui.p2.TeacherMarksScreen
+import com.qawmierp.apk.ui.p2.TeacherSyllabusScreen
 
 private data class BottomNavTab(
     val route: String,
@@ -219,6 +229,36 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
             }
             composable(Routes.STUDENT_HOLIDAYS) {
                 StudentHolidaysScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.TEACHER_ASSIGNMENTS) {
+                TeacherAssignmentsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.TEACHER_SYLLABUS) {
+                TeacherSyllabusScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.TEACHER_MARKS) {
+                TeacherMarksScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.NOORANI_PROGRESS) {
+                NooraniProgressScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.GUARDIAN_FEEDBACK) {
+                GuardianFeedbackScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.GUARDIAN_DOCUMENTS) {
+                GuardianDocumentsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.ADMIN_STAFF) {
+                AdminStaffScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.ADMIN_SESSIONS) {
+                AdminSessionsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.ADMIN_FEE_STRUCTURES) {
+                AdminFeeStructuresScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.ADMIN_FEE_WAIVERS) {
+                AdminFeeWaiversScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.SETTINGS) {
                 SettingsScreen(

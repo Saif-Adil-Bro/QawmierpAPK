@@ -1,31 +1,73 @@
 package com.qawmierp.apk.core.network.dto
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.contentOrNull
 
 // --- Exams, Admissions, Leaves & Certificates ---
 
+/** exams table row: title/year (not name); end_date kept for older rows. */
 @Serializable
 data class ExamDto(
     val id: String = "",
-    val name: String = "",
+    val title: String? = null,
+    val name: String? = null,
+    val year: String? = null,
     val exam_type: String? = null,
     val start_date: String? = null,
     val end_date: String? = null,
     val status: String? = null
+) {
+    val displayName: String get() = title ?: name ?: "-"
+}
+
+@Serializable
+data class ExamRefDto(
+    val id: String = "",
+    val title: String? = null
 )
 
+@Serializable
+data class StudentRefDto(
+    val id: String = "",
+    val first_name: String? = null,
+    val last_name: String? = null,
+    val roll_number: kotlinx.serialization.json.JsonElement? = null
+) {
+    val fullName: String
+        get() = listOfNotNull(first_name, last_name).joinToString(" ").trim()
+    val rollText: String?
+        get() = (roll_number as? kotlinx.serialization.json.JsonPrimitive)
+            ?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
+}
+
+/** exam-results select: *, exams(id, title), students(id, first_name,
+ * last_name, roll_number) — names are nested, not flat. Flat keys kept
+ * optional for older cached rows. */
 @Serializable
 data class ExamResultDto(
     val id: String = "",
     val exam_id: String? = null,
     val student_id: String? = null,
     val subject_id: String? = null,
+    val subject_name: String? = null,
     val marks_obtained: Double = 0.0,
     val total_marks: Double = 100.0,
+    val written_marks: Double? = null,
+    val oral_marks: Double? = null,
+    val tutorial_marks: Double? = null,
+    val attendance_marks: Double? = null,
+    val remarks: String? = null,
     val grade: String? = null,
     val student_name: String? = null,
-    val subject_name: String? = null
-)
+    val exams: ExamRefDto? = null,
+    val students: StudentRefDto? = null
+) {
+    val displayStudentName: String
+        get() = students?.fullName?.takeIf { it.isNotBlank() }
+            ?: student_name ?: student_id ?: "-"
+    val displayExamTitle: String? get() = exams?.title
+}
 
 @Serializable
 data class ExamRoutineDto(

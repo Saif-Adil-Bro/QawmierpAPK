@@ -51,6 +51,10 @@ private val drawerItems = listOf(
     NavItem("শিক্ষার্থী ও যোগাযোগ", Icons.Default.Group, Routes.STUDENTS),
     NavItem("সাপ্তাহিক ক্লাস রুটিন", Icons.Default.Schedule, Routes.TEACHER_ROUTINE),
     NavItem("আমার ছুটির আবেদন", Icons.Default.EventBusy, Routes.TEACHER_LEAVE),
+    NavItem("অ্যাসাইনমেন্ট", Icons.Default.Assignment, Routes.TEACHER_ASSIGNMENTS),
+    NavItem("সিলেবাস", Icons.Default.MenuBook, Routes.TEACHER_SYLLABUS),
+    NavItem("নম্বর এন্ট্রি", Icons.Default.Grading, Routes.TEACHER_MARKS),
+    NavItem("নূরানী অগ্রগতি", Icons.Default.School, Routes.NOORANI_PROGRESS),
     NavItem("মাদরাসা নোটিশ বোর্ড", Icons.Default.Notifications, Routes.NOTIFICATIONS),
     NavItem("আমার প্রোফাইল ও বেতন", Icons.Default.Person, Routes.SETTINGS)
 )
@@ -74,6 +78,10 @@ private val modules = listOf(
     Module("শিক্ষার্থী ও অভিভাবক তালিকা", "শিক্ষার্থীর তথ্য ও অভিভাবকের নম্বরে কল/বার্তা।", Icons.Default.Group, Color(0xFFEFF6FF), Color(0xFF1D4ED8), Routes.STUDENTS),
     Module("সাপ্তাহিক ক্লাস রুটিন", "সপ্তাহের সব দিনের ক্লাসের সময়সূচি দেখুন।", Icons.Default.Schedule, Color(0xFFEEF2FF), Color(0xFF4338CA), Routes.TEACHER_ROUTINE),
     Module("আমার ছুটির আবেদন", "ছুটির আবেদন করুন ও অবস্থা দেখুন।", Icons.Default.EventBusy, Color(0xFFFFFBEB), Color(0xFFB45309), Routes.TEACHER_LEAVE),
+    Module("অ্যাসাইনমেন্ট", "জামাত বা শিক্ষার্থীর জন্য অ্যাসাইনমেন্ট তৈরি ও সম্পাদনা করুন।", Icons.Default.Assignment, Color(0xFFEEF2FF), Color(0xFF4338CA), Routes.TEACHER_ASSIGNMENTS),
+    Module("সিলেবাস", "জামাত ও বিষয়ভিত্তিক সিলেবাস তৈরি ও সম্পাদনা করুন।", Icons.Default.MenuBook, Color(0xFFECFDF5), Color(0xFF047857), Routes.TEACHER_SYLLABUS),
+    Module("নম্বর এন্ট্রি", "পরীক্ষার নম্বর এন্ট্রি ও সম্পাদনা করুন।", Icons.Default.Grading, Color(0xFFFFFBEB), Color(0xFFB45309), Routes.TEACHER_MARKS),
+    Module("নূরানী অগ্রগতি", "তখতি ও মাখরাজ অগ্রগতি দেখুন ও হালনাগাদ করুন।", Icons.Default.School, Color(0xFFF0FDFA), Color(0xFF0F766E), Routes.NOORANI_PROGRESS),
     Module("মাদরাসা নোটিশ বোর্ড", "মাদরাসার দাপ্তরিক ঘোষণা ও ছুটি সংক্রান্ত নোটিশ।", Icons.Default.Notifications, Color(0xFFFFF1F2), Color(0xFFBE123C), Routes.NOTIFICATIONS)
 )
 

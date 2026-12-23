@@ -89,6 +89,8 @@ data class AssignmentDto(
     val class_name: String? = null,
     val student_id: String? = null,
     val student_name: String? = null,
+    val student_roll: String? = null,
+    val subject_id: String? = null,
     val subject_name: String? = null,
     val description: String? = null,
     val assigned_date: String? = null,
@@ -96,7 +98,8 @@ data class AssignmentDto(
     val teacher_name: String? = null,
     val status: String? = null,
     val page_from: String? = null,
-    val page_to: String? = null
+    val page_to: String? = null,
+    val notes: String? = null
 )
 
 /** Web AcademicHoliday shape (lib/holidays.ts). */
