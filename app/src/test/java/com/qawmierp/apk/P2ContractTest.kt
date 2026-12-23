@@ -75,11 +75,13 @@ class P2ContractTest {
                 student_id = "stu-demo-1",
                 subject = "ছুটির আবেদন",
                 description = "আগামীকাল ছুটি চাই",
-                action_type = "GENERAL",
-                urgency = "Normal"
+                action_type = "COMPLAINT",
+                urgency = "Urgent"
             )
         )
         // Exactly the fixture request_keys; ignored_client_keys never sent.
+        // (GENERAL/Normal are the DTO defaults and are omitted on encode;
+        // the server defaults them the same way.)
         for (key in listOf("student_id", "subject", "description", "action_type", "urgency")) {
             assertTrue(request.contains("\"$key\""))
         }
