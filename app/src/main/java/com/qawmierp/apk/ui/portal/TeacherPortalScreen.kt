@@ -55,6 +55,7 @@ private val drawerItems = listOf(
     NavItem("সিলেবাস", Icons.Default.MenuBook, Routes.TEACHER_SYLLABUS),
     NavItem("নম্বর এন্ট্রি", Icons.Default.Grading, Routes.TEACHER_MARKS),
     NavItem("নূরানী অগ্রগতি", Icons.Default.School, Routes.NOORANI_PROGRESS),
+    NavItem("গেট ডিউটি", Icons.Default.ExitToApp, Routes.TEACHER_GATE_DUTY),
     NavItem("মাদরাসা নোটিশ বোর্ড", Icons.Default.Notifications, Routes.NOTIFICATIONS),
     NavItem("আমার প্রোফাইল ও বেতন", Icons.Default.Person, Routes.SETTINGS)
 )
@@ -82,6 +83,7 @@ private val modules = listOf(
     Module("সিলেবাস", "জামাত ও বিষয়ভিত্তিক সিলেবাস তৈরি ও সম্পাদনা করুন।", Icons.Default.MenuBook, Color(0xFFECFDF5), Color(0xFF047857), Routes.TEACHER_SYLLABUS),
     Module("নম্বর এন্ট্রি", "পরীক্ষার নম্বর এন্ট্রি ও সম্পাদনা করুন।", Icons.Default.Grading, Color(0xFFFFFBEB), Color(0xFFB45309), Routes.TEACHER_MARKS),
     Module("নূরানী অগ্রগতি", "তখতি ও মাখরাজ অগ্রগতি দেখুন ও হালনাগাদ করুন।", Icons.Default.School, Color(0xFFF0FDFA), Color(0xFF0F766E), Routes.NOORANI_PROGRESS),
+    Module("গেট ডিউটি", "আজকের গেট পাস দেখুন, নতুন পাস তৈরি ও চেক-আউট করুন।", Icons.Default.ExitToApp, Color(0xFFFFFBEB), Color(0xFFB45309), Routes.TEACHER_GATE_DUTY),
     Module("মাদরাসা নোটিশ বোর্ড", "মাদরাসার দাপ্তরিক ঘোষণা ও ছুটি সংক্রান্ত নোটিশ।", Icons.Default.Notifications, Color(0xFFFFF1F2), Color(0xFFBE123C), Routes.NOTIFICATIONS)
 )
 

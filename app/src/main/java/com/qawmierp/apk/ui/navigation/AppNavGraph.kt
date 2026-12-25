@@ -47,6 +47,7 @@ import com.qawmierp.apk.ui.p2.NooraniProgressScreen
 import com.qawmierp.apk.ui.p2.TeacherAssignmentsScreen
 import com.qawmierp.apk.ui.p2.TeacherMarksScreen
 import com.qawmierp.apk.ui.p2.TeacherSyllabusScreen
+import com.qawmierp.apk.ui.gate.GateDutyScreen
 
 private data class BottomNavTab(
     val route: String,
@@ -241,6 +242,9 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
             }
             composable(Routes.NOORANI_PROGRESS) {
                 NooraniProgressScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.TEACHER_GATE_DUTY) {
+                GateDutyScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.GUARDIAN_FEEDBACK) {
                 GuardianFeedbackScreen(onBack = { navController.popBackStack() })
