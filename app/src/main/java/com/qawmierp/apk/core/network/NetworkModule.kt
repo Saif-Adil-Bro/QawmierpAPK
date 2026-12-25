@@ -94,4 +94,9 @@ object NetworkModule {
     @Singleton
     fun provideP2ApiService(retrofit: Retrofit): P2ApiService =
         retrofit.create(P2ApiService::class.java)
+
+    @Provides
+    @Singleton
+    fun provideGateApiService(retrofit: Retrofit): GateApiService =
+        retrofit.create(GateApiService::class.java)
 }
