@@ -26,6 +26,17 @@ object Routes {
     const val STUDENT_ROUTINE = "student_routine"
     const val STUDENT_ASSIGNMENTS = "student_assignments"
     const val STUDENT_HOLIDAYS = "student_holidays"
+    // Batch 22B (APK P2)
+    const val TEACHER_ASSIGNMENTS = "teacher_assignments"
+    const val TEACHER_SYLLABUS = "teacher_syllabus"
+    const val TEACHER_MARKS = "teacher_marks"
+    const val NOORANI_PROGRESS = "noorani_progress"
+    const val GUARDIAN_FEEDBACK = "guardian_feedback"
+    const val GUARDIAN_DOCUMENTS = "guardian_documents"
+    const val ADMIN_STAFF = "admin_staff"
+    const val ADMIN_SESSIONS = "admin_sessions"
+    const val ADMIN_FEE_STRUCTURES = "admin_fee_structures"
+    const val ADMIN_FEE_WAIVERS = "admin_fee_waivers"
 }
 
 fun resolveHomeRouteForUser(user: UserDto?): String {

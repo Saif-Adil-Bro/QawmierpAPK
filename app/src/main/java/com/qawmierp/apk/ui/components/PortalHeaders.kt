@@ -119,6 +119,26 @@ fun AdminPanelHeader(
                                 onClick = { navMenuExpanded = false; onNavigate(Routes.FEES) }
                             )
                             DropdownMenuItem(
+                                text = { Text("শিক্ষক ও স্টাফ") },
+                                leadingIcon = { Icon(Icons.Default.People, contentDescription = null) },
+                                onClick = { navMenuExpanded = false; onNavigate(Routes.ADMIN_STAFF) }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("শিক্ষাবর্ষ / সেশন") },
+                                leadingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
+                                onClick = { navMenuExpanded = false; onNavigate(Routes.ADMIN_SESSIONS) }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("ফি কাঠামো") },
+                                leadingIcon = { Icon(Icons.Default.Payments, contentDescription = null) },
+                                onClick = { navMenuExpanded = false; onNavigate(Routes.ADMIN_FEE_STRUCTURES) }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("ফি ছাড় ও মওকুফ") },
+                                leadingIcon = { Icon(Icons.Default.Percent, contentDescription = null) },
+                                onClick = { navMenuExpanded = false; onNavigate(Routes.ADMIN_FEE_WAIVERS) }
+                            )
+                            DropdownMenuItem(
                                 text = { Text("অপারেশন ও বোর্ডিং") },
                                 leadingIcon = { Icon(Icons.Default.Apartment, contentDescription = null) },
                                 onClick = { navMenuExpanded = false; onNavigate(Routes.OPERATIONS) }

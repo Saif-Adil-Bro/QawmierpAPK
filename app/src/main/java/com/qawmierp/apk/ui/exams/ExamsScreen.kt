@@ -75,7 +75,7 @@ fun ExamsScreen(
                     0 -> items(state.exams) { exam ->
                         OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(12.dp)) {
-                                Text(exam.name, fontWeight = FontWeight.Bold)
+                                Text(exam.displayName, fontWeight = FontWeight.Bold)
                                 Text("${exam.start_date ?: "-"} থেকে ${exam.end_date ?: "-"} • ${exam.status ?: ""}", style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -84,7 +84,7 @@ fun ExamsScreen(
                         OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                             Row(modifier = Modifier.padding(12.dp)) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(res.student_name ?: res.student_id ?: "ছাত্র", fontWeight = FontWeight.Bold)
+                                    Text(res.displayStudentName, fontWeight = FontWeight.Bold)
                                     Text(res.subject_name ?: "বিষয়", style = MaterialTheme.typography.bodySmall)
                                 }
                                 Text("${res.marks_obtained}/${res.total_marks} (${res.grade ?: "-"})", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)

@@ -368,7 +368,15 @@ fun AdminDashboardScreen(
                     ModuleItem(stringResource(R.string.fees), Icons.Default.Payments, Color(0xFFB45309), Routes.FEES),
                     ModuleItem("পরীক্ষা ও ছুটি", Icons.Default.Assignment, Color(0xFF7C3AED), Routes.EXAMS),
                     ModuleItem("হিসাব ও যাকাত", Icons.Default.AccountBalance, Color(0xFFBE123C), Routes.FINANCE),
-                    ModuleItem("বোর্ডিং ও লাইব্রেরি", Icons.Default.AdminPanelSettings, Color(0xFF334155), Routes.OPERATIONS)
+                    ModuleItem("বোর্ডিং ও লাইব্রেরি", Icons.Default.AdminPanelSettings, Color(0xFF334155), Routes.OPERATIONS),
+                    ModuleItem("শিক্ষক ও স্টাফ", Icons.Default.People, Color(0xFF0284C7), Routes.ADMIN_STAFF),
+                    ModuleItem("শিক্ষাবর্ষ / সেশন", Icons.Default.CalendarMonth, Color(0xFF0F766E), Routes.ADMIN_SESSIONS),
+                    ModuleItem("ফি কাঠামো", Icons.Default.Payments, Color(0xFFB45309), Routes.ADMIN_FEE_STRUCTURES),
+                    ModuleItem("ফি ছাড় ও মওকুফ", Icons.Default.Percent, Color(0xFFBE123C), Routes.ADMIN_FEE_WAIVERS),
+                    ModuleItem("অ্যাসাইনমেন্ট", Icons.Default.Assignment, Color(0xFF4338CA), Routes.TEACHER_ASSIGNMENTS),
+                    ModuleItem("সিলেবাস", Icons.Default.MenuBook, Color(0xFF047857), Routes.TEACHER_SYLLABUS),
+                    ModuleItem("নম্বর এন্ট্রি", Icons.Default.Grading, Color(0xFFB45309), Routes.TEACHER_MARKS),
+                    ModuleItem("নূরানী অগ্রগতি", Icons.Default.School, Color(0xFF0F766E), Routes.NOORANI_PROGRESS)
                 )
                 ResponsiveGrid(items = modules) { m, mod ->
                     ActionTile(m.title, m.icon, m.tint, mod) { onNavigate(m.route) }

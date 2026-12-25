@@ -14,6 +14,8 @@ data class StudentDto(
     val id: String,
     val madrasa_id: String? = null,
     val full_name: String = "",
+    val first_name: String? = null,
+    val last_name: String? = null,
     val roll_number: String? = null,
     val student_id_code: String? = null,
     val class_id: String? = null,
@@ -23,7 +25,13 @@ data class StudentDto(
     val status: String? = null,
     val gender: String? = null,
     val classes: ClassDto? = null
-)
+) {
+    /** Portal rows carry full_name; generic students rows first/last name. */
+    val displayName: String
+        get() = full_name.ifBlank {
+            listOfNotNull(first_name, last_name).joinToString(" ").trim()
+        }.ifBlank { id }
+}
 
 @Serializable
 data class TeacherDto(
