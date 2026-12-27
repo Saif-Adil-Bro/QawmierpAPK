@@ -45,12 +45,12 @@ class MessagingContractTest {
     }
 
     @Test
-    fun `office thread request sends null teacher`() {
-        // Server treats absent/null teacher_user_id as office thread.
+    fun `office thread request omits teacher`() {
+        // Absent teacher_user_id = office thread on the server.
         val request = json.encodeToString(
             CreateConversationRequest(student_id = "stu-1", teacher_user_id = null)
         )
-        assertTrue(request.contains("\"teacher_user_id\":null"))
+        assertFalse(request.contains("teacher_user_id"))
     }
 
     @Test
