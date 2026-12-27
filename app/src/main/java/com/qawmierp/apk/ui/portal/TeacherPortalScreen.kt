@@ -56,6 +56,7 @@ private val drawerItems = listOf(
     NavItem("নম্বর এন্ট্রি", Icons.Default.Grading, Routes.TEACHER_MARKS),
     NavItem("নূরানী অগ্রগতি", Icons.Default.School, Routes.NOORANI_PROGRESS),
     NavItem("গেট ডিউটি", Icons.Default.ExitToApp, Routes.TEACHER_GATE_DUTY),
+    NavItem("বার্তা", Icons.Default.Chat, Routes.MESSAGES),
     NavItem("মাদরাসা নোটিশ বোর্ড", Icons.Default.Notifications, Routes.NOTIFICATIONS),
     NavItem("আমার প্রোফাইল ও বেতন", Icons.Default.Person, Routes.SETTINGS)
 )
@@ -84,6 +85,7 @@ private val modules = listOf(
     Module("নম্বর এন্ট্রি", "পরীক্ষার নম্বর এন্ট্রি ও সম্পাদনা করুন।", Icons.Default.Grading, Color(0xFFFFFBEB), Color(0xFFB45309), Routes.TEACHER_MARKS),
     Module("নূরানী অগ্রগতি", "তখতি ও মাখরাজ অগ্রগতি দেখুন ও হালনাগাদ করুন।", Icons.Default.School, Color(0xFFF0FDFA), Color(0xFF0F766E), Routes.NOORANI_PROGRESS),
     Module("গেট ডিউটি", "আজকের গেট পাস দেখুন, নতুন পাস তৈরি ও চেক-আউট করুন।", Icons.Default.ExitToApp, Color(0xFFFFFBEB), Color(0xFFB45309), Routes.TEACHER_GATE_DUTY),
+    Module("বার্তা", "অভিভাবকদের বার্তা দেখুন ও উত্তর দিন।", Icons.Default.Chat, Color(0xFFECFDF5), Color(0xFF047857), Routes.MESSAGES),
     Module("মাদরাসা নোটিশ বোর্ড", "মাদরাসার দাপ্তরিক ঘোষণা ও ছুটি সংক্রান্ত নোটিশ।", Icons.Default.Notifications, Color(0xFFFFF1F2), Color(0xFFBE123C), Routes.NOTIFICATIONS)
 )
 
@@ -95,6 +97,7 @@ fun TeacherPortalScreen(
 ) {
     val state by viewModel.teacherState.collectAsState()
     val unreadCount by viewModel.unreadCount.collectAsState()
+    val messagingUnread by viewModel.messagingUnread.collectAsState()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val teacherName = state.data?.teacher?.full_name ?: "মুহতারাম উস্তাদ"
@@ -153,6 +156,14 @@ fun TeacherPortalScreen(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
+                            if (item.route == Routes.MESSAGES && messagingUnread > 0) {
+                                Text(
+                                    if (messagingUnread > 99) "99+" else messagingUnread.toString(),
+                                    color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(CircleShape).background(Color(0xFFBE123C))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
                             if (item.route == Routes.NOTIFICATIONS && unreadCount > 0) {
                                 Text(
                                     if (unreadCount > 99) "99+" else unreadCount.toString(),

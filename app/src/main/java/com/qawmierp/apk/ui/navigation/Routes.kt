@@ -39,6 +39,8 @@ object Routes {
     const val ADMIN_FEE_WAIVERS = "admin_fee_waivers"
     // Batch 23B (APK gate duty, teacher only)
     const val TEACHER_GATE_DUTY = "teacher_gate_duty"
+    // Batch 25B-2 (APK messaging, guardian + teacher portals only)
+    const val MESSAGES = "messages"
 }
 
 fun resolveHomeRouteForUser(user: UserDto?): String {

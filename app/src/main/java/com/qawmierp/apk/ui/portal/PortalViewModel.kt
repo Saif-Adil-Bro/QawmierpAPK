@@ -3,6 +3,7 @@ package com.qawmierp.apk.ui.portal
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qawmierp.apk.core.network.ApiResult
+import com.qawmierp.apk.core.network.MessagingApiService
 import com.qawmierp.apk.core.network.QawmiApiService
 import com.qawmierp.apk.core.network.dto.StudentPortalDto
 import com.qawmierp.apk.core.network.dto.TeacherPortalDto
@@ -38,6 +39,7 @@ data class TeacherPortalUiState(
 @HiltViewModel
 class PortalViewModel @Inject constructor(
     private val apiService: QawmiApiService,
+    private val messagingApi: MessagingApiService,
     private val portalCacheDao: PortalCacheDao,
     private val sessionManager: SessionManager,
     private val json: Json
@@ -61,6 +63,21 @@ class PortalViewModel @Inject constructor(
     private val _unreadCount = MutableStateFlow(0)
     val unreadCount: StateFlow<Int> = _unreadCount.asStateFlow()
 
+    /** Messaging totalUnread for the বার্তা nav badge (Batch 25B-2). */
+    private val _messagingUnread = MutableStateFlow(0)
+    val messagingUnread: StateFlow<Int> = _messagingUnread.asStateFlow()
+
+    fun refreshMessagingUnread(studentId: String? = null) {
+        viewModelScope.launch {
+            val res = safeApiCall(json) {
+                messagingApi.getConversations(studentId = studentId, limit = 1)
+            }
+            if (res is ApiResult.Success) {
+                _messagingUnread.value = res.meta?.totalUnread ?: 0
+            }
+        }
+    }
+
     fun refreshUnreadCount() {
         viewModelScope.launch {
             val res = safeApiCall(json) { apiService.getNotifications(limit = 1) }
@@ -72,6 +89,7 @@ class PortalViewModel @Inject constructor(
 
     fun loadStudentPortal(studentId: String? = null) {
         refreshUnreadCount()
+        refreshMessagingUnread(studentId ?: sessionManager.getSelectedStudentId())
         // Selected child is remembered (SessionManager) so sub-pages and
         // Fees keep showing the same child the guardian picked.
         val effectiveId = studentId ?: sessionManager.getSelectedStudentId()
@@ -107,6 +125,7 @@ class PortalViewModel @Inject constructor(
 
     fun loadTeacherPortal() {
         refreshUnreadCount()
+        refreshMessagingUnread()
         viewModelScope.launch {
             _teacherState.value = _teacherState.value.copy(isLoading = true, error = null)
             val cacheKey = "teacher_portal_${sessionManager.cacheScope()}"

@@ -38,6 +38,7 @@ private val studentDrawer = listOf(
     SNav("সাপ্তাহিক ক্লাস রুটিন", Icons.Default.Schedule, Routes.STUDENT_ROUTINE),
     SNav("অ্যাসাইনমেন্ট ও বাড়ির পড়া", Icons.Default.Assignment, Routes.STUDENT_ASSIGNMENTS),
     SNav("ছুটির তালিকা", Icons.Default.EventBusy, Routes.STUDENT_HOLIDAYS),
+    SNav("বার্তা", Icons.Default.Chat, Routes.MESSAGES),
     SNav("আবেদন ও মতামত", Icons.Default.Feedback, Routes.GUARDIAN_FEEDBACK),
     SNav("আইডি কার্ড ও সনদ", Icons.Default.Badge, Routes.GUARDIAN_DOCUMENTS),
     SNav("মাদরাসা নোটিশ বোর্ড", Icons.Default.Notifications, Routes.NOTIFICATIONS),
@@ -61,6 +62,7 @@ private val quickItems = listOf(
     QuickItem("ক্লাস রুটিন", "সাপ্তাহিক সময়সূচি", Icons.Default.Schedule, Color(0xFFF1F5F9), Color(0xFF334155), Routes.STUDENT_ROUTINE),
     QuickItem("অ্যাসাইনমেন্ট", "বাড়ির পড়া", Icons.Default.Assignment, Color(0xFFF1F5F9), Color(0xFF334155), Routes.STUDENT_ASSIGNMENTS),
     QuickItem("ছুটির তালিকা", "ছুটি ও খোলার তারিখ", Icons.Default.EventBusy, Color(0xFFF1F5F9), Color(0xFF334155), Routes.STUDENT_HOLIDAYS),
+    QuickItem("বার্তা", "শিক্ষক ও অফিসে বার্তা", Icons.Default.Chat, Color(0xFFF1F5F9), Color(0xFF334155), Routes.MESSAGES),
     QuickItem("আবেদন ও মতামত", "অভিভাবক আবেদন", Icons.Default.Feedback, Color(0xFFF1F5F9), Color(0xFF334155), Routes.GUARDIAN_FEEDBACK),
     QuickItem("আইডি কার্ড ও সনদ", "কার্ড ও সনদ দেখুন", Icons.Default.Badge, Color(0xFFF1F5F9), Color(0xFF334155), Routes.GUARDIAN_DOCUMENTS),
 )
@@ -75,6 +77,7 @@ fun StudentPortalScreen(
 ) {
     val state by viewModel.studentState.collectAsState()
     val unreadCount by viewModel.unreadCount.collectAsState()
+    val messagingUnread by viewModel.messagingUnread.collectAsState()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val portal = state.data
@@ -112,6 +115,14 @@ fun StudentPortalScreen(
                             Icon(item.icon, null, Modifier.size(18.dp), tint = if (active) Color.White else WebColors.Slate400)
                             Spacer(Modifier.width(12.dp))
                             Text(item.label, Modifier.weight(1f), color = if (active) Color.White else WebColors.Slate400, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            if (item.route == Routes.MESSAGES && messagingUnread > 0) {
+                                Text(
+                                    if (messagingUnread > 99) "99+" else messagingUnread.toString(),
+                                    color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(CircleShape).background(Color(0xFFBE123C))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
                             if (item.route == Routes.NOTIFICATIONS && unreadCount > 0) {
                                 Text(
                                     if (unreadCount > 99) "99+" else unreadCount.toString(),

@@ -17,7 +17,14 @@ data class PaginationMeta(
     val limit: Int = 20,
     val total: Int = 0,
     val totalPages: Int = 1,
-    val unread_count: Int? = null
+    val unread_count: Int? = null,
+    // Messaging (Batch 25B-2) cursor meta
+    val nextCursor: String? = null,
+    val hasMore: Boolean? = null,
+    val totalUnread: Int? = null,
+    val migrationPending: Boolean? = null,
+    val created: Boolean? = null,
+    val idempotent: Boolean? = null
 )
 
 sealed class ApiResult<out T> {
