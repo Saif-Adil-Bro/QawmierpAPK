@@ -15,8 +15,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.qawmierp.apk.R
 import com.qawmierp.apk.core.network.dto.ExamPassRateDto
 import com.qawmierp.apk.core.network.dto.MonthlyIncomeExpenseDto
 
@@ -34,10 +36,10 @@ fun MonthlyIncomeExpenseChart(
     ElevatedCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("মাসিক আয় ও ব্যয়", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.dash_monthly_income_expense), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LegendDot(incomeColor, "আয়")
-                    LegendDot(expenseColor, "ব্যয়")
+                    LegendDot(incomeColor, stringResource(R.string.dash_income))
+                    LegendDot(expenseColor, stringResource(R.string.dash_expense))
                 }
             }
 
@@ -114,9 +116,9 @@ fun AttendanceDonutChart(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("আজকের হাজিরা অনুপাত", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                LegendDot(primaryColor, "উপস্থিত: $present জন")
-                LegendDot(absentColor, "অনুপস্থিত: $absent জন")
+                Text(stringResource(R.string.dash_attendance_ratio), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                LegendDot(primaryColor, stringResource(R.string.dash_present_count, present))
+                LegendDot(absentColor, stringResource(R.string.dash_absent_count, absent))
             }
         }
     }
@@ -127,7 +129,7 @@ fun ExamPassRateSection(rates: List<ExamPassRateDto>) {
     if (rates.isEmpty()) return
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("পরীক্ষার পাসের হার", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.dash_exam_pass_rate), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             rates.take(4).forEach { item ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

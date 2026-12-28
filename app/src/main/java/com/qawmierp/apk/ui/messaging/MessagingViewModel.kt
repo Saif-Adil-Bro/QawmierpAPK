@@ -2,6 +2,8 @@ package com.qawmierp.apk.ui.messaging
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.MessagingApiService
 import com.qawmierp.apk.core.network.QawmiApiService
@@ -269,9 +271,9 @@ class MessagingViewModel @Inject constructor(
     }
 
     private fun friendly(res: ApiResult.Error): String = when (res.code) {
-        "MIGRATION_PENDING" -> "বার্তা সেবা এখনো চালু হয়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।"
+        "MIGRATION_PENDING" -> AppStrings.get(R.string.misc_messaging_not_available)
         "FORBIDDEN", "PERMISSION_DENIED", "CLASS_SCOPE_DENIED" ->
-            res.message.ifBlank { "এই কথোপকথনে আপনার প্রবেশের অনুমতি নেই।" }
+            res.message.ifBlank { AppStrings.get(R.string.misc_no_conversation_access) }
         else -> res.message
     }
 }

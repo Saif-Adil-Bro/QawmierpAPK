@@ -9,9 +9,11 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.qawmierp.apk.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -23,12 +25,12 @@ fun FinanceScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var showAddDialog by remember { mutableStateOf(false) }
 
-    val tabs = listOf("ব্যয়", "যাকাত ও ফান্ড", "দাতা ও অনুদান", "মাহফিল ও কালেকশন")
+    val tabs = listOf(stringResource(R.string.misc_expense), stringResource(R.string.misc_zakat_and_funds), stringResource(R.string.misc_donors_and_donations), stringResource(R.string.misc_mahfil_and_collection))
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("হিসাব, যাকাত ও অনুদান") },
+                title = { Text(stringResource(R.string.misc_accounts_zakat_donations)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
@@ -56,7 +58,7 @@ fun FinanceScreen(
                 OutlinedCard(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(err, color = MaterialTheme.colorScheme.error)
-                        OutlinedButton(onClick = { viewModel.loadAll() }) { Text("আবার চেষ্টা করুন") }
+                        OutlinedButton(onClick = { viewModel.loadAll() }) { Text(stringResource(R.string.misc_try_again)) }
                     }
                 }
             }
@@ -77,9 +79,9 @@ fun FinanceScreen(
                             Row(modifier = Modifier.padding(12.dp)) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(exp.title, fontWeight = FontWeight.Bold)
-                                    Text("${exp.category ?: "সাধারণ"} • ${exp.expense_date ?: ""}", style = MaterialTheme.typography.bodySmall)
+                                    Text("${exp.category ?: stringResource(R.string.misc_general)} • ${exp.expense_date ?: ""}", style = MaterialTheme.typography.bodySmall)
                                 }
-                                Text("৳${exp.amount.toInt()}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.misc_taka_amount, exp.amount.toInt()), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -90,29 +92,29 @@ fun FinanceScreen(
                                     Text(fund.name, fontWeight = FontWeight.Bold)
                                     Text(fund.fund_type ?: "General", style = MaterialTheme.typography.bodySmall)
                                 }
-                                Text("৳${fund.balance.toInt()}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Text(stringResource(R.string.misc_taka_amount, fund.balance.toInt()), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             }
                         }
                     }
                     2 -> {
-                        item { Text("সাম্প্রতিক অনুদান (${state.donations.size})", fontWeight = FontWeight.Bold) }
+                        item { Text(stringResource(R.string.misc_recent_donations_count, state.donations.size), fontWeight = FontWeight.Bold) }
                         items(state.donations) { don ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Row(modifier = Modifier.padding(12.dp)) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(don.donor_name ?: "দাতা", fontWeight = FontWeight.Bold)
+                                        Text(don.donor_name ?: stringResource(R.string.misc_donor), fontWeight = FontWeight.Bold)
                                         Text("${don.donation_date ?: ""} • ${don.payment_method ?: "cash"}", style = MaterialTheme.typography.bodySmall)
                                     }
-                                    Text("৳${don.amount.toInt()}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                    Text(stringResource(R.string.misc_taka_amount, don.amount.toInt()), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }
-                        item { Spacer(modifier = Modifier.height(8.dp)); Text("নিবন্ধিত দাতা (${state.donors.size})", fontWeight = FontWeight.Bold) }
+                        item { Spacer(modifier = Modifier.height(8.dp)); Text(stringResource(R.string.misc_registered_donors_count, state.donors.size), fontWeight = FontWeight.Bold) }
                         items(state.donors) { donor ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(donor.full_name, fontWeight = FontWeight.Bold)
-                                    Text("মোবাইল: ${donor.phone ?: "-"}", style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.misc_mobile_value, donor.phone ?: "-"), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         }
@@ -121,7 +123,7 @@ fun FinanceScreen(
                         OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text(f.title, fontWeight = FontWeight.Bold)
-                                Text("সংগৃহীত: ৳${f.collected_amount.toInt()} / লক্ষ্য: ৳${f.target_amount.toInt()}", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.misc_collected_target, f.collected_amount.toInt(), f.target_amount.toInt()), style = MaterialTheme.typography.bodySmall)
                                 LinearProgressIndicator(
                                     progress = {
                                         if (f.target_amount > 0) (f.collected_amount / f.target_amount).toFloat().coerceIn(0f, 1f) else 0f
@@ -142,16 +144,16 @@ fun FinanceScreen(
         var date by remember { mutableStateOf("2026-11-15") }
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
-            title = { Text(if (selectedTab == 0) "নতুন ব্যয় এন্ট্রি" else "নতুন অনুদান এন্ট্রি") },
+            title = { Text(if (selectedTab == 0) stringResource(R.string.misc_new_expense_entry) else stringResource(R.string.misc_new_donation_entry)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = titleOrDonor,
                         onValueChange = { titleOrDonor = it },
-                        label = { Text(if (selectedTab == 0) "ব্যয়ের বিবরণ" else "দাতার নাম") }
+                        label = { Text(if (selectedTab == 0) stringResource(R.string.misc_expense_details) else stringResource(R.string.misc_donor_name)) }
                     )
-                    OutlinedTextField(value = amountStr, onValueChange = { amountStr = it }, label = { Text("পরিমাণ (৳)") })
-                    OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("তারিখ (YYYY-MM-DD)") })
+                    OutlinedTextField(value = amountStr, onValueChange = { amountStr = it }, label = { Text(stringResource(R.string.misc_amount_taka)) })
+                    OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text(stringResource(R.string.misc_date_ymd)) })
                 }
             },
             confirmButton = {
@@ -160,10 +162,10 @@ fun FinanceScreen(
                     if (selectedTab == 0) viewModel.addExpense(titleOrDonor, amt, date)
                     else viewModel.addDonation(titleOrDonor, amt, date)
                     showAddDialog = false
-                }) { Text("সংরক্ষণ করুন") }
+                }) { Text(stringResource(R.string.misc_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) { Text("বাতিল") }
+                TextButton(onClick = { showAddDialog = false }) { Text(stringResource(R.string.misc_cancel)) }
             }
         )
     }

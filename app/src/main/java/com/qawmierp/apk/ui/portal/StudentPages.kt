@@ -15,10 +15,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.StudentPortalDto
 
 private fun bn(s: String): String = s.map { if (it in '0'..'9') ('০' + (it - '0')) else it }.joinToString("")
@@ -57,7 +60,7 @@ private fun StudentPageFrame(
         ) {
             if (state.isOfflineCache) item {
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFFBEB)).padding(10.dp)) {
-                    Text("অফলাইন ক্যাশ থেকে তথ্য দেখানো হচ্ছে", color = Color(0xFF78350F), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.portal_offline_cache_notice), color = Color(0xFF78350F), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             if (state.isLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600) }
@@ -86,10 +89,10 @@ private fun Pill(text: String, bg: Color, fg: Color) {
         modifier = Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 8.dp, vertical = 2.dp))
 }
 
-private fun EmptyItem(scope: androidx.compose.foundation.lazy.LazyListScope, msg: String) {
+private fun EmptyItem(scope: androidx.compose.foundation.lazy.LazyListScope, msgRes: Int) {
     scope.item {
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White).padding(24.dp), contentAlignment = Alignment.Center) {
-            Text(msg, fontSize = 12.sp, color = WebColors.Slate400)
+            Text(stringResource(msgRes), fontSize = 12.sp, color = WebColors.Slate400)
         }
     }
 }
@@ -97,18 +100,18 @@ private fun EmptyItem(scope: androidx.compose.foundation.lazy.LazyListScope, msg
 // ---------------- Attendance ----------------
 @Composable
 fun StudentAttendanceScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltViewModel()) {
-    StudentPageFrame("দৈনিক হাজিরা রেকর্ড", "", onBack, viewModel) { p ->
+    StudentPageFrame(stringResource(R.string.portal_daily_attendance_record), "", onBack, viewModel) { p ->
         fun c(k: String) = p.attendance.count { it.status.equals(k, true) }
         val total = p.attendance.size
         val pct = if (total > 0) c("present") * 100 / total else 0
         item {
             WhiteCard {
-                Text("উপস্থিতির হার", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500)
+                Text(stringResource(R.string.portal_attendance_rate), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500)
                 Text("${bn(pct.toString())}%", fontSize = 28.sp, fontWeight = FontWeight.Black, color = WebColors.Slate900)
                 LinearProgressIndicator(progress = { pct / 100f }, Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
                     color = WebColors.Emerald600, trackColor = WebColors.Slate100)
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    listOf("উপস্থিত" to "Present", "অনুপস্থিত" to "Absent", "বিলম্ব" to "Late", "ছুটি" to "Leave").forEach { (l, k) ->
+                    listOf(stringResource(R.string.portal_present) to "Present", stringResource(R.string.portal_absent) to "Absent", stringResource(R.string.portal_late) to "Late", stringResource(R.string.portal_leave) to "Leave").forEach { (l, k) ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(bn(c(k).toString()), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = statusColor(k))
                             Text(l, fontSize = 10.sp, color = WebColors.Slate500, fontWeight = FontWeight.SemiBold)
@@ -117,7 +120,7 @@ fun StudentAttendanceScreen(onBack: () -> Unit, viewModel: PortalViewModel = hil
                 }
             }
         }
-        if (p.attendance.isEmpty()) EmptyItem(this, "কোনো হাজিরা রেকর্ড পাওয়া যায়নি।")
+        if (p.attendance.isEmpty()) EmptyItem(this, R.string.portal_no_attendance_record)
         items(p.attendance) { a ->
             WhiteCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -137,17 +140,17 @@ private fun statusColor(k: String) = when (k) {
     "Present" -> Color(0xFF059669); "Absent" -> Color(0xFFDC2626); "Late" -> Color(0xFFD97706); else -> Color(0xFF2563EB)
 }
 private fun statusLabel(k: String) = when (k) {
-    "Present" -> "উপস্থিত"; "Absent" -> "অনুপস্থিত"; "Late" -> "বিলম্ব"; "Leave" -> "ছুটি"; else -> k
+    "Present" -> AppStrings.get(R.string.portal_present); "Absent" -> AppStrings.get(R.string.portal_absent); "Late" -> AppStrings.get(R.string.portal_late); "Leave" -> AppStrings.get(R.string.portal_leave); else -> k
 }
 
 // ---------------- Hifz & Kitabat ----------------
 @Composable
 fun StudentAcademicScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltViewModel()) {
     var tab by remember { mutableIntStateOf(0) }
-    StudentPageFrame("হিফজ ও কিতাবাত অগ্রগতি", "", onBack, viewModel) { p ->
+    StudentPageFrame(stringResource(R.string.portal_hifz_kitabat_progress), "", onBack, viewModel) { p ->
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("হিফজ সবক (${bn(p.hifz_logs.size.toString())})", "কিতাবাত (${bn(p.kitab_logs.size.toString())})").forEachIndexed { i, l ->
+                listOf(stringResource(R.string.portal_hifz_tab, bn(p.hifz_logs.size.toString())), stringResource(R.string.portal_kitabat_tab, bn(p.kitab_logs.size.toString()))).forEachIndexed { i, l ->
                     val sel = tab == i
                     Box(
                         Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
@@ -159,26 +162,26 @@ fun StudentAcademicScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltV
             }
         }
         if (tab == 0) {
-            if (p.hifz_logs.isEmpty()) EmptyItem(this, "কোনো হিফজ রেকর্ড নেই।")
+            if (p.hifz_logs.isEmpty()) EmptyItem(this, R.string.portal_no_hifz_record)
             items(p.hifz_logs) { h ->
                 WhiteCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(bn(h.displayDate), Modifier.weight(1f), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500)
                         h.status?.let { Pill(it, Color(0xFFECFDF5), Color(0xFF047857)) }
                     }
-                    Text("সবক: ${h.sabak ?: "-"}", fontWeight = FontWeight.Black, fontSize = 14.sp, color = WebColors.Slate900)
-                    Text("সবকী: ${h.sabqi ?: "-"}  |  মনজিল: ${h.manzil ?: "-"}", fontSize = 11.sp, color = WebColors.Slate500)
-                    h.remarks?.takeIf { it.isNotBlank() }?.let { Text("উস্তাদের মন্তব্য: $it", fontSize = 11.sp, color = WebColors.Slate800) }
+                    Text(stringResource(R.string.portal_sabak_value, h.sabak ?: "-"), fontWeight = FontWeight.Black, fontSize = 14.sp, color = WebColors.Slate900)
+                    Text(stringResource(R.string.portal_sabqi_manzil_spaced, h.sabqi ?: "-", h.manzil ?: "-"), fontSize = 11.sp, color = WebColors.Slate500)
+                    h.remarks?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.portal_teacher_comment, it), fontSize = 11.sp, color = WebColors.Slate800) }
                 }
             }
         } else {
-            if (p.kitab_logs.isEmpty()) EmptyItem(this, "কোনো কিতাবাত রেকর্ড নেই।")
+            if (p.kitab_logs.isEmpty()) EmptyItem(this, R.string.portal_no_kitabat_record)
             items(p.kitab_logs) { k ->
                 WhiteCard {
                     Text(bn(k.displayDate), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500)
-                    Text(k.kitab_name ?: "কিতাব", fontWeight = FontWeight.Black, fontSize = 14.sp, color = WebColors.Slate900)
-                    Text("পৃষ্ঠা: ${bn((k.page_from ?: "-").toString())} থেকে ${bn((k.page_to ?: "-").toString())}", fontSize = 11.sp, color = WebColors.Slate500)
-                    k.remarks?.takeIf { it.isNotBlank() }?.let { Text("মন্তব্য: $it", fontSize = 11.sp, color = WebColors.Slate800) }
+                    Text(k.kitab_name ?: stringResource(R.string.portal_kitab), fontWeight = FontWeight.Black, fontSize = 14.sp, color = WebColors.Slate900)
+                    Text(stringResource(R.string.portal_page_range, bn((k.page_from ?: "-").toString()), bn((k.page_to ?: "-").toString())), fontSize = 11.sp, color = WebColors.Slate500)
+                    k.remarks?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.portal_comment_value, it), fontSize = 11.sp, color = WebColors.Slate800) }
                 }
             }
         }
@@ -188,16 +191,16 @@ fun StudentAcademicScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltV
 // ---------------- Exams ----------------
 @Composable
 fun StudentExamsScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltViewModel()) {
-    StudentPageFrame("পরীক্ষা ও ফলাফল শিট", "", onBack, viewModel) { p ->
-        if (p.exam_results.isEmpty()) EmptyItem(this, "কোনো প্রকাশিত পরীক্ষার ফলাফল এখনো যুক্ত হয়নি।")
-        val grouped = p.exam_results.groupBy { it.exam_name ?: "পরীক্ষা" }
+    StudentPageFrame(stringResource(R.string.portal_exam_result_sheet), "", onBack, viewModel) { p ->
+        if (p.exam_results.isEmpty()) EmptyItem(this, R.string.portal_no_exam_result_yet_period)
+        val grouped = p.exam_results.groupBy { it.exam_name ?: AppStrings.get(R.string.portal_exam) }
         grouped.forEach { (exam, rows) ->
             item {
                 WhiteCard {
                     Text(exam, fontWeight = FontWeight.Black, fontSize = 14.sp, color = WebColors.Slate900)
                     val got = rows.sumOf { it.marks_obtained ?: 0.0 }
                     val max = rows.sumOf { it.total_marks ?: 0.0 }
-                    Text("মোট: ${bn(got.toInt().toString())}/${bn(max.toInt().toString())}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF7E22CE))
+                    Text(stringResource(R.string.portal_total_marks, bn(got.toInt().toString()), bn(max.toInt().toString())), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF7E22CE))
                     Spacer(Modifier.height(4.dp))
                     rows.forEach { r ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -216,13 +219,13 @@ fun StudentExamsScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltView
 @Composable
 fun StudentAssignmentsScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltViewModel()) {
     // StudentPageFrame reloads the portal with the selected child id.
-    StudentPageFrame("অ্যাসাইনমেন্ট ও বাড়ির পড়া", "", onBack, viewModel) { p ->
-        if (p.assignments.isEmpty()) EmptyItem(this, "কোনো অ্যাসাইনমেন্ট নেই।")
+    StudentPageFrame(stringResource(R.string.portal_assignments_homework), "", onBack, viewModel) { p ->
+        if (p.assignments.isEmpty()) EmptyItem(this, R.string.portal_no_assignments)
         items(p.assignments, key = { it.id }) { a ->
             WhiteCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        a.title.ifBlank { "অ্যাসাইনমেন্ট" },
+                        a.title.ifBlank { stringResource(R.string.portal_assignments) },
                         Modifier.weight(1f),
                         fontWeight = FontWeight.Black, fontSize = 14.sp, color = WebColors.Slate900
                     )
@@ -232,9 +235,9 @@ fun StudentAssignmentsScreen(onBack: () -> Unit, viewModel: PortalViewModel = hi
                 }
                 val meta = listOfNotNull(
                     a.subject_name,
-                    a.teacher_name?.let { "উস্তাদ: $it" },
-                    a.assigned_date?.let { "দেওয়া: ${bn(it)}" },
-                    a.due_date?.let { "জমা: ${bn(it)}" }
+                    a.teacher_name?.let { stringResource(R.string.portal_teacher_name, it) },
+                    a.assigned_date?.let { stringResource(R.string.portal_assigned_date, bn(it)) },
+                    a.due_date?.let { stringResource(R.string.portal_due_date, bn(it)) }
                 ).joinToString(" • ")
                 if (meta.isNotBlank()) Text(meta, fontSize = 11.sp, color = WebColors.Slate500)
                 a.description?.takeIf { it.isNotBlank() }?.let {
@@ -242,7 +245,7 @@ fun StudentAssignmentsScreen(onBack: () -> Unit, viewModel: PortalViewModel = hi
                 }
                 val pages = listOfNotNull(a.page_from, a.page_to).joinToString(" - ")
                 if (pages.isNotBlank()) {
-                    Text("পৃষ্ঠা: ${bn(pages)}", fontSize = 11.sp, color = WebColors.Slate500)
+                    Text(stringResource(R.string.portal_page_value, bn(pages)), fontSize = 11.sp, color = WebColors.Slate500)
                 }
             }
         }
@@ -251,38 +254,38 @@ fun StudentAssignmentsScreen(onBack: () -> Unit, viewModel: PortalViewModel = hi
 
 // ---------------- Holidays ----------------
 private fun holidayCategoryBn(category: String?): String = when (category) {
-    "exam_vacation" -> "পরীক্ষার ছুটি"
-    "eid_vacation" -> "ঈদের ছুটি"
-    "ramadan" -> "রমজানের অবকাশ"
-    "religious" -> "ধর্মীয় ও বিশেষ ছুটি"
-    "national" -> "জাতীয় দিবস"
-    "emergency" -> "জরুরি / দুর্যোগকালীন বন্ধ"
-    "general" -> "সাধারণ ছুটি"
-    else -> category ?: "ছুটি"
+    "exam_vacation" -> AppStrings.get(R.string.portal_holiday_exam_vacation)
+    "eid_vacation" -> AppStrings.get(R.string.portal_holiday_eid)
+    "ramadan" -> AppStrings.get(R.string.portal_holiday_ramadan)
+    "religious" -> AppStrings.get(R.string.portal_holiday_religious)
+    "national" -> AppStrings.get(R.string.portal_holiday_national)
+    "emergency" -> AppStrings.get(R.string.portal_holiday_emergency)
+    "general" -> AppStrings.get(R.string.portal_holiday_general)
+    else -> category ?: AppStrings.get(R.string.portal_leave)
 }
 
 @Composable
 fun StudentHolidaysScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltViewModel()) {
-    StudentPageFrame("ছুটির তালিকা", "", onBack, viewModel) { p ->
-        if (p.holidays.isEmpty()) EmptyItem(this, "কোনো ছুটির ঘোষণা নেই।")
+    StudentPageFrame(stringResource(R.string.portal_holiday_list), "", onBack, viewModel) { p ->
+        if (p.holidays.isEmpty()) EmptyItem(this, R.string.portal_no_holiday_announcement)
         items(p.holidays, key = { it.id }) { h ->
             WhiteCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        h.title.ifBlank { "ছুটি" },
+                        h.title.ifBlank { stringResource(R.string.portal_leave) },
                         Modifier.weight(1f),
                         fontWeight = FontWeight.Black, fontSize = 14.sp, color = WebColors.Slate900
                     )
                     Pill(holidayCategoryBn(h.category), Color(0xFFEEF2FF), Color(0xFF4338CA))
                 }
                 Text(
-                    "${bn(h.start_date ?: "-")} থেকে ${bn(h.end_date ?: "-")}" +
-                        (h.total_days?.let { " • ${bn(it.toString())} দিন" } ?: ""),
+                    stringResource(R.string.portal_date_range, bn(h.start_date ?: "-"), bn(h.end_date ?: "-")) +
+                        (h.total_days?.let { stringResource(R.string.portal_days_suffix, bn(it.toString())) } ?: ""),
                     fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500
                 )
                 h.reopen_date?.let {
                     Text(
-                        "মাদরাসা খুলবে: ${bn(it)}" + (h.reopen_time?.let { t -> " • $t" } ?: ""),
+                        stringResource(R.string.portal_madrasa_reopen, bn(it)) + (h.reopen_time?.let { t -> " • $t" } ?: ""),
                         fontSize = 11.sp, color = WebColors.Emerald700
                     )
                 }

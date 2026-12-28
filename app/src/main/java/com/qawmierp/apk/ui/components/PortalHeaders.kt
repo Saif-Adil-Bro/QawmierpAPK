@@ -16,11 +16,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.qawmierp.apk.R
 import com.qawmierp.apk.core.i18n.translateRoleToBangla
 import com.qawmierp.apk.ui.navigation.Routes
 
@@ -77,7 +79,7 @@ fun AdminPanelHeader(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Menu,
-                                    contentDescription = "মেনু",
+                                    contentDescription = stringResource(R.string.portal_menu),
                                     tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -89,57 +91,57 @@ fun AdminPanelHeader(
                             onDismissRequest = { navMenuExpanded = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("শিক্ষার্থী ব্যবস্থাপনা") },
+                                text = { Text(stringResource(R.string.portal_student_management)) },
                                 leadingIcon = { Icon(Icons.Default.People, contentDescription = null) },
                                 onClick = { navMenuExpanded = false; onNavigate(Routes.STUDENTS) }
                             )
                             DropdownMenuItem(
-                                text = { Text("দৈনিক হাজিরা") },
+                                text = { Text(stringResource(R.string.portal_daily_attendance)) },
                                 leadingIcon = { Icon(Icons.Default.FactCheck, contentDescription = null) },
                                 onClick = { navMenuExpanded = false; onNavigate(Routes.ATTENDANCE) }
                             )
                             DropdownMenuItem(
-                                text = { Text("হিফজ ও কিতাব") },
+                                text = { Text(stringResource(R.string.portal_hifz_and_kitab)) },
                                 leadingIcon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
                                 onClick = { navMenuExpanded = false; onNavigate(Routes.HIFZ_KITAB) }
                             )
                             DropdownMenuItem(
-                                text = { Text("পরীক্ষা ও ফলাফল") },
+                                text = { Text(stringResource(R.string.portal_exams_and_results)) },
                                 leadingIcon = { Icon(Icons.Default.Assignment, contentDescription = null) },
                                 onClick = { navMenuExpanded = false; onNavigate(Routes.EXAMS) }
                             )
                             DropdownMenuItem(
-                                text = { Text("আর্থিক ও যাকাত") },
+                                text = { Text(stringResource(R.string.portal_finance_and_zakat)) },
                                 leadingIcon = { Icon(Icons.Default.AccountBalance, contentDescription = null) },
                                 onClick = { navMenuExpanded = false; onNavigate(Routes.FINANCE) }
                             )
                             DropdownMenuItem(
-                                text = { Text("ফি ও রসিদ") },
+                                text = { Text(stringResource(R.string.portal_fee_and_receipts)) },
                                 leadingIcon = { Icon(Icons.Default.Payments, contentDescription = null) },
                                 onClick = { navMenuExpanded = false; onNavigate(Routes.FEES) }
                             )
                             DropdownMenuItem(
-                                text = { Text("শিক্ষক ও স্টাফ") },
+                                text = { Text(stringResource(R.string.portal_teachers_and_staff)) },
                                 leadingIcon = { Icon(Icons.Default.People, contentDescription = null) },
                                 onClick = { navMenuExpanded = false; onNavigate(Routes.ADMIN_STAFF) }
                             )
                             DropdownMenuItem(
-                                text = { Text("শিক্ষাবর্ষ / সেশন") },
+                                text = { Text(stringResource(R.string.portal_academic_year_session)) },
                                 leadingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
                                 onClick = { navMenuExpanded = false; onNavigate(Routes.ADMIN_SESSIONS) }
                             )
                             DropdownMenuItem(
-                                text = { Text("ফি কাঠামো") },
+                                text = { Text(stringResource(R.string.portal_fee_structure)) },
                                 leadingIcon = { Icon(Icons.Default.Payments, contentDescription = null) },
                                 onClick = { navMenuExpanded = false; onNavigate(Routes.ADMIN_FEE_STRUCTURES) }
                             )
                             DropdownMenuItem(
-                                text = { Text("ফি ছাড় ও মওকুফ") },
+                                text = { Text(stringResource(R.string.portal_fee_waivers)) },
                                 leadingIcon = { Icon(Icons.Default.Percent, contentDescription = null) },
                                 onClick = { navMenuExpanded = false; onNavigate(Routes.ADMIN_FEE_WAIVERS) }
                             )
                             DropdownMenuItem(
-                                text = { Text("অপারেশন ও বোর্ডিং") },
+                                text = { Text(stringResource(R.string.portal_operations_and_boarding)) },
                                 leadingIcon = { Icon(Icons.Default.Apartment, contentDescription = null) },
                                 onClick = { navMenuExpanded = false; onNavigate(Routes.OPERATIONS) }
                             )
@@ -156,7 +158,7 @@ fun AdminPanelHeader(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "অ্যাডমিন প্যানেল",
+                            text = stringResource(R.string.portal_admin_panel),
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFF047857),
                             maxLines = 1
@@ -177,7 +179,7 @@ fun AdminPanelHeader(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.MoreVert,
-                                contentDescription = "আরো অপশন",
+                                contentDescription = stringResource(R.string.portal_more_options),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -187,12 +189,12 @@ fun AdminPanelHeader(
                             onDismissRequest = { moreMenuExpanded = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("ডাটা রিফ্রেশ করুন") },
+                                text = { Text(stringResource(R.string.portal_refresh_data)) },
                                 leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
                                 onClick = { moreMenuExpanded = false; onRefresh() }
                             )
                             DropdownMenuItem(
-                                text = { Text("সেটিংস ও সার্ভার") },
+                                text = { Text(stringResource(R.string.portal_settings_and_server)) },
                                 leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
                                 onClick = { moreMenuExpanded = false; onNavigate(Routes.SETTINGS) }
                             )
@@ -209,7 +211,7 @@ fun AdminPanelHeader(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Notifications,
-                            contentDescription = "নোটিফিকেশন",
+                            contentDescription = stringResource(R.string.portal_notifications),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
@@ -334,7 +336,7 @@ fun StudentPortalHeader(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Menu,
-                            contentDescription = "মেনু খুলুন",
+                            contentDescription = stringResource(R.string.portal_open_menu),
                             tint = Color(0xFFCBD5E1),
                             modifier = Modifier.size(18.dp)
                         )
@@ -344,32 +346,32 @@ fun StudentPortalHeader(
                         onDismissRequest = { menuExpanded = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("হাজিরা বিবরণী") },
+                            text = { Text(stringResource(R.string.portal_attendance_details)) },
                             leadingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
                             onClick = { menuExpanded = false; onNavigate(Routes.ATTENDANCE) }
                         )
                         DropdownMenuItem(
-                            text = { Text("হিফজ ও সবক") },
+                            text = { Text(stringResource(R.string.portal_hifz_and_sabak)) },
                             leadingIcon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
                             onClick = { menuExpanded = false; onNavigate(Routes.HIFZ_KITAB) }
                         )
                         DropdownMenuItem(
-                            text = { Text("পরীক্ষা ও ফলাফল") },
+                            text = { Text(stringResource(R.string.portal_exams_and_results)) },
                             leadingIcon = { Icon(Icons.Default.EmojiEvents, contentDescription = null) },
                             onClick = { menuExpanded = false; onNavigate(Routes.EXAMS) }
                         )
                         DropdownMenuItem(
-                            text = { Text("ফি ও রসিদ") },
+                            text = { Text(stringResource(R.string.portal_fee_and_receipts)) },
                             leadingIcon = { Icon(Icons.Default.CreditCard, contentDescription = null) },
                             onClick = { menuExpanded = false; onNavigate(Routes.FEES) }
                         )
                         DropdownMenuItem(
-                            text = { Text("নোটিশ বোর্ড") },
+                            text = { Text(stringResource(R.string.portal_notice_board)) },
                             leadingIcon = { Icon(Icons.Default.Notifications, contentDescription = null) },
                             onClick = { menuExpanded = false; onNavigate(Routes.NOTIFICATIONS) }
                         )
                         DropdownMenuItem(
-                            text = { Text("সেটিংস") },
+                            text = { Text(stringResource(R.string.portal_settings)) },
                             leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
                             onClick = { menuExpanded = false; onNavigate(Routes.SETTINGS) }
                         )
@@ -392,7 +394,7 @@ fun StudentPortalHeader(
                 }
 
                 Text(
-                    text = "প্যারেন্ট পোর্টাল",
+                    text = stringResource(R.string.portal_parent_portal),
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
@@ -412,7 +414,7 @@ fun StudentPortalHeader(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
-                        contentDescription = "রিফ্রেশ",
+                        contentDescription = stringResource(R.string.portal_refresh),
                         tint = Color(0xFFCBD5E1),
                         modifier = Modifier.size(18.dp)
                     )
@@ -429,7 +431,7 @@ fun StudentPortalHeader(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Key,
-                        contentDescription = "পাসওয়ার্ড ও সেটিংস",
+                        contentDescription = stringResource(R.string.portal_password_and_settings),
                         tint = Color(0xFF34D399),
                         modifier = Modifier.size(16.dp)
                     )
@@ -452,7 +454,7 @@ fun StudentPortalHeader(
                         )
                     } else {
                         Text(
-                            text = userFullName.trim().firstOrNull()?.toString() ?: "প",
+                            text = userFullName.trim().firstOrNull()?.toString() ?: stringResource(R.string.portal_parent_initial),
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
@@ -507,7 +509,7 @@ fun TeacherPortalHeader(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Menu,
-                            contentDescription = "মেনু খুলুন",
+                            contentDescription = stringResource(R.string.portal_open_menu),
                             tint = Color(0xFFCBD5E1),
                             modifier = Modifier.size(18.dp)
                         )
@@ -517,27 +519,27 @@ fun TeacherPortalHeader(
                         onDismissRequest = { menuExpanded = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("হাজিরা গ্রহণ") },
+                            text = { Text(stringResource(R.string.portal_attendance_taking)) },
                             leadingIcon = { Icon(Icons.Default.FactCheck, contentDescription = null) },
                             onClick = { menuExpanded = false; onNavigate(Routes.ATTENDANCE) }
                         )
                         DropdownMenuItem(
-                            text = { Text("সবক ও কিতাব") },
+                            text = { Text(stringResource(R.string.portal_sabak_and_kitab)) },
                             leadingIcon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
                             onClick = { menuExpanded = false; onNavigate(Routes.HIFZ_KITAB) }
                         )
                         DropdownMenuItem(
-                            text = { Text("পরীক্ষা ও নম্বর এন্ট্রি") },
+                            text = { Text(stringResource(R.string.portal_exams_and_marks_entry)) },
                             leadingIcon = { Icon(Icons.Default.Assignment, contentDescription = null) },
                             onClick = { menuExpanded = false; onNavigate(Routes.EXAMS) }
                         )
                         DropdownMenuItem(
-                            text = { Text("নোটিশ বোর্ড") },
+                            text = { Text(stringResource(R.string.portal_notice_board)) },
                             leadingIcon = { Icon(Icons.Default.Notifications, contentDescription = null) },
                             onClick = { menuExpanded = false; onNavigate(Routes.NOTIFICATIONS) }
                         )
                         DropdownMenuItem(
-                            text = { Text("সেটিংস") },
+                            text = { Text(stringResource(R.string.portal_settings)) },
                             leadingIcon = { Icon(Icons.Default.Settings, contentDescription = null) },
                             onClick = { menuExpanded = false; onNavigate(Routes.SETTINGS) }
                         )
@@ -560,7 +562,7 @@ fun TeacherPortalHeader(
                 }
 
                 Text(
-                    text = "শিক্ষক পোর্টাল",
+                    text = stringResource(R.string.portal_teacher_portal),
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
@@ -580,7 +582,7 @@ fun TeacherPortalHeader(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
-                        contentDescription = "রিফ্রেশ",
+                        contentDescription = stringResource(R.string.portal_refresh),
                         tint = Color(0xFFCBD5E1),
                         modifier = Modifier.size(18.dp)
                     )
@@ -595,7 +597,7 @@ fun TeacherPortalHeader(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Notifications,
-                        contentDescription = "নোটিফিকেশন",
+                        contentDescription = stringResource(R.string.portal_notifications),
                         tint = Color(0xFFCBD5E1),
                         modifier = Modifier.size(19.dp)
                     )
@@ -618,7 +620,7 @@ fun TeacherPortalHeader(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = teacherName.trim().firstOrNull()?.toString() ?: "উ",
+                        text = teacherName.trim().firstOrNull()?.toString() ?: stringResource(R.string.portal_teacher_initial),
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp

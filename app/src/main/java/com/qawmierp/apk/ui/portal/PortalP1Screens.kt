@@ -15,12 +15,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.QawmiApiService
 import com.qawmierp.apk.core.network.dto.CreateLeaveRequest
@@ -73,9 +76,9 @@ class TeacherLeaveViewModel @Inject constructor(
 
     fun apply(type: String, fromDate: String, toDate: String, reason: String) {
         val validation = when {
-            fromDate.isBlank() || toDate.isBlank() -> "শুরুর ও শেষের তারিখ বেছে নিন।"
-            toDate < fromDate -> "শেষের তারিখ শুরুর তারিখের আগে হতে পারবে না।"
-            reason.isBlank() -> "ছুটির কারণ লিখুন।"
+            fromDate.isBlank() || toDate.isBlank() -> AppStrings.get(R.string.portal_leave_select_dates)
+            toDate < fromDate -> AppStrings.get(R.string.portal_leave_end_before_start)
+            reason.isBlank() -> AppStrings.get(R.string.portal_leave_reason_required)
             else -> null
         }
         if (validation != null) {
@@ -95,7 +98,7 @@ class TeacherLeaveViewModel @Inject constructor(
                 )
             }) {
                 is ApiResult.Success -> {
-                    _state.value = _state.value.copy(message = "ছুটির আবেদন জমা হয়েছে।")
+                    _state.value = _state.value.copy(message = AppStrings.get(R.string.portal_leave_application_submitted))
                     load()
                 }
                 is ApiResult.Error -> _state.value = _state.value.copy(
@@ -107,19 +110,19 @@ class TeacherLeaveViewModel @Inject constructor(
 }
 
 private fun leaveStatusBn(status: String?): String = when (status?.uppercase()) {
-    "PENDING" -> "অপেক্ষমাণ"
-    "APPROVED" -> "অনুমোদিত"
-    "REJECTED" -> "প্রত্যাখ্যাত"
-    "CANCELLED", "CANCELED" -> "বাতিল"
+    "PENDING" -> AppStrings.get(R.string.portal_leave_status_pending)
+    "APPROVED" -> AppStrings.get(R.string.portal_leave_status_approved)
+    "REJECTED" -> AppStrings.get(R.string.portal_leave_status_rejected)
+    "CANCELLED", "CANCELED" -> AppStrings.get(R.string.portal_leave_status_cancelled)
     else -> status ?: "-"
 }
 
 private fun leaveTypeBn(type: String?): String = when (type?.uppercase()) {
-    "CASUAL" -> "নৈমিত্তিক ছুটি"
-    "SICK" -> "অসুস্থতাজনিত ছুটি"
-    "EMERGENCY" -> "জরুরি ছুটি"
-    "OTHER" -> "অন্যান্য"
-    else -> type ?: "ছুটি"
+    "CASUAL" -> AppStrings.get(R.string.portal_leave_type_casual)
+    "SICK" -> AppStrings.get(R.string.portal_leave_type_sick)
+    "EMERGENCY" -> AppStrings.get(R.string.portal_leave_type_emergency)
+    "OTHER" -> AppStrings.get(R.string.portal_other)
+    else -> type ?: AppStrings.get(R.string.portal_leave)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -148,7 +151,7 @@ fun TeacherLeaveScreen(
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = WebColors.Slate800)
                     }
-                    Text("আমার ছুটির আবেদন", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WebColors.Slate900)
+                    Text(stringResource(R.string.portal_my_leave_applications), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WebColors.Slate900)
                 }
             }
         }
@@ -172,7 +175,7 @@ fun TeacherLeaveScreen(
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF1F2)).padding(12.dp)) {
                             Text(err, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF9F1239))
                         }
-                        OutlinedButton(onClick = { viewModel.load() }) { Text("আবার চেষ্টা করুন") }
+                        OutlinedButton(onClick = { viewModel.load() }) { Text(stringResource(R.string.portal_retry)) }
                     }
                 }
             }
@@ -180,7 +183,7 @@ fun TeacherLeaveScreen(
             item {
                 Surface(shape = RoundedCornerShape(16.dp), color = Color.White, border = BorderStroke(1.dp, WebColors.Slate200)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("নতুন আবেদন", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)
+                        Text(stringResource(R.string.portal_new_application), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("CASUAL", "SICK", "EMERGENCY", "OTHER").forEach { t ->
                                 FilterChip(
@@ -192,15 +195,15 @@ fun TeacherLeaveScreen(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { pickingFrom = true }, modifier = Modifier.weight(1f)) {
-                                Text(if (fromDate.isBlank()) "শুরুর তারিখ" else fromDate, fontSize = 12.sp)
+                                Text(if (fromDate.isBlank()) stringResource(R.string.portal_start_date) else fromDate, fontSize = 12.sp)
                             }
                             OutlinedButton(onClick = { pickingFrom = false }, modifier = Modifier.weight(1f)) {
-                                Text(if (toDate.isBlank()) "শেষের তারিখ" else toDate, fontSize = 12.sp)
+                                Text(if (toDate.isBlank()) stringResource(R.string.portal_end_date) else toDate, fontSize = 12.sp)
                             }
                         }
                         OutlinedTextField(
                             value = reason, onValueChange = { reason = it },
-                            label = { Text("ছুটির কারণ", fontSize = 12.sp) },
+                            label = { Text(stringResource(R.string.portal_leave_reason), fontSize = 12.sp) },
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -210,20 +213,20 @@ fun TeacherLeaveScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = WebColors.Emerald600),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        ) { Text("আবেদন জমা দিন", fontWeight = FontWeight.Bold) }
+                        ) { Text(stringResource(R.string.portal_submit_application), fontWeight = FontWeight.Bold) }
                     }
                 }
             }
 
             item {
-                Text("আমার আবেদনসমূহ", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)
+                Text(stringResource(R.string.portal_my_applications), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)
             }
             if (!state.isLoading && state.error == null && state.items.isEmpty()) {
                 item {
                     Box(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White).padding(24.dp),
                         contentAlignment = Alignment.Center
-                    ) { Text("কোনো ছুটির আবেদন নেই।", fontSize = 12.sp, color = WebColors.Slate400) }
+                    ) { Text(stringResource(R.string.portal_no_leave_applications), fontSize = 12.sp, color = WebColors.Slate400) }
                 }
             }
             items(state.items, key = { it.id }) { leave ->
@@ -250,8 +253,8 @@ fun TeacherLeaveScreen(
                             )
                         }
                         Text(
-                            "${leave.displayFrom ?: "-"} থেকে ${leave.displayTo ?: "-"}" +
-                                (leave.total_days?.let { " • $it দিন" } ?: ""),
+                            stringResource(R.string.portal_date_range, leave.displayFrom ?: "-", leave.displayTo ?: "-") +
+                                (leave.total_days?.let { stringResource(R.string.portal_days_suffix, it) } ?: ""),
                             fontSize = 11.sp, color = WebColors.Slate500
                         )
                         leave.reason?.takeIf { it.isNotBlank() }?.let {
@@ -276,10 +279,10 @@ fun TeacherLeaveScreen(
                         if (isFrom) fromDate = picked else toDate = picked
                     }
                     pickingFrom = null
-                }) { Text("ঠিক আছে") }
+                }) { Text(stringResource(R.string.portal_ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { pickingFrom = null }) { Text("বাতিল") }
+                TextButton(onClick = { pickingFrom = null }) { Text(stringResource(R.string.portal_cancel)) }
             }
         ) { DatePicker(state = pickerState) }
     }
@@ -299,7 +302,7 @@ private fun RoutineRow(r: RoutineDto) {
             val sub = listOfNotNull(
                 r.class_name,
                 r.display_subtitle,
-                (r.clean_room ?: r.room_number)?.let { "কক্ষ: $it" }
+                (r.clean_room ?: r.room_number)?.let { stringResource(R.string.portal_room, it) }
             ).joinToString(" • ")
             if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
         }
@@ -315,7 +318,7 @@ fun WeeklyRoutineContent(routines: List<RoutineDto>) {
             Box(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White).padding(24.dp),
                 contentAlignment = Alignment.Center
-            ) { Text("কোনো রুটিন পাওয়া যায়নি।", fontSize = 12.sp, color = WebColors.Slate400) }
+            ) { Text(stringResource(R.string.portal_no_routine_found), fontSize = 12.sp, color = WebColors.Slate400) }
         }
         RoutineDays.groupByDay(routines).forEach { (label, dayRoutines) ->
             val isToday = RoutineDays.dayIndex(label) == today
@@ -328,7 +331,7 @@ fun WeeklyRoutineContent(routines: List<RoutineDto>) {
                 if (isToday) {
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "আজ",
+                        stringResource(R.string.portal_today),
                         fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White,
                         modifier = Modifier.clip(RoundedCornerShape(50))
                             .background(WebColors.Emerald600)
@@ -374,7 +377,7 @@ private fun RoutineFrame(
         ) {
             if (isOfflineCache) item {
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFFBEB)).padding(10.dp)) {
-                    Text("অফলাইন ক্যাশ থেকে তথ্য দেখানো হচ্ছে", color = Color(0xFF78350F), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.portal_offline_cache_notice), color = Color(0xFF78350F), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             if (isLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600) }
@@ -395,7 +398,7 @@ fun TeacherRoutineScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltVi
     val state by viewModel.teacherState.collectAsState()
     LaunchedEffect(Unit) { viewModel.loadTeacherPortal() }
     RoutineFrame(
-        title = "সাপ্তাহিক ক্লাস রুটিন",
+        title = stringResource(R.string.portal_weekly_class_routine),
         onBack = onBack,
         isLoading = state.isLoading,
         error = state.error,
@@ -409,7 +412,7 @@ fun StudentRoutineScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltVi
     // Reloads with the guardian's selected child (SessionManager).
     LaunchedEffect(Unit) { viewModel.loadStudentPortal() }
     RoutineFrame(
-        title = "সাপ্তাহিক ক্লাস রুটিন",
+        title = stringResource(R.string.portal_weekly_class_routine),
         onBack = onBack,
         isLoading = state.isLoading,
         error = state.error,

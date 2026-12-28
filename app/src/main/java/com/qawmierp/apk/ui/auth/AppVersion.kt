@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.auth
 
+import com.qawmierp.apk.R
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -127,7 +129,7 @@ fun AppVersionGate(viewModel: AppVersionViewModel = hiltViewModel()) {
         onDismissRequest = { if (!blocking) viewModel.dismissNotice() },
         title = {
             Text(
-                if (blocking) "আপডেট আবশ্যক" else "নতুন সংস্করণ এসেছে",
+                if (blocking) stringResource(R.string.core_update_required) else stringResource(R.string.core_new_version_available),
                 fontWeight = FontWeight.Bold
             )
         },
@@ -139,9 +141,9 @@ fun AppVersionGate(viewModel: AppVersionViewModel = hiltViewModel()) {
                 Text(
                     info.message_bn.ifBlank {
                         if (blocking) {
-                            "এই সংস্করণটি আর সমর্থিত নয়। অনুগ্রহ করে অ্যাপটি আপডেট করুন।"
+                            stringResource(R.string.core_version_unsupported)
                         } else {
-                            "অ্যাপের নতুন সংস্করণ পাওয়া যাচ্ছে। আপডেট করলে ভালো হবে।"
+                            stringResource(R.string.core_new_version_prompt)
                         }
                     }
                 )
@@ -153,13 +155,13 @@ fun AppVersionGate(viewModel: AppVersionViewModel = hiltViewModel()) {
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("আপডেট করুন") }
+                    ) { Text(stringResource(R.string.core_update_now)) }
                 }
             }
         },
         confirmButton = {
             if (!blocking) {
-                TextButton(onClick = { viewModel.dismissNotice() }) { Text("পরে") }
+                TextButton(onClick = { viewModel.dismissNotice() }) { Text(stringResource(R.string.core_later)) }
             }
         }
     )

@@ -2,6 +2,8 @@ package com.qawmierp.apk.ui.p2
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.P2ApiService
 import com.qawmierp.apk.core.network.Phase2ApiService
@@ -87,13 +89,13 @@ class AssignmentsViewModel @Inject constructor(
 
     fun save(editingId: String?, request: AssignmentRequest) {
         val validation = when {
-            request.title.isBlank() -> "শিরোনাম লিখুন।"
-            request.class_id.isBlank() -> "জামাত বেছে নিন।"
+            request.title.isBlank() -> AppStrings.get(R.string.p2_error_enter_title)
+            request.class_id.isBlank() -> AppStrings.get(R.string.p2_error_select_class)
             request.target_type == "STUDENT" && request.student_id.isNullOrBlank() ->
-                "শিক্ষার্থী বেছে নিন।"
+                AppStrings.get(R.string.p2_error_select_student)
             !request.due_date.isNullOrBlank() && !request.assigned_date.isNullOrBlank() &&
                 request.due_date < request.assigned_date ->
-                "জমার শেষ তারিখ শুরুর তারিখের আগে হতে পারবে না।"
+                AppStrings.get(R.string.p2_error_due_before_assigned)
             else -> null
         }
         if (validation != null) {
@@ -110,8 +112,8 @@ class AssignmentsViewModel @Inject constructor(
                 is ApiResult.Success -> {
                     _state.value = _state.value.copy(
                         isSaving = false,
-                        message = if (editingId == null) "অ্যাসাইনমেন্ট তৈরি হয়েছে।"
-                        else "অ্যাসাইনমেন্ট হালনাগাদ হয়েছে।"
+                        message = if (editingId == null) AppStrings.get(R.string.p2_assignment_created)
+                        else AppStrings.get(R.string.p2_assignment_updated)
                     )
                     load()
                 }
@@ -176,10 +178,10 @@ class SyllabusViewModel @Inject constructor(
 
     fun save(editingId: String?, request: SyllabusRequest) {
         val validation = when {
-            request.title.isBlank() -> "সিলেবাসের শিরোনাম লিখুন।"
+            request.title.isBlank() -> AppStrings.get(R.string.p2_error_enter_syllabus_title)
             !request.start_date.isNullOrBlank() && !request.end_date.isNullOrBlank() &&
                 request.end_date < request.start_date ->
-                "শেষের তারিখ শুরুর তারিখের আগে হতে পারবে না।"
+                AppStrings.get(R.string.p2_error_end_before_start)
             else -> null
         }
         if (validation != null) {
@@ -196,8 +198,8 @@ class SyllabusViewModel @Inject constructor(
                 is ApiResult.Success -> {
                     _state.value = _state.value.copy(
                         isSaving = false,
-                        message = if (editingId == null) "সিলেবাস তৈরি হয়েছে।"
-                        else "সিলেবাস হালনাগাদ হয়েছে।"
+                        message = if (editingId == null) AppStrings.get(R.string.p2_syllabus_created)
+                        else AppStrings.get(R.string.p2_syllabus_updated)
                     )
                     load()
                 }
@@ -272,12 +274,12 @@ class MarksViewModel @Inject constructor(
 
     fun save(editingId: String?, request: CreateExamResultRequest) {
         val validation = when {
-            request.exam_id.isBlank() -> "পরীক্ষা বেছে নিন।"
-            request.student_id.isBlank() -> "শিক্ষার্থী বেছে নিন।"
-            request.subject_name.isBlank() -> "বিষয় বেছে নিন বা লিখুন।"
-            request.total_marks <= 0 -> "মোট নম্বর শূন্যের বেশি হতে হবে।"
+            request.exam_id.isBlank() -> AppStrings.get(R.string.p2_error_select_exam)
+            request.student_id.isBlank() -> AppStrings.get(R.string.p2_error_select_student)
+            request.subject_name.isBlank() -> AppStrings.get(R.string.p2_error_select_or_enter_subject)
+            request.total_marks <= 0 -> AppStrings.get(R.string.p2_error_total_marks_positive)
             request.marks_obtained < 0 || request.marks_obtained > request.total_marks ->
-                "প্রাপ্ত নম্বর মোট নম্বরের মধ্যে হতে হবে।"
+                AppStrings.get(R.string.p2_error_marks_within_total)
             else -> null
         }
         if (validation != null) {
@@ -301,8 +303,8 @@ class MarksViewModel @Inject constructor(
                 is ApiResult.Success -> {
                     _state.value = _state.value.copy(
                         isSaving = false,
-                        message = if (editingId == null) "নম্বর এন্ট্রি হয়েছে।"
-                        else "নম্বর হালনাগাদ হয়েছে।"
+                        message = if (editingId == null) AppStrings.get(R.string.p2_marks_entered)
+                        else AppStrings.get(R.string.p2_marks_updated)
                     )
                     load()
                 }
@@ -373,9 +375,9 @@ class GuardianFeedbackViewModel @Inject constructor(
     fun submit(subject: String, description: String, actionType: String, urgency: String) {
         val studentId = _state.value.selectedStudentId
         val validation = when {
-            studentId.isNullOrBlank() -> "শিক্ষার্থী বেছে নিন।"
-            subject.isBlank() -> "বিষয় লিখুন।"
-            description.isBlank() -> "বিস্তারিত লিখুন।"
+            studentId.isNullOrBlank() -> AppStrings.get(R.string.p2_error_select_student)
+            subject.isBlank() -> AppStrings.get(R.string.p2_error_enter_subject)
+            description.isBlank() -> AppStrings.get(R.string.p2_error_enter_details)
             else -> null
         }
         if (validation != null || studentId.isNullOrBlank()) {
@@ -399,7 +401,7 @@ class GuardianFeedbackViewModel @Inject constructor(
             when (res) {
                 is ApiResult.Success -> {
                     _state.value = _state.value.copy(
-                        isSaving = false, message = "আবেদন জমা হয়েছে।"
+                        isSaving = false, message = AppStrings.get(R.string.p2_application_submitted)
                     )
                     load()
                 }
@@ -531,7 +533,7 @@ class NooraniViewModel @Inject constructor(
             when (val res = safeApiCall(json) { api.saveNooraniProgress(request) }) {
                 is ApiResult.Success -> {
                     _state.value = _state.value.copy(
-                        isSaving = false, message = "নূরানী অগ্রগতি সংরক্ষিত হয়েছে।"
+                        isSaving = false, message = AppStrings.get(R.string.p2_noorani_progress_saved)
                     )
                     load()
                 }

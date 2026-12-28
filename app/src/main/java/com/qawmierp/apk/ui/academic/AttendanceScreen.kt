@@ -19,28 +19,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.BulkAttendanceRecordDto
 import com.qawmierp.apk.ui.portal.WebColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private data class StatusOpt(val key: String, val label: String, val active: Color)
+private data class StatusOpt(val key: String, val labelRes: Int, val active: Color)
 
 // Same keys/labels/colours as the web AttendanceForm (server expects capitalised keys).
 private val statusOptions = listOf(
-    StatusOpt("Present", "উপস্থিত", Color(0xFF059669)),
-    StatusOpt("Absent", "অনুপস্থিত", Color(0xFFDC2626)),
-    StatusOpt("Late", "বিলম্ব", Color(0xFFD97706)),
-    StatusOpt("Leave", "ছুটি", Color(0xFF2563EB))
+    StatusOpt("Present", R.string.misc_present, Color(0xFF059669)),
+    StatusOpt("Absent", R.string.misc_absent, Color(0xFFDC2626)),
+    StatusOpt("Late", R.string.misc_late, Color(0xFFD97706)),
+    StatusOpt("Leave", R.string.misc_leave, Color(0xFF2563EB))
 )
 
 private fun bn(n: Int): String =
-    n.toString().map { if (it in '0'..'9') ('০' + (it - '0')) else it }.joinToString("")
+    n.toString().map { if (it in '0'..'9') ('\u09E6' + (it - '0')) else it }.joinToString("")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,7 +76,7 @@ fun AttendanceScreen(
                 ) {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = WebColors.Slate800) }
                     Column(Modifier.weight(1f)) {
-                        Text("দৈনিক হাজিরা গ্রহণ", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WebColors.Slate900)
+                        Text(stringResource(R.string.misc_daily_attendance), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WebColors.Slate900)
                         Text(today, fontSize = 11.sp, color = WebColors.Slate500)
                     }
                 }
@@ -97,7 +100,7 @@ fun AttendanceScreen(
                 ) {
                     Icon(Icons.Default.Save, null, Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (state.isLoading) "সংরক্ষণ হচ্ছে..." else "হাজিরা সংরক্ষণ করুন", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(if (state.isLoading) stringResource(R.string.misc_saving) else stringResource(R.string.misc_save_attendance), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
         }
@@ -136,7 +139,7 @@ fun AttendanceScreen(
                             FilterChip(
                                 selected = state.selectedClassId == null,
                                 onClick = { viewModel.selectClass(null) },
-                                label = { Text("সব জামাত") }
+                                label = { Text(stringResource(R.string.misc_all_jamaats)) }
                             )
                         }
                         items(state.classes, key = { it.id }) { cls ->
@@ -154,8 +157,8 @@ fun AttendanceScreen(
             item {
                 Surface(shape = RoundedCornerShape(16.dp), color = Color.White, border = BorderStroke(1.dp, WebColors.Slate200)) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        statusOptions.forEach { Counter(it.label, count(it.key), it.active) }
-                        Counter("বাকি", unmarked, WebColors.Slate500)
+                        statusOptions.forEach { Counter(AppStrings.get(it.labelRes), count(it.key), it.active) }
+                        Counter(stringResource(R.string.misc_remaining), unmarked, WebColors.Slate500)
                     }
                 }
             }
@@ -163,7 +166,7 @@ fun AttendanceScreen(
             // Bulk actions
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Present" to "সবাই উপস্থিত", "Absent" to "সবাই অনুপস্থিত", "Leave" to "সবাই ছুটি").forEach { (k, label) ->
+                    listOf("Present" to stringResource(R.string.misc_all_present), "Absent" to stringResource(R.string.misc_all_absent), "Leave" to stringResource(R.string.misc_all_leave)).forEach { (k, label) ->
                         OutlinedButton(
                             onClick = { all.forEach { statusMap[it.id] = k } },
                             shape = RoundedCornerShape(12.dp),
@@ -179,7 +182,7 @@ fun AttendanceScreen(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("শিক্ষার্থীর নাম বা রোল নম্বর দিয়ে খুঁজুন...", fontSize = 12.sp) },
+                    placeholder = { Text(stringResource(R.string.misc_search_student_name_roll_number), fontSize = 12.sp) },
                     leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(18.dp)) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -189,7 +192,7 @@ fun AttendanceScreen(
 
             if (students.isEmpty() && !state.isLoading) {
                 item {
-                    Text("কোন শিক্ষার্থী পাওয়া যায়নি।", color = WebColors.Slate400, fontSize = 12.sp,
+                    Text(stringResource(R.string.misc_no_student_found), color = WebColors.Slate400, fontSize = 12.sp,
                         modifier = Modifier.fillMaxWidth().padding(24.dp))
                 }
             }
@@ -203,7 +206,7 @@ fun AttendanceScreen(
                                 Text(s.full_name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)
                                 Text(s.classes?.name ?: "", fontSize = 11.sp, color = WebColors.Slate500)
                             }
-                            Text("রোল: ${s.roll_number ?: "-"}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500)
+                            Text(stringResource(R.string.misc_roll_colon, s.roll_number ?: "-"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             statusOptions.forEach { st ->
@@ -217,7 +220,7 @@ fun AttendanceScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        st.label, fontSize = 12.sp,
+                                        AppStrings.get(st.labelRes), fontSize = 12.sp,
                                         fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.Bold,
                                         color = if (sel) Color.White else Color(0xFF475569), maxLines = 1
                                     )
@@ -228,7 +231,7 @@ fun AttendanceScreen(
                             OutlinedTextField(
                                 value = notesMap[s.id] ?: "",
                                 onValueChange = { notesMap[s.id] = it },
-                                placeholder = { Text("মন্তব্য বা কারণ লিখুন...", fontSize = 12.sp) },
+                                placeholder = { Text(stringResource(R.string.misc_enter_remarks_or_reason), fontSize = 12.sp) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()

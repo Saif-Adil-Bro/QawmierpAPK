@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_register_title">Register New Madrasa</string>
+    <string name="core_madrasa_name">Madrasa name</string>
+    <string name="core_muhtamim_admin_name">Muhtamim / admin name</string>
+    <string name="core_email">Email</string>
+    <string name="core_mobile_number">Mobile number</string>
+    <string name="core_address">Address</string>
+    <string name="core_password">Password</string>
+    <string name="core_complete_registration">Complete registration</string>
+    <string name="core_update_required">Update required</string>
+    <string name="core_new_version_available">New version available</string>
+    <string name="core_version_unsupported">This version is no longer supported. Please update the app.</string>
+    <string name="core_new_version_prompt">A new version of the app is available. Please update.</string>
+    <string name="core_update_now">Update</string>
+    <string name="core_later">Later</string>
+    <string name="core_developer_options_prefix">"Developer options — "</string>
+    <string name="core_default_password_warning_title">Default password warning</string>
+    <string name="core_default_password_warning">You signed in with the default password. For security, please change your password in Settings.</string>
+    <string name="core_ok">OK</string>
+    <string name="core_madrasa_management_system">Madrasa Management System</string>
+    <string name="core_enter_credentials">Enter your email/ID and password.</string>
+    <string name="core_hifz_sync_rejected">An offline Hifz entry was not accepted by the server (HTTP %1$s).</string>
+    <string name="core_kitab_sync_rejected">An offline Kitab entry was not accepted by the server (HTTP %1$s).</string>
+</resources>

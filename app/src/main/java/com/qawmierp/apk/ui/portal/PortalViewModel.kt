@@ -2,6 +2,8 @@ package com.qawmierp.apk.ui.portal
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.MessagingApiService
 import com.qawmierp.apk.core.network.QawmiApiService
@@ -25,7 +27,7 @@ data class StudentPortalUiState(
     val data: StudentPortalDto? = null,
     val isOfflineCache: Boolean = false,
     val error: String? = null,
-    val userFullName: String = "অভিভাবক"
+    val userFullName: String = AppStrings.get(R.string.portal_guardian)
 )
 
 data class TeacherPortalUiState(
@@ -33,7 +35,7 @@ data class TeacherPortalUiState(
     val data: TeacherPortalDto? = null,
     val isOfflineCache: Boolean = false,
     val error: String? = null,
-    val userFullName: String = "মুহতারাম উস্তাদ"
+    val userFullName: String = AppStrings.get(R.string.portal_respected_teacher)
 )
 
 @HiltViewModel
@@ -49,12 +51,12 @@ class PortalViewModel @Inject constructor(
         sessionManager.getUser()?.full_name?.takeIf { it.isNotBlank() } ?: ""
 
     private val _studentState = MutableStateFlow(
-        StudentPortalUiState(userFullName = initialUserName.ifBlank { "অভিভাবক" })
+        StudentPortalUiState(userFullName = initialUserName.ifBlank { AppStrings.get(R.string.portal_guardian) })
     )
     val studentState: StateFlow<StudentPortalUiState> = _studentState.asStateFlow()
 
     private val _teacherState = MutableStateFlow(
-        TeacherPortalUiState(userFullName = initialUserName.ifBlank { "মুহতারাম উস্তাদ" })
+        TeacherPortalUiState(userFullName = initialUserName.ifBlank { AppStrings.get(R.string.portal_respected_teacher) })
     )
     val teacherState: StateFlow<TeacherPortalUiState> = _teacherState.asStateFlow()
 

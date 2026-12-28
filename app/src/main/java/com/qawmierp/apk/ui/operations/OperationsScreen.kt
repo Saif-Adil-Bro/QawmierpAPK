@@ -9,9 +9,11 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.qawmierp.apk.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -23,12 +25,12 @@ fun OperationsScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var showNoticeDialog by remember { mutableStateOf(false) }
 
-    val tabs = listOf("বোর্ডিং", "লাইব্রেরি", "ইনভেন্টরি ও গাড়ি", "নোটিশ ও এসএমএস", "তারবিয়াহ ও নিরাপত্তা")
+    val tabs = listOf(stringResource(R.string.misc_boarding), stringResource(R.string.misc_library), stringResource(R.string.misc_inventory_and_vehicles), stringResource(R.string.misc_notice_and_sms), stringResource(R.string.misc_tarbiyah_and_security))
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("অপারেশন ও সিকিউরিটি") },
+                title = { Text(stringResource(R.string.misc_operations_and_security)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
@@ -56,7 +58,7 @@ fun OperationsScreen(
                 OutlinedCard(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(err, color = MaterialTheme.colorScheme.error)
-                        OutlinedButton(onClick = { viewModel.loadAll() }) { Text("আবার চেষ্টা করুন") }
+                        OutlinedButton(onClick = { viewModel.loadAll() }) { Text(stringResource(R.string.misc_try_again)) }
                     }
                 }
             }
@@ -73,19 +75,19 @@ fun OperationsScreen(
             ) {
                 when (selectedTab) {
                     0 -> {
-                        item { Text("মিল হিসাব (${state.meals.size})", fontWeight = FontWeight.Bold) }
+                        item { Text(stringResource(R.string.misc_meal_accounts_count, state.meals.size), fontWeight = FontWeight.Bold) }
                         items(state.meals) { meal ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Row(modifier = Modifier.padding(12.dp)) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text("${meal.date} • ${meal.meal_type ?: "মিল"}", fontWeight = FontWeight.Bold)
-                                        Text("ছাত্র: ${meal.total_students} জন", style = MaterialTheme.typography.bodySmall)
+                                        Text("${meal.date} • ${meal.meal_type ?: stringResource(R.string.misc_meal)}", fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.misc_student_count, meal.total_students), style = MaterialTheme.typography.bodySmall)
                                     }
-                                    Text("৳${meal.cost.toInt()}", fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.misc_taka_amount, meal.cost.toInt()), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
-                        item { Spacer(modifier = Modifier.height(8.dp)); Text("বাজার খরচ (${state.bazar.size})", fontWeight = FontWeight.Bold) }
+                        item { Spacer(modifier = Modifier.height(8.dp)); Text(stringResource(R.string.misc_bazar_expenses_count, state.bazar.size), fontWeight = FontWeight.Bold) }
                         items(state.bazar) { b ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Row(modifier = Modifier.padding(12.dp)) {
@@ -93,56 +95,56 @@ fun OperationsScreen(
                                         Text(b.item_name, fontWeight = FontWeight.Bold)
                                         Text("${b.date} • ${b.quantity ?: ""}", style = MaterialTheme.typography.bodySmall)
                                     }
-                                    Text("৳${b.total_price.toInt()}", fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.misc_taka_amount, b.total_price.toInt()), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
                     }
                     1 -> {
-                        item { Text("কিতাবখানা (${state.books.size})", fontWeight = FontWeight.Bold) }
+                        item { Text(stringResource(R.string.misc_library_count, state.books.size), fontWeight = FontWeight.Bold) }
                         items(state.books) { book ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(book.title, fontWeight = FontWeight.Bold)
-                                    Text("লেখক: ${book.author ?: "-"} • পাওয়া যাচ্ছে: ${book.available_copies}/${book.total_copies}", style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.misc_author_available, book.author ?: "-", book.available_copies, book.total_copies), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         }
-                        item { Spacer(modifier = Modifier.height(8.dp)); Text("ইস্যুকৃত বই (${state.bookIssues.size})", fontWeight = FontWeight.Bold) }
+                        item { Spacer(modifier = Modifier.height(8.dp)); Text(stringResource(R.string.misc_issued_books_count, state.bookIssues.size), fontWeight = FontWeight.Bold) }
                         items(state.bookIssues) { issue ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(issue.book_title ?: "বই", fontWeight = FontWeight.Bold)
-                                    Text("ছাত্র: ${issue.student_name ?: "-"} • স্ট্যাটাস: ${issue.status}", style = MaterialTheme.typography.bodySmall)
+                                    Text(issue.book_title ?: stringResource(R.string.misc_book), fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.misc_student_status, issue.student_name ?: "-", issue.status), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         }
                     }
                     2 -> {
-                        item { Text("ইনভেন্টরি (${state.inventory.size})", fontWeight = FontWeight.Bold) }
+                        item { Text(stringResource(R.string.misc_inventory_count, state.inventory.size), fontWeight = FontWeight.Bold) }
                         items(state.inventory) { item ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Row(modifier = Modifier.padding(12.dp)) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(item.item_name, fontWeight = FontWeight.Bold)
-                                        Text(item.category ?: "সাধারণ", style = MaterialTheme.typography.bodySmall)
+                                        Text(item.category ?: stringResource(R.string.misc_general), style = MaterialTheme.typography.bodySmall)
                                     }
                                     Text("${item.quantity} ${item.unit ?: ""}", fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
-                        item { Spacer(modifier = Modifier.height(8.dp)); Text("পরিবহন (${state.transport.size})", fontWeight = FontWeight.Bold) }
+                        item { Spacer(modifier = Modifier.height(8.dp)); Text(stringResource(R.string.misc_transport_count, state.transport.size), fontWeight = FontWeight.Bold) }
                         items(state.transport) { t ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(t.vehicle_name, fontWeight = FontWeight.Bold)
-                                    Text("রুট: ${t.route_name ?: "-"} • ড্রাইভার: ${t.driver_name ?: "-"} (${t.driver_phone ?: "-"})", style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.misc_route_driver, t.route_name ?: "-", t.driver_name ?: "-", t.driver_phone ?: "-"), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         }
                     }
                     3 -> {
-                        item { Text("নোটিশ বোর্ড (${state.notices.size})", fontWeight = FontWeight.Bold) }
+                        item { Text(stringResource(R.string.misc_notice_board_count, state.notices.size), fontWeight = FontWeight.Bold) }
                         items(state.notices) { n ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
@@ -151,7 +153,7 @@ fun OperationsScreen(
                                 }
                             }
                         }
-                        item { Spacer(modifier = Modifier.height(8.dp)); Text("SMS লগ (${state.smsLogs.size})", fontWeight = FontWeight.Bold) }
+                        item { Spacer(modifier = Modifier.height(8.dp)); Text(stringResource(R.string.misc_sms_log_count, state.smsLogs.size), fontWeight = FontWeight.Bold) }
                         items(state.smsLogs) { sms ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
@@ -162,7 +164,7 @@ fun OperationsScreen(
                         }
                     }
                     4 -> {
-                        item { Text("তারবিয়াহ ব্যাজ (${state.badges.size})", fontWeight = FontWeight.Bold) }
+                        item { Text(stringResource(R.string.misc_tarbiyah_badges_count, state.badges.size), fontWeight = FontWeight.Bold) }
                         items(state.badges) { badge ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Row(modifier = Modifier.padding(12.dp)) {
@@ -171,7 +173,7 @@ fun OperationsScreen(
                                 }
                             }
                         }
-                        item { Spacer(modifier = Modifier.height(8.dp)); Text("বায়োমেট্রিক ডিভাইস (${state.biometricDevices.size})", fontWeight = FontWeight.Bold) }
+                        item { Spacer(modifier = Modifier.height(8.dp)); Text(stringResource(R.string.misc_biometric_devices_count, state.biometricDevices.size), fontWeight = FontWeight.Bold) }
                         items(state.biometricDevices) { dev ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Row(modifier = Modifier.padding(12.dp)) {
@@ -180,7 +182,7 @@ fun OperationsScreen(
                                 }
                             }
                         }
-                        item { Spacer(modifier = Modifier.height(8.dp)); Text("সিকিউরিটি অডিট লগ (${state.auditLogs.size})", fontWeight = FontWeight.Bold) }
+                        item { Spacer(modifier = Modifier.height(8.dp)); Text(stringResource(R.string.misc_security_audit_log_count, state.auditLogs.size), fontWeight = FontWeight.Bold) }
                         items(state.auditLogs) { log ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
@@ -200,21 +202,21 @@ fun OperationsScreen(
         var content by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showNoticeDialog = false },
-            title = { Text("নতুন নোটিশ প্রকাশ") },
+            title = { Text(stringResource(R.string.misc_publish_new_notice)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("শিরোনাম") })
-                    OutlinedTextField(value = content, onValueChange = { content = it }, label = { Text("বিস্তারিত") })
+                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text(stringResource(R.string.misc_title)) })
+                    OutlinedTextField(value = content, onValueChange = { content = it }, label = { Text(stringResource(R.string.misc_details)) })
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.publishNotice(title, content)
                     showNoticeDialog = false
-                }) { Text("প্রকাশ করুন") }
+                }) { Text(stringResource(R.string.misc_publish)) }
             },
             dismissButton = {
-                TextButton(onClick = { showNoticeDialog = false }) { Text("বাতিল") }
+                TextButton(onClick = { showNoticeDialog = false }) { Text(stringResource(R.string.misc_cancel)) }
             }
         )
     }

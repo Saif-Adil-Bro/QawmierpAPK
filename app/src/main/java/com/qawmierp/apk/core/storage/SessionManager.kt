@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.qawmierp.apk.BuildConfig
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.MadrasaDto
 import com.qawmierp.apk.core.network.dto.UserDto
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -34,7 +35,7 @@ class SessionManager @Inject constructor(
         )
     }
 
-    private val _languageFlow = MutableStateFlow(getLanguage())
+    private val _languageFlow = MutableStateFlow(getLanguage().also { AppStrings.setLanguage(it) })
     val languageFlow: StateFlow<String> = _languageFlow.asStateFlow()
 
     private val _sessionExpiredFlow = MutableStateFlow(false)
@@ -100,6 +101,7 @@ class SessionManager @Inject constructor(
 
     fun setLanguage(lang: String) {
         prefs.edit().putString(KEY_LANGUAGE, lang).apply()
+        AppStrings.setLanguage(lang)
         _languageFlow.value = lang
     }
 

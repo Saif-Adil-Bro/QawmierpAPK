@@ -2,6 +2,8 @@ package com.qawmierp.apk.ui.finance
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.Phase2ApiService
 import com.qawmierp.apk.core.network.dto.*
@@ -55,7 +57,7 @@ class FinanceViewModel @Inject constructor(
             val loadErrors = listOfNotNull(expensesRes, fundsRes, donorsRes, donationsRes, fundraisingRes).filterIsInstance<ApiResult.Error>()
             _uiState.value = FinanceUiState(
                 isLoading = false,
-                error = if (loadErrors.isEmpty()) null else "কিছু তথ্য লোড করা যায়নি: ${loadErrors.first().message}",
+                error = if (loadErrors.isEmpty()) null else AppStrings.get(R.string.misc_some_data_load_failed, loadErrors.first().message),
                 expenses = expenses,
                 funds = funds,
                 donors = donors,
@@ -70,7 +72,7 @@ class FinanceViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true, statusMessage = null)
             when (val res = safeApiCall(json) { api.createExpense(CreateExpenseRequest(title, "general", amount, date)) }) {
                 is ApiResult.Success -> {
-                    _uiState.value = _uiState.value.copy(statusMessage = "ব্যয় এন্ট্রি সংরক্ষিত হয়েছে।")
+                    _uiState.value = _uiState.value.copy(statusMessage = AppStrings.get(R.string.misc_expense_entry_saved))
                     loadAll()
                 }
                 is ApiResult.Error -> _uiState.value = _uiState.value.copy(isLoading = false, statusMessage = res.message)
@@ -83,7 +85,7 @@ class FinanceViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true, statusMessage = null)
             when (val res = safeApiCall(json) { api.createDonation(CreateDonationRequest(donorName, amount, date)) }) {
                 is ApiResult.Success -> {
-                    _uiState.value = _uiState.value.copy(statusMessage = "অনুদান রসিদ সংরক্ষিত হয়েছে।")
+                    _uiState.value = _uiState.value.copy(statusMessage = AppStrings.get(R.string.misc_donation_receipt_saved))
                     loadAll()
                 }
                 is ApiResult.Error -> _uiState.value = _uiState.value.copy(isLoading = false, statusMessage = res.message)

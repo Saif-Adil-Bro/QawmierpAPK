@@ -7,11 +7,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.qawmierp.apk.R
 import com.qawmierp.apk.ui.academic.AttendanceScreen
 import com.qawmierp.apk.ui.academic.HifzKitabScreen
 import com.qawmierp.apk.ui.academic.StudentsScreen
@@ -52,7 +54,7 @@ import com.qawmierp.apk.ui.messaging.MessagingScreen
 
 private data class BottomNavTab(
     val route: String,
-    val label: String,
+    val labelRes: Int,
     val icon: ImageVector
 )
 
@@ -79,23 +81,23 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
         val role = activeRole?.lowercase()
         when {
             role in setOf("teacher", "ustad") || currentRoute == Routes.TEACHER_PORTAL -> listOf(
-                BottomNavTab(Routes.TEACHER_PORTAL, "পোর্টাল", Icons.Default.Home),
-                BottomNavTab(Routes.ATTENDANCE, "হাজিরা", Icons.Default.FactCheck),
-                BottomNavTab(Routes.HIFZ_KITAB, "সবক", Icons.Default.MenuBook),
-                BottomNavTab(Routes.SETTINGS, "সেটিংস", Icons.Default.Settings)
+                BottomNavTab(Routes.TEACHER_PORTAL, R.string.dash_portal, Icons.Default.Home),
+                BottomNavTab(Routes.ATTENDANCE, R.string.dash_attendance, Icons.Default.FactCheck),
+                BottomNavTab(Routes.HIFZ_KITAB, R.string.dash_sabak, Icons.Default.MenuBook),
+                BottomNavTab(Routes.SETTINGS, R.string.dash_settings, Icons.Default.Settings)
             )
             role in setOf("student", "parent", "guardian") || currentRoute == Routes.STUDENT_PORTAL -> listOf(
-                BottomNavTab(Routes.STUDENT_PORTAL, "পোর্টাল", Icons.Default.Home),
-                BottomNavTab(Routes.FEES, "ফি", Icons.Default.Payments),
-                BottomNavTab(Routes.STUDENT_EXAMS, "পরীক্ষা", Icons.Default.Assignment),
-                BottomNavTab(Routes.SETTINGS, "সেটিংস", Icons.Default.Settings)
+                BottomNavTab(Routes.STUDENT_PORTAL, R.string.dash_portal, Icons.Default.Home),
+                BottomNavTab(Routes.FEES, R.string.dash_fees, Icons.Default.Payments),
+                BottomNavTab(Routes.STUDENT_EXAMS, R.string.dash_exams, Icons.Default.Assignment),
+                BottomNavTab(Routes.SETTINGS, R.string.dash_settings, Icons.Default.Settings)
             )
             else -> listOf(
-                BottomNavTab(Routes.ADMIN_DASHBOARD, "হোম", Icons.Default.Home),
-                BottomNavTab(Routes.STUDENTS, "ছাত্র", Icons.Default.People),
-                BottomNavTab(Routes.ATTENDANCE, "হাজিরা", Icons.Default.FactCheck),
-                BottomNavTab(Routes.FINANCE, "হিসাব", Icons.Default.AccountBalance),
-                BottomNavTab(Routes.SETTINGS, "সেটিংস", Icons.Default.Settings)
+                BottomNavTab(Routes.ADMIN_DASHBOARD, R.string.dash_home, Icons.Default.Home),
+                BottomNavTab(Routes.STUDENTS, R.string.dash_students_short, Icons.Default.People),
+                BottomNavTab(Routes.ATTENDANCE, R.string.dash_attendance, Icons.Default.FactCheck),
+                BottomNavTab(Routes.FINANCE, R.string.dash_accounts, Icons.Default.AccountBalance),
+                BottomNavTab(Routes.SETTINGS, R.string.dash_settings, Icons.Default.Settings)
             )
         }
     }
@@ -116,8 +118,8 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
                                     }
                                 }
                             },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) }
+                            icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
+                            label = { Text(stringResource(tab.labelRes)) }
                         )
                     }
                 }

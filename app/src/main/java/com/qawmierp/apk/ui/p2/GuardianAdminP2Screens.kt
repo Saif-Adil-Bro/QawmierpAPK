@@ -6,23 +6,26 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.ui.portal.WebColors
 
-private val feedbackTypes = listOf(
-    "GENERAL" to "সাধারণ আবেদন",
-    "COMPLAINT" to "অভিযোগ",
-    "SUGGESTION" to "পরামর্শ",
-    "APPOINTMENT" to "মুহতামিম/শিক্ষক সাক্ষাতকার"
+private val feedbackTypes get() = listOf(
+    "GENERAL" to AppStrings.get(R.string.p2_feedback_type_general),
+    "COMPLAINT" to AppStrings.get(R.string.p2_feedback_type_complaint),
+    "SUGGESTION" to AppStrings.get(R.string.p2_feedback_type_suggestion),
+    "APPOINTMENT" to AppStrings.get(R.string.p2_feedback_type_appointment)
 )
 
-private val urgencyOptions = listOf(
-    "Normal" to "সাধারণ",
-    "Important" to "জরুরি",
-    "Urgent" to "অতি জরুরি"
+private val urgencyOptions get() = listOf(
+    "Normal" to AppStrings.get(R.string.p2_urgency_normal),
+    "Important" to AppStrings.get(R.string.p2_urgency_important),
+    "Urgent" to AppStrings.get(R.string.p2_urgency_urgent)
 )
 
 // ------------------------------------------------------------ guardian feedback
@@ -45,7 +48,7 @@ fun GuardianFeedbackScreen(
     }
 
     P2Frame(
-        title = "অভিভাবক আবেদন ও মতামত",
+        title = stringResource(R.string.p2_guardian_feedback_title),
         onBack = onBack,
         isLoading = state.isLoading || state.isSaving,
         error = state.error,
@@ -54,31 +57,31 @@ fun GuardianFeedbackScreen(
     ) {
         item {
             P2Card {
-                P2SectionTitle("নতুন আবেদন")
+                P2SectionTitle(stringResource(R.string.p2_new_application))
                 P2Dropdown(
-                    "শিক্ষার্থী",
+                    stringResource(R.string.p2_student),
                     state.children.map { it.id to it.displayName },
                     state.selectedStudentId,
                     { viewModel.selectChild(it) }
                 )
-                P2Dropdown("আবেদনের ধরন", feedbackTypes, actionType, { actionType = it })
-                P2Dropdown("জরুরি মাত্রা", urgencyOptions, urgency, { urgency = it })
-                P2TextField("বিষয়", subject, { subject = it })
-                P2TextField("বিস্তারিত", description, { description = it }, singleLine = false)
-                P2SaveButton("আবেদন জমা দিন", enabled = !state.isSaving) {
+                P2Dropdown(stringResource(R.string.p2_application_type), feedbackTypes, actionType, { actionType = it })
+                P2Dropdown(stringResource(R.string.p2_urgency_level), urgencyOptions, urgency, { urgency = it })
+                P2TextField(stringResource(R.string.p2_subject), subject, { subject = it })
+                P2TextField(stringResource(R.string.p2_details), description, { description = it }, singleLine = false)
+                P2SaveButton(stringResource(R.string.p2_submit_application), enabled = !state.isSaving) {
                     viewModel.submit(subject, description, actionType, urgency)
                 }
             }
         }
-        item { P2SectionTitle("আমার আবেদনসমূহ") }
+        item { P2SectionTitle(stringResource(R.string.p2_my_applications)) }
         if (!state.isLoading && state.error == null && visibleItems.isEmpty()) {
-            p2Empty("এই শিক্ষার্থীর জন্য কোনো আবেদন নেই।")
+            p2Empty(AppStrings.get(R.string.p2_no_applications_for_student))
         }
         items(visibleItems, key = { it.id }) { item ->
             P2Card {
                 Row(Modifier.fillMaxWidth()) {
                     Text(
-                        item.subject ?: "সাধারণ বিষয়", Modifier.weight(1f),
+                        item.subject ?: stringResource(R.string.p2_general_subject), Modifier.weight(1f),
                         fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
                     )
                     P2Pill(item.status_bangla ?: item.status ?: "-")
@@ -96,7 +99,7 @@ fun GuardianFeedbackScreen(
                 }
                 item.official_response?.takeIf { it.isNotBlank() }?.let {
                     Text(
-                        "কর্তৃপক্ষের উত্তর: $it",
+                        stringResource(R.string.p2_official_response_value, it),
                         fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                         color = WebColors.Emerald700
                     )
@@ -117,7 +120,7 @@ fun GuardianDocumentsScreen(
     LaunchedEffect(Unit) { viewModel.load() }
 
     P2Frame(
-        title = "আইডি কার্ড ও সনদ",
+        title = stringResource(R.string.p2_id_card_and_certificates),
         onBack = onBack,
         isLoading = state.isLoading,
         error = state.error,
@@ -126,58 +129,58 @@ fun GuardianDocumentsScreen(
         item {
             P2Card {
                 P2Dropdown(
-                    "শিক্ষার্থী",
+                    stringResource(R.string.p2_student),
                     state.children.map { it.id to it.displayName },
                     state.selectedStudentId,
                     { viewModel.selectChild(it) }
                 )
             }
         }
-        item { P2SectionTitle("আইডি কার্ড") }
+        item { P2SectionTitle(stringResource(R.string.p2_id_card)) }
         if (!state.isLoading && state.error == null && state.cards.isEmpty()) {
-            p2Empty("এই শিক্ষার্থীর কোনো আইডি কার্ড নেই।")
+            p2Empty(AppStrings.get(R.string.p2_no_id_card_for_student))
         }
         items(state.cards, key = { it.id }) { card ->
             P2Card {
                 Row(Modifier.fillMaxWidth()) {
                     Text(
-                        card.snapshot?.student_name ?: card.card_number ?: "আইডি কার্ড",
+                        card.snapshot?.student_name ?: card.card_number ?: stringResource(R.string.p2_id_card),
                         Modifier.weight(1f),
                         fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
                     )
                     P2Pill(card.status ?: "-")
                 }
                 val sub = listOfNotNull(
-                    card.card_number?.let { "কার্ড নম্বর: $it" },
-                    card.student_number?.let { "শিক্ষার্থী নম্বর: $it" },
+                    card.card_number?.let { stringResource(R.string.p2_card_number_value, it) },
+                    card.student_number?.let { stringResource(R.string.p2_student_number_value, it) },
                     card.snapshot?.class_name,
-                    card.snapshot?.rollText?.let { "রোল: ${bnDigits(it)}" },
+                    card.snapshot?.rollText?.let { stringResource(R.string.p2_roll_value, bnDigits(it)) },
                     card.snapshot?.session_name,
-                    card.issue_date?.let { "ইস্যু: ${bnDigits(it)}" },
-                    card.expiry_date?.let { "মেয়াদ: ${bnDigits(it)}" }
+                    card.issue_date?.let { stringResource(R.string.p2_issue_value, bnDigits(it)) },
+                    card.expiry_date?.let { stringResource(R.string.p2_expiry_value, bnDigits(it)) }
                 ).joinToString(" • ")
                 if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
             }
         }
-        item { P2SectionTitle("সনদ") }
+        item { P2SectionTitle(stringResource(R.string.p2_certificate)) }
         if (!state.isLoading && state.error == null && state.certificates.isEmpty()) {
-            p2Empty("এই শিক্ষার্থীর কোনো সনদ নেই।")
+            p2Empty(AppStrings.get(R.string.p2_no_certificate_for_student))
         }
         items(state.certificates, key = { it.id }) { cert ->
             P2Card {
                 Row(Modifier.fillMaxWidth()) {
                     Text(
-                        cert.displayType ?: "সনদ", Modifier.weight(1f),
+                        cert.displayType ?: stringResource(R.string.p2_certificate), Modifier.weight(1f),
                         fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
                     )
                     cert.status?.let { P2Pill(it) }
                 }
                 val sub = listOfNotNull(
                     cert.displayStudentName,
-                    cert.displayNumber?.let { "সনদ নম্বর: $it" },
+                    cert.displayNumber?.let { stringResource(R.string.p2_certificate_number_value, it) },
                     cert.snapshot?.class_name,
                     cert.snapshot?.session_name,
-                    cert.issue_date?.let { "ইস্যু: ${bnDigits(it)}" },
+                    cert.issue_date?.let { stringResource(R.string.p2_issue_value, bnDigits(it)) },
                     cert.purpose
                 ).joinToString(" • ")
                 if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
@@ -196,14 +199,14 @@ fun AdminStaffScreen(
     val state by viewModel.state.collectAsState()
     LaunchedEffect(Unit) { viewModel.load() }
     P2Frame(
-        title = "শিক্ষক ও স্টাফ",
+        title = stringResource(R.string.p2_teachers_and_staff),
         onBack = onBack,
         isLoading = state.isLoading,
         error = state.error,
         onRetry = { viewModel.load() }
     ) {
         if (!state.isLoading && state.error == null && state.items.isEmpty()) {
-            p2Empty("কোনো স্টাফ পাওয়া যায়নি।")
+            p2Empty(AppStrings.get(R.string.p2_no_staff_found))
         }
         items(state.items, key = { it.id }) { staff ->
             P2Card {
@@ -224,7 +227,7 @@ fun AdminStaffScreen(
                     val d = state.detail
                     if (d != null) {
                         Text(
-                            "বিস্তারিত: ${d.displayName}" +
+                            stringResource(R.string.p2_details_value, d.displayName) +
                                 (d.designation?.let { " • $it" } ?: "") +
                                 (d.department?.let { " • $it" } ?: "") +
                                 (d.category?.let { " • $it" } ?: "") +
@@ -233,7 +236,7 @@ fun AdminStaffScreen(
                             fontSize = 12.sp, color = WebColors.Slate800
                         )
                     } else if (!state.isLoading) {
-                        Text("বিস্তারিত পাওয়া যায়নি।", fontSize = 12.sp, color = WebColors.Slate500)
+                        Text(stringResource(R.string.p2_details_not_found), fontSize = 12.sp, color = WebColors.Slate500)
                     }
                 }
             }
@@ -249,14 +252,14 @@ fun AdminSessionsScreen(
     val state by viewModel.state.collectAsState()
     LaunchedEffect(Unit) { viewModel.load() }
     P2Frame(
-        title = "শিক্ষাবর্ষ / সেশন",
+        title = stringResource(R.string.p2_academic_year_session),
         onBack = onBack,
         isLoading = state.isLoading,
         error = state.error,
         onRetry = { viewModel.load() }
     ) {
         if (!state.isLoading && state.error == null && state.items.isEmpty()) {
-            p2Empty("কোনো সেশন পাওয়া যায়নি।")
+            p2Empty(AppStrings.get(R.string.p2_no_sessions_found))
         }
         items(state.items, key = { it.id }) { session ->
             P2Card {
@@ -267,12 +270,12 @@ fun AdminSessionsScreen(
                         session.name, Modifier.weight(1f),
                         fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
                     )
-                    if (session.is_active == true) P2Pill("চলমান")
+                    if (session.is_active == true) P2Pill(stringResource(R.string.p2_status_active))
                     else session.status?.let { P2Pill(it) }
                 }
                 val sub = listOfNotNull(
                     session.code,
-                    session.hijriYearText?.let { "হিজরি: ${bnDigits(it)}" },
+                    session.hijriYearText?.let { stringResource(R.string.p2_hijri_value, bnDigits(it)) },
                     session.start_date?.let { bnDigits(it) },
                     session.end_date?.let { bnDigits(it) }
                 ).joinToString(" • ")
@@ -281,14 +284,14 @@ fun AdminSessionsScreen(
                     val d = state.detail
                     if (d != null) {
                         Text(
-                            "বিস্তারিত: ${d.name}" +
+                            stringResource(R.string.p2_details_value, d.name) +
                                 (d.code?.let { " • $it" } ?: "") +
-                                (d.hijriYearText?.let { " • হিজরি ${bnDigits(it)}" } ?: "") +
+                                (d.hijriYearText?.let { stringResource(R.string.p2_hijri_fragment, bnDigits(it)) } ?: "") +
                                 (d.status?.let { " • $it" } ?: ""),
                             fontSize = 12.sp, color = WebColors.Slate800
                         )
                     } else if (!state.isLoading) {
-                        Text("বিস্তারিত পাওয়া যায়নি।", fontSize = 12.sp, color = WebColors.Slate500)
+                        Text(stringResource(R.string.p2_details_not_found), fontSize = 12.sp, color = WebColors.Slate500)
                     }
                 }
             }
@@ -304,14 +307,14 @@ fun AdminFeeStructuresScreen(
     val state by viewModel.state.collectAsState()
     LaunchedEffect(Unit) { viewModel.load() }
     P2Frame(
-        title = "ফি কাঠামো",
+        title = stringResource(R.string.p2_fee_structure),
         onBack = onBack,
         isLoading = state.isLoading,
         error = state.error,
         onRetry = { viewModel.load() }
     ) {
         if (!state.isLoading && state.error == null && state.items.isEmpty()) {
-            p2Empty("কোনো ফি কাঠামো পাওয়া যায়নি।")
+            p2Empty(AppStrings.get(R.string.p2_no_fee_structures_found))
         }
         items(state.items, key = { it.id }) { structure ->
             P2Card {
@@ -322,19 +325,19 @@ fun AdminFeeStructuresScreen(
                         structure.name, Modifier.weight(1f),
                         fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
                     )
-                    P2Pill("মাসিক ৳${fmtNum(structure.total_monthly_amount)}")
+                    P2Pill(stringResource(R.string.p2_monthly_amount_value, fmtNum(structure.total_monthly_amount)))
                 }
                 val sub = listOfNotNull(
                     structure.class_name,
                     structure.student_category,
-                    structure.total_onetime_amount?.let { "এককালীন ৳${fmtNum(it)}" }
+                    structure.total_onetime_amount?.let { stringResource(R.string.p2_onetime_amount_value, fmtNum(it)) }
                 ).joinToString(" • ")
                 if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
                 val shown = if (state.detailId == structure.id) state.detail ?: structure
                 else structure
                 if (state.detailId == structure.id) {
                     if (shown.fee_structure_items.isEmpty()) {
-                        Text("কোনো ফি খাত নেই।", fontSize = 12.sp, color = WebColors.Slate500)
+                        Text(stringResource(R.string.p2_no_fee_items), fontSize = 12.sp, color = WebColors.Slate500)
                     }
                     shown.fee_structure_items.forEach { feeItem ->
                         Row(Modifier.fillMaxWidth()) {
@@ -343,7 +346,7 @@ fun AdminFeeStructuresScreen(
                                 fontSize = 12.sp, color = WebColors.Slate800
                             )
                             Text(
-                                "৳${fmtNum(feeItem.amount)}" +
+                                stringResource(R.string.p2_taka_amount_value, fmtNum(feeItem.amount)) +
                                     (feeItem.frequency?.let { " • $it" } ?: ""),
                                 fontSize = 12.sp, color = WebColors.Slate500
                             )
@@ -363,7 +366,7 @@ fun AdminFeeWaiversScreen(
     val state by viewModel.state.collectAsState()
     LaunchedEffect(Unit) { viewModel.load() }
     P2Frame(
-        title = "ফি ছাড় ও মওকুফ",
+        title = stringResource(R.string.p2_fee_waivers_title),
         onBack = onBack,
         isLoading = state.isLoading,
         error = state.error,
@@ -371,24 +374,24 @@ fun AdminFeeWaiversScreen(
     ) {
         item {
             Text(
-                "শুধু দেখার জন্য। ছাড় বা মওকুফের জন্য শিক্ষার্থীর ফি আদায় ফর্ম ব্যবহার করুন।",
+                stringResource(R.string.p2_fee_waivers_read_only_note),
                 fontSize = 12.sp, color = WebColors.Slate500
             )
         }
         if (!state.isLoading && state.error == null && state.items.isEmpty()) {
-            p2Empty("কোনো ছাড় বা মওকুফ নেই।")
+            p2Empty(AppStrings.get(R.string.p2_no_fee_waivers))
         }
         items(state.items, key = { it.id }) { waiver ->
             P2Card {
                 Row(Modifier.fillMaxWidth()) {
                     Text(
-                        waiver.discount_type ?: "ছাড়", Modifier.weight(1f),
+                        waiver.discount_type ?: stringResource(R.string.p2_discount), Modifier.weight(1f),
                         fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
                     )
                     waiver.status?.let { P2Pill(it) }
                 }
                 val sub = listOfNotNull(
-                    waiver.value?.let { "পরিমাণ: ${fmtNum(it)}" },
+                    waiver.value?.let { stringResource(R.string.p2_amount_value, fmtNum(it)) },
                     waiver.reason,
                     waiver.created_at?.take(10)?.let { bnDigits(it) }
                 ).joinToString(" • ")

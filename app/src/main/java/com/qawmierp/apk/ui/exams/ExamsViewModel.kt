@@ -2,6 +2,8 @@ package com.qawmierp.apk.ui.exams
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.Phase2ApiService
 import com.qawmierp.apk.core.network.dto.*
@@ -58,7 +60,7 @@ class ExamsViewModel @Inject constructor(
             val loadErrors = listOfNotNull(examsRes, resultsRes, routinesRes, leavesRes, holidaysRes, admissionsRes).filterIsInstance<ApiResult.Error>()
             _uiState.value = ExamsUiState(
                 isLoading = false,
-                error = if (loadErrors.isEmpty()) null else "কিছু তথ্য লোড করা যায়নি: ${loadErrors.first().message}",
+                error = if (loadErrors.isEmpty()) null else AppStrings.get(R.string.misc_some_data_load_failed, loadErrors.first().message),
                 exams = exams,
                 results = results,
                 routines = routines,
@@ -74,7 +76,7 @@ class ExamsViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true, statusMessage = null)
             when (val res = safeApiCall(json) { api.createLeave(CreateLeaveRequest(reason, startDate, endDate)) }) {
                 is ApiResult.Success -> {
-                    _uiState.value = _uiState.value.copy(statusMessage = "ছুটির আবেদন জমা হয়েছে।")
+                    _uiState.value = _uiState.value.copy(statusMessage = AppStrings.get(R.string.misc_leave_application_submitted))
                     loadAll()
                 }
                 is ApiResult.Error -> {

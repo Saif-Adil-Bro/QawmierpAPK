@@ -9,9 +9,11 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.qawmierp.apk.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -23,12 +25,12 @@ fun ExamsScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var showLeaveDialog by remember { mutableStateOf(false) }
 
-    val tabs = listOf("পরীক্ষা", "ফলাফল", "রুটিন", "ছুটি ও ভর্তি")
+    val tabs = listOf(stringResource(R.string.misc_exam), stringResource(R.string.misc_results), stringResource(R.string.misc_routine), stringResource(R.string.misc_leave_and_admission))
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("পরীক্ষা, ছুটি ও ভর্তি") },
+                title = { Text(stringResource(R.string.misc_exams_leave_admission)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
@@ -56,7 +58,7 @@ fun ExamsScreen(
                 OutlinedCard(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(err, color = MaterialTheme.colorScheme.error)
-                        OutlinedButton(onClick = { viewModel.loadAll() }) { Text("আবার চেষ্টা করুন") }
+                        OutlinedButton(onClick = { viewModel.loadAll() }) { Text(stringResource(R.string.misc_try_again)) }
                     }
                 }
             }
@@ -76,7 +78,7 @@ fun ExamsScreen(
                         OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text(exam.displayName, fontWeight = FontWeight.Bold)
-                                Text("${exam.start_date ?: "-"} থেকে ${exam.end_date ?: "-"} • ${exam.status ?: ""}", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.misc_date_range_status, exam.start_date ?: "-", exam.end_date ?: "-", exam.status ?: ""), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -85,7 +87,7 @@ fun ExamsScreen(
                             Row(modifier = Modifier.padding(12.dp)) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(res.displayStudentName, fontWeight = FontWeight.Bold)
-                                    Text(res.subject_name ?: "বিষয়", style = MaterialTheme.typography.bodySmall)
+                                    Text(res.subject_name ?: stringResource(R.string.misc_subject), style = MaterialTheme.typography.bodySmall)
                                 }
                                 Text("${res.marks_obtained}/${res.total_marks} (${res.grade ?: "-"})", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                             }
@@ -100,21 +102,21 @@ fun ExamsScreen(
                         }
                     }
                     3 -> {
-                        item { Text("ছুটির আবেদন (${state.leaves.size})", fontWeight = FontWeight.Bold) }
+                        item { Text(stringResource(R.string.misc_leave_applications_count, state.leaves.size), fontWeight = FontWeight.Bold) }
                         items(state.leaves) { leave ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(leave.applicant_name ?: "আবেদনকারী", fontWeight = FontWeight.Bold)
+                                    Text(leave.applicant_name ?: stringResource(R.string.misc_applicant), fontWeight = FontWeight.Bold)
                                     Text("${leave.reason ?: ""} (${leave.start_date ?: ""} - ${leave.end_date ?: ""}) • ${leave.status}", style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         }
-                        item { Spacer(modifier = Modifier.height(8.dp)); Text("নতুন ভর্তি আবেদন (${state.admissions.size})", fontWeight = FontWeight.Bold) }
+                        item { Spacer(modifier = Modifier.height(8.dp)); Text(stringResource(R.string.misc_new_admission_applications_count, state.admissions.size), fontWeight = FontWeight.Bold) }
                         items(state.admissions) { adm ->
                             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(adm.applicant_name, fontWeight = FontWeight.Bold)
-                                    Text("ক্লাস: ${adm.applied_class ?: "-"} • স্ট্যাটাস: ${adm.status}", style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.misc_class_status, adm.applied_class ?: "-", adm.status), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         }
@@ -130,22 +132,22 @@ fun ExamsScreen(
         var endDate by remember { mutableStateOf("2026-11-16") }
         AlertDialog(
             onDismissRequest = { showLeaveDialog = false },
-            title = { Text("ছুটির আবেদন") },
+            title = { Text(stringResource(R.string.misc_leave_application)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text("কারণ") })
-                    OutlinedTextField(value = startDate, onValueChange = { startDate = it }, label = { Text("শুরুর তারিখ (YYYY-MM-DD)") })
-                    OutlinedTextField(value = endDate, onValueChange = { endDate = it }, label = { Text("শেষ তারিখ (YYYY-MM-DD)") })
+                    OutlinedTextField(value = reason, onValueChange = { reason = it }, label = { Text(stringResource(R.string.misc_reason)) })
+                    OutlinedTextField(value = startDate, onValueChange = { startDate = it }, label = { Text(stringResource(R.string.misc_start_date_ymd)) })
+                    OutlinedTextField(value = endDate, onValueChange = { endDate = it }, label = { Text(stringResource(R.string.misc_end_date_ymd)) })
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.applyLeave(reason, startDate, endDate)
                     showLeaveDialog = false
-                }) { Text("জমা দিন") }
+                }) { Text(stringResource(R.string.misc_submit)) }
             },
             dismissButton = {
-                TextButton(onClick = { showLeaveDialog = false }) { Text("বাতিল") }
+                TextButton(onClick = { showLeaveDialog = false }) { Text(stringResource(R.string.misc_cancel)) }
             }
         )
     }

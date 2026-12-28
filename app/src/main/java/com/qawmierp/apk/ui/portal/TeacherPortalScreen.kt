@@ -17,10 +17,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.qawmierp.apk.R
 import com.qawmierp.apk.ui.navigation.Routes
 import kotlinx.coroutines.launch
 
@@ -41,52 +43,52 @@ object WebColors {
     val Emerald400 = Color(0xFF34D399)
 }
 
-private data class NavItem(val label: String, val icon: ImageVector, val route: String?)
+private data class NavItem(val labelRes: Int, val icon: ImageVector, val route: String?)
 
 private val drawerItems = listOf(
-    NavItem("শিক্ষক ড্যাশবোর্ড", Icons.Default.Dashboard, Routes.TEACHER_PORTAL),
-    NavItem("দৈনিক হাজিরা গ্রহণ", Icons.Default.CalendarMonth, Routes.ATTENDANCE),
-    NavItem("হিফজ সবক ও আমুখতা", Icons.Default.MenuBook, Routes.HIFZ_KITAB),
-    NavItem("কিতাবাত ও পাঠ ডায়েরি", Icons.Default.Description, Routes.HIFZ_KITAB),
-    NavItem("শিক্ষার্থী ও যোগাযোগ", Icons.Default.Group, Routes.STUDENTS),
-    NavItem("সাপ্তাহিক ক্লাস রুটিন", Icons.Default.Schedule, Routes.TEACHER_ROUTINE),
-    NavItem("আমার ছুটির আবেদন", Icons.Default.EventBusy, Routes.TEACHER_LEAVE),
-    NavItem("অ্যাসাইনমেন্ট", Icons.Default.Assignment, Routes.TEACHER_ASSIGNMENTS),
-    NavItem("সিলেবাস", Icons.Default.MenuBook, Routes.TEACHER_SYLLABUS),
-    NavItem("নম্বর এন্ট্রি", Icons.Default.Grading, Routes.TEACHER_MARKS),
-    NavItem("নূরানী অগ্রগতি", Icons.Default.School, Routes.NOORANI_PROGRESS),
-    NavItem("গেট ডিউটি", Icons.Default.ExitToApp, Routes.TEACHER_GATE_DUTY),
-    NavItem("বার্তা", Icons.Default.Chat, Routes.MESSAGES),
-    NavItem("মাদরাসা নোটিশ বোর্ড", Icons.Default.Notifications, Routes.NOTIFICATIONS),
-    NavItem("আমার প্রোফাইল ও বেতন", Icons.Default.Person, Routes.SETTINGS)
+    NavItem(R.string.dash_teacher_dashboard, Icons.Default.Dashboard, Routes.TEACHER_PORTAL),
+    NavItem(R.string.dash_daily_attendance, Icons.Default.CalendarMonth, Routes.ATTENDANCE),
+    NavItem(R.string.dash_hifz_sabak_amukhta, Icons.Default.MenuBook, Routes.HIFZ_KITAB),
+    NavItem(R.string.dash_kitabat_diary, Icons.Default.Description, Routes.HIFZ_KITAB),
+    NavItem(R.string.dash_students_contact, Icons.Default.Group, Routes.STUDENTS),
+    NavItem(R.string.dash_weekly_routine, Icons.Default.Schedule, Routes.TEACHER_ROUTINE),
+    NavItem(R.string.dash_my_leave, Icons.Default.EventBusy, Routes.TEACHER_LEAVE),
+    NavItem(R.string.dash_assignments, Icons.Default.Assignment, Routes.TEACHER_ASSIGNMENTS),
+    NavItem(R.string.dash_syllabus, Icons.Default.MenuBook, Routes.TEACHER_SYLLABUS),
+    NavItem(R.string.dash_marks_entry, Icons.Default.Grading, Routes.TEACHER_MARKS),
+    NavItem(R.string.dash_noorani_progress, Icons.Default.School, Routes.NOORANI_PROGRESS),
+    NavItem(R.string.dash_gate_duty, Icons.Default.ExitToApp, Routes.TEACHER_GATE_DUTY),
+    NavItem(R.string.dash_messages, Icons.Default.Chat, Routes.MESSAGES),
+    NavItem(R.string.dash_notice_board, Icons.Default.Notifications, Routes.NOTIFICATIONS),
+    NavItem(R.string.dash_my_profile_salary, Icons.Default.Person, Routes.SETTINGS)
 )
 
 private val bottomItems = listOf(
-    NavItem("হোম", Icons.Default.Dashboard, Routes.TEACHER_PORTAL),
-    NavItem("হাজিরা", Icons.Default.CalendarMonth, Routes.ATTENDANCE),
-    NavItem("হিফজ", Icons.Default.MenuBook, Routes.HIFZ_KITAB),
-    NavItem("কিতাবাত", Icons.Default.Description, Routes.HIFZ_KITAB),
+    NavItem(R.string.dash_home, Icons.Default.Dashboard, Routes.TEACHER_PORTAL),
+    NavItem(R.string.dash_attendance, Icons.Default.CalendarMonth, Routes.ATTENDANCE),
+    NavItem(R.string.dash_hifz, Icons.Default.MenuBook, Routes.HIFZ_KITAB),
+    NavItem(R.string.dash_kitabat, Icons.Default.Description, Routes.HIFZ_KITAB),
 )
 
 private data class Module(
-    val title: String, val desc: String, val icon: ImageVector,
+    val titleRes: Int, val descRes: Int, val icon: ImageVector,
     val bg: Color, val fg: Color, val route: String?
 )
 
 private val modules = listOf(
-    Module("দৈনিক হাজিরা গ্রহণ", "জামাতভিত্তিক উপস্থিতি ও অনুপস্থিতি রেকর্ড করুন।", Icons.Default.CalendarMonth, Color(0xFFECFDF5), Color(0xFF047857), Routes.ATTENDANCE),
-    Module("হিফজ সবক ও আমুখতা", "সবক, সবকি ও আমুখতা ট্র্যাকিং ও মূল্যায়ন দিন।", Icons.Default.MenuBook, Color(0xFFF0FDFA), Color(0xFF0F766E), Routes.HIFZ_KITAB),
-    Module("কিতাবাত ও পাঠ ডায়েরি", "দৈনিক পঠিত কিতাব ও পৃষ্ঠা আপডেট করুন।", Icons.Default.Description, Color(0xFFEEF2FF), Color(0xFF4338CA), Routes.HIFZ_KITAB),
-    Module("শিক্ষার্থী ও অভিভাবক তালিকা", "শিক্ষার্থীর তথ্য ও অভিভাবকের নম্বরে কল/বার্তা।", Icons.Default.Group, Color(0xFFEFF6FF), Color(0xFF1D4ED8), Routes.STUDENTS),
-    Module("সাপ্তাহিক ক্লাস রুটিন", "সপ্তাহের সব দিনের ক্লাসের সময়সূচি দেখুন।", Icons.Default.Schedule, Color(0xFFEEF2FF), Color(0xFF4338CA), Routes.TEACHER_ROUTINE),
-    Module("আমার ছুটির আবেদন", "ছুটির আবেদন করুন ও অবস্থা দেখুন।", Icons.Default.EventBusy, Color(0xFFFFFBEB), Color(0xFFB45309), Routes.TEACHER_LEAVE),
-    Module("অ্যাসাইনমেন্ট", "জামাত বা শিক্ষার্থীর জন্য অ্যাসাইনমেন্ট তৈরি ও সম্পাদনা করুন।", Icons.Default.Assignment, Color(0xFFEEF2FF), Color(0xFF4338CA), Routes.TEACHER_ASSIGNMENTS),
-    Module("সিলেবাস", "জামাত ও বিষয়ভিত্তিক সিলেবাস তৈরি ও সম্পাদনা করুন।", Icons.Default.MenuBook, Color(0xFFECFDF5), Color(0xFF047857), Routes.TEACHER_SYLLABUS),
-    Module("নম্বর এন্ট্রি", "পরীক্ষার নম্বর এন্ট্রি ও সম্পাদনা করুন।", Icons.Default.Grading, Color(0xFFFFFBEB), Color(0xFFB45309), Routes.TEACHER_MARKS),
-    Module("নূরানী অগ্রগতি", "তখতি ও মাখরাজ অগ্রগতি দেখুন ও হালনাগাদ করুন।", Icons.Default.School, Color(0xFFF0FDFA), Color(0xFF0F766E), Routes.NOORANI_PROGRESS),
-    Module("গেট ডিউটি", "আজকের গেট পাস দেখুন, নতুন পাস তৈরি ও চেক-আউট করুন।", Icons.Default.ExitToApp, Color(0xFFFFFBEB), Color(0xFFB45309), Routes.TEACHER_GATE_DUTY),
-    Module("বার্তা", "অভিভাবকদের বার্তা দেখুন ও উত্তর দিন।", Icons.Default.Chat, Color(0xFFECFDF5), Color(0xFF047857), Routes.MESSAGES),
-    Module("মাদরাসা নোটিশ বোর্ড", "মাদরাসার দাপ্তরিক ঘোষণা ও ছুটি সংক্রান্ত নোটিশ।", Icons.Default.Notifications, Color(0xFFFFF1F2), Color(0xFFBE123C), Routes.NOTIFICATIONS)
+    Module(R.string.dash_daily_attendance, R.string.dash_daily_attendance_desc, Icons.Default.CalendarMonth, Color(0xFFECFDF5), Color(0xFF047857), Routes.ATTENDANCE),
+    Module(R.string.dash_hifz_sabak_amukhta, R.string.dash_hifz_sabak_desc, Icons.Default.MenuBook, Color(0xFFF0FDFA), Color(0xFF0F766E), Routes.HIFZ_KITAB),
+    Module(R.string.dash_kitabat_diary, R.string.dash_kitabat_diary_desc, Icons.Default.Description, Color(0xFFEEF2FF), Color(0xFF4338CA), Routes.HIFZ_KITAB),
+    Module(R.string.dash_students_guardians, R.string.dash_students_guardians_desc, Icons.Default.Group, Color(0xFFEFF6FF), Color(0xFF1D4ED8), Routes.STUDENTS),
+    Module(R.string.dash_weekly_routine, R.string.dash_weekly_routine_desc, Icons.Default.Schedule, Color(0xFFEEF2FF), Color(0xFF4338CA), Routes.TEACHER_ROUTINE),
+    Module(R.string.dash_my_leave, R.string.dash_my_leave_desc, Icons.Default.EventBusy, Color(0xFFFFFBEB), Color(0xFFB45309), Routes.TEACHER_LEAVE),
+    Module(R.string.dash_assignments, R.string.dash_assignments_desc, Icons.Default.Assignment, Color(0xFFEEF2FF), Color(0xFF4338CA), Routes.TEACHER_ASSIGNMENTS),
+    Module(R.string.dash_syllabus, R.string.dash_syllabus_desc, Icons.Default.MenuBook, Color(0xFFECFDF5), Color(0xFF047857), Routes.TEACHER_SYLLABUS),
+    Module(R.string.dash_marks_entry, R.string.dash_marks_entry_desc, Icons.Default.Grading, Color(0xFFFFFBEB), Color(0xFFB45309), Routes.TEACHER_MARKS),
+    Module(R.string.dash_noorani_progress, R.string.dash_noorani_progress_desc, Icons.Default.School, Color(0xFFF0FDFA), Color(0xFF0F766E), Routes.NOORANI_PROGRESS),
+    Module(R.string.dash_gate_duty, R.string.dash_gate_duty_desc, Icons.Default.ExitToApp, Color(0xFFFFFBEB), Color(0xFFB45309), Routes.TEACHER_GATE_DUTY),
+    Module(R.string.dash_messages, R.string.dash_messages_desc, Icons.Default.Chat, Color(0xFFECFDF5), Color(0xFF047857), Routes.MESSAGES),
+    Module(R.string.dash_notice_board, R.string.dash_notice_board_desc, Icons.Default.Notifications, Color(0xFFFFF1F2), Color(0xFFBE123C), Routes.NOTIFICATIONS)
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,7 +102,7 @@ fun TeacherPortalScreen(
     val messagingUnread by viewModel.messagingUnread.collectAsState()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val teacherName = state.data?.teacher?.full_name ?: "মুহতারাম উস্তাদ"
+    val teacherName = state.data?.teacher?.full_name ?: stringResource(R.string.dash_respected_ustad)
 
     LaunchedEffect(Unit) { viewModel.loadTeacherPortal() }
 
@@ -125,8 +127,8 @@ fun TeacherPortalScreen(
                     ) { Icon(Icons.Default.School, null, tint = Color.White) }
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("কওমি ইআরপি", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text("শিক্ষক পোর্টাল", color = WebColors.Emerald400, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.dash_app_name), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(stringResource(R.string.dash_teacher_portal), color = WebColors.Emerald400, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     }
                 }
                 Column(
@@ -150,7 +152,7 @@ fun TeacherPortalScreen(
                             Icon(item.icon, null, modifier = Modifier.size(18.dp), tint = if (active) Color.White else WebColors.Slate400)
                             Spacer(Modifier.width(12.dp))
                             Text(
-                                item.label,
+                                stringResource(item.labelRes),
                                 modifier = Modifier.weight(1f),
                                 color = if (active) Color.White else WebColors.Slate400,
                                 fontSize = 13.sp,
@@ -181,7 +183,7 @@ fun TeacherPortalScreen(
                     modifier = Modifier.fillMaxWidth().background(WebColors.Slate900).padding(14.dp)
                 ) {
                     Text(teacherName, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text(state.data?.teacher?.designation ?: "উস্তাদ", color = WebColors.Slate400, fontSize = 11.sp)
+                    Text(state.data?.teacher?.designation ?: stringResource(R.string.dash_ustad), color = WebColors.Slate400, fontSize = 11.sp)
                 }
             }
         }
@@ -198,7 +200,7 @@ fun TeacherPortalScreen(
                             Icon(Icons.Default.Menu, null, tint = WebColors.Slate800)
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("আসসালামু আলাইকুম", fontSize = 11.sp, color = WebColors.Slate500)
+                            Text(stringResource(R.string.dash_assalamu_alaikum), fontSize = 11.sp, color = WebColors.Slate500)
                             Text(teacherName, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WebColors.Slate900, maxLines = 1)
                         }
                         IconButton(onClick = { onNavigate(Routes.NOTIFICATIONS) }) {
@@ -233,7 +235,7 @@ fun TeacherPortalScreen(
                                         .background(if (active) WebColors.Emerald50 else Color.Transparent)
                                         .padding(4.dp)
                                 ) { Icon(item.icon, null, tint = tint, modifier = Modifier.size(20.dp)) }
-                                Text(item.label, fontSize = 10.sp, color = tint, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+                                Text(stringResource(item.labelRes), fontSize = 10.sp, color = tint, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
                             }
                         }
                     }
@@ -250,7 +252,7 @@ fun TeacherPortalScreen(
                         Box(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFFBEB))
                                 .padding(10.dp)
-                        ) { Text("অফলাইন ক্যাশ থেকে তথ্য দেখানো হচ্ছে", color = Color(0xFF78350F), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                        ) { Text(stringResource(R.string.dash_offline_cache), color = Color(0xFF78350F), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                     }
                 }
                 if (state.isLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600) }
@@ -260,12 +262,12 @@ fun TeacherPortalScreen(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            KpiCard("বরাদ্দকৃত কিতাব", (data?.assigned_subjects?.size ?: 0).toString(), Icons.Default.MenuBook, WebColors.Emerald50, WebColors.Emerald700, Modifier.weight(1f))
-                            KpiCard("আজকের ক্লাস", RoutineDays.todayRoutines(data?.routines ?: emptyList()).size.toString(), Icons.Default.Schedule, Color(0xFFEEF2FF), Color(0xFF4338CA), Modifier.weight(1f))
+                            KpiCard(stringResource(R.string.dash_assigned_books), (data?.assigned_subjects?.size ?: 0).toString(), Icons.Default.MenuBook, WebColors.Emerald50, WebColors.Emerald700, Modifier.weight(1f))
+                            KpiCard(stringResource(R.string.dash_todays_classes), RoutineDays.todayRoutines(data?.routines ?: emptyList()).size.toString(), Icons.Default.Schedule, Color(0xFFEEF2FF), Color(0xFF4338CA), Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            KpiCard("আমার জামাত", (data?.classes?.size ?: 0).toString(), Icons.Default.CalendarMonth, Color(0xFFF0FDFA), Color(0xFF0F766E), Modifier.weight(1f))
-                            KpiCard("নোটিশ", (data?.notices?.size ?: 0).toString(), Icons.Default.Assignment, Color(0xFFFAF5FF), Color(0xFF7E22CE), Modifier.weight(1f))
+                            KpiCard(stringResource(R.string.dash_my_classes), (data?.classes?.size ?: 0).toString(), Icons.Default.CalendarMonth, Color(0xFFF0FDFA), Color(0xFF0F766E), Modifier.weight(1f))
+                            KpiCard(stringResource(R.string.dash_notices), (data?.notices?.size ?: 0).toString(), Icons.Default.Assignment, Color(0xFFFAF5FF), Color(0xFF7E22CE), Modifier.weight(1f))
                         }
                     }
                 }
@@ -275,7 +277,7 @@ fun TeacherPortalScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.TrendingUp, null, tint = WebColors.Emerald600, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("দ্রুত কাজের মডিউল", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate800)
+                        Text(stringResource(R.string.dash_quick_modules), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate800)
                     }
                 }
                 items(modules) { m -> ModuleCard(m, onNavigate) }
@@ -283,7 +285,7 @@ fun TeacherPortalScreen(
                 // Notice board (actual text, not just a count)
                 if (!data?.notices.isNullOrEmpty()) {
                     item {
-                        Text("মাদরাসা নোটিশ বোর্ড", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)
+                        Text(stringResource(R.string.dash_notice_board), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)
                     }
                     items(data!!.notices.take(5)) { n ->
                         Surface(
@@ -303,7 +305,7 @@ fun TeacherPortalScreen(
                 val todayRoutines = RoutineDays.todayRoutines(data?.routines ?: emptyList())
                 if (todayRoutines.isNotEmpty()) {
                     item {
-                        Text("আজকের ক্লাস রুটিন", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)
+                        Text(stringResource(R.string.dash_todays_class_routine), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)
                     }
                     items(todayRoutines) { r ->
                         Surface(
@@ -361,9 +363,9 @@ private fun ModuleCard(m: Module, onNavigate: (String) -> Unit) {
                 Icon(Icons.Default.ArrowForward, null, tint = WebColors.Slate400, modifier = Modifier.size(16.dp))
             }
             Spacer(Modifier.height(12.dp))
-            Text(m.title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WebColors.Slate900)
+            Text(stringResource(m.titleRes), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WebColors.Slate900)
             Spacer(Modifier.height(4.dp))
-            Text(m.desc, fontSize = 12.sp, color = WebColors.Slate500)
+            Text(stringResource(m.descRes), fontSize = 12.sp, color = WebColors.Slate500)
         }
     }
 }

@@ -65,7 +65,7 @@ fun BrandedSplashScreen() {
                 color = Color.White
             )
             Text(
-                text = "মাদ্রাসা ম্যানেজমেন্ট সিস্টেম",
+                text = stringResource(R.string.core_madrasa_management_system),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color(0xFFCCFBF1)
             )

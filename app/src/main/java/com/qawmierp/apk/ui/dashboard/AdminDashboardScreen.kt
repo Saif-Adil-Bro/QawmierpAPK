@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.i18n.formatBanglaCurrency
 import com.qawmierp.apk.core.i18n.toBanglaNumber
 import com.qawmierp.apk.core.i18n.translateRoleToBangla
@@ -154,7 +155,7 @@ fun AdminDashboardScreen(
 
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = "আস-সালামু আলাইকুম, ${state.userFullName}",
+                                text = stringResource(R.string.dash_greeting_name, state.userFullName),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.ExtraBold
                             )
@@ -163,7 +164,7 @@ fun AdminDashboardScreen(
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = "প্রাতিষ্ঠানিক ও আর্থিক কার্যক্রমের রিয়েল-টাইম সারসংক্ষেপ।",
+                                    text = stringResource(R.string.dash_realtime_summary),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -196,7 +197,7 @@ fun AdminDashboardScreen(
                             ) {
                                 Icon(Icons.Default.CheckBox, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("হাজিরা গ্রহণ", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.dash_take_attendance), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(
                                 onClick = { onNavigate(Routes.HIFZ_KITAB) },
@@ -204,7 +205,7 @@ fun AdminDashboardScreen(
                             ) {
                                 Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFF059669))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("দৈনিক পড়া ও সবক", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.dash_daily_reading_sabak), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(
                                 onClick = { onNavigate(Routes.FEES) },
@@ -212,7 +213,7 @@ fun AdminDashboardScreen(
                             ) {
                                 Icon(Icons.Default.Payments, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFD97706))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("ফি আদায়", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.dash_collect_fees), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -227,7 +228,7 @@ fun AdminDashboardScreen(
                         searchQuery = it
                         viewModel.search(it)
                     },
-                    placeholder = { Text("ছাত্র, উস্তাদ, ক্লাস বা দাতা খুঁজুন...") },
+                    placeholder = { Text(stringResource(R.string.dash_search_hint)) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -240,12 +241,12 @@ fun AdminDashboardScreen(
                     item {
                         Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("সার্চ ফলাফল", fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.dash_search_results), fontWeight = FontWeight.Bold)
                                 results.students.take(3).forEach {
-                                    Text("ছাত্র: ${it.full_name} (রোল: ${toBanglaNumber(it.roll_number ?: "-")})", style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.dash_search_student, it.full_name, toBanglaNumber(it.roll_number ?: "-")), style = MaterialTheme.typography.bodySmall)
                                 }
                                 results.teachers.take(3).forEach {
-                                    Text("উস্তাদ: ${it.full_name}", style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.dash_search_teacher, it.full_name), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         }
@@ -270,10 +271,10 @@ fun AdminDashboardScreen(
                 val attendancePct = if (totalMarked > 0) ((d.today_present.toFloat() / totalMarked) * 100).toInt() else 0
 
                 val academicKpis = listOf(
-                    KpiItem("মোট শিক্ষার্থী", "${toBanglaNumber(d.students_count)} জন", Icons.Default.School, Color(0xFFECFDF5), Color(0xFF059669), "সকল শিক্ষার্থী", Routes.STUDENTS),
-                    KpiItem("শিক্ষক ও স্টাফ", "${toBanglaNumber(d.teachers_count)} জন", Icons.Default.People, Color(0xFFF0F9FF), Color(0xFF0284C7), "শিক্ষক ও স্টাফ", Routes.OPERATIONS),
-                    KpiItem("সক্রিয় জামাত", "${toBanglaNumber(d.classes_count)} টি", Icons.Default.MenuBook, Color(0xFFFFFBEB), Color(0xFFD97706), "জামাত ও সবক", Routes.HIFZ_KITAB),
-                    KpiItem("আজকের হাজিরা", "${toBanglaNumber(d.today_present)} জন", Icons.Default.HowToReg, Color(0xFFF0FDFA), Color(0xFF0D9488), "হার: ${toBanglaNumber(attendancePct)}%", Routes.ATTENDANCE, attendancePct)
+                    KpiItem(AppStrings.get(R.string.dash_total_students), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.students_count)), Icons.Default.School, Color(0xFFECFDF5), Color(0xFF059669), AppStrings.get(R.string.dash_all_students), Routes.STUDENTS),
+                    KpiItem(AppStrings.get(R.string.dash_teachers_staff), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.teachers_count)), Icons.Default.People, Color(0xFFF0F9FF), Color(0xFF0284C7), AppStrings.get(R.string.dash_teachers_staff), Routes.OPERATIONS),
+                    KpiItem(AppStrings.get(R.string.dash_active_classes), AppStrings.get(R.string.dash_class_count, toBanglaNumber(d.classes_count)), Icons.Default.MenuBook, Color(0xFFFFFBEB), Color(0xFFD97706), AppStrings.get(R.string.dash_classes_and_sabak), Routes.HIFZ_KITAB),
+                    KpiItem(AppStrings.get(R.string.dash_todays_attendance), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.today_present)), Icons.Default.HowToReg, Color(0xFFF0FDFA), Color(0xFF0D9488), AppStrings.get(R.string.dash_rate_percent, toBanglaNumber(attendancePct)), Routes.ATTENDANCE, attendancePct)
                 )
 
                 // 3. Academic & Attendance Header + Finance Scope Toggle
@@ -283,10 +284,10 @@ fun AdminDashboardScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("সার্বিক পরিসংখ্যান", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.dash_overall_stats), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterChip(selected = financeScope == "total", onClick = { financeScope = "total" }, label = { Text("সর্বমোট") })
-                            FilterChip(selected = financeScope == "today", onClick = { financeScope = "today" }, label = { Text("আজকের") })
+                            FilterChip(selected = financeScope == "total", onClick = { financeScope = "total" }, label = { Text(stringResource(R.string.dash_total)) })
+                            FilterChip(selected = financeScope == "today", onClick = { financeScope = "today" }, label = { Text(stringResource(R.string.dash_todays)) })
                         }
                     }
                 }
@@ -305,36 +306,36 @@ fun AdminDashboardScreen(
 
                 val financeKpis = listOf(
                     FinanceKpiItem(
-                        title = if (financeScope == "today") "আজকের মোট আয়" else "মোট আয় (ফান্ড কালেকশন)",
-                        badgeText = "আয়",
+                        title = if (financeScope == "today") AppStrings.get(R.string.dash_todays_total_income) else AppStrings.get(R.string.dash_total_income_fund),
+                        badgeText = AppStrings.get(R.string.dash_income),
                         badgeBg = Color(0xFFECFDF5),
                         badgeTint = Color(0xFF047857),
                         amount = formatBanglaCurrency(activeIncome),
                         amountColor = Color(0xFF059669),
-                        subtitle = if (financeScope == "today") "আজকের ফি ও অনুদান সংগ্রহ" else "আজকের কালেকশন: ${formatBanglaCurrency(d.today_income)}",
-                        actionLabel = "হিস্ট্রি ↗",
+                        subtitle = if (financeScope == "today") AppStrings.get(R.string.dash_todays_fee_donation) else AppStrings.get(R.string.dash_todays_collection, formatBanglaCurrency(d.today_income)),
+                        actionLabel = AppStrings.get(R.string.dash_history_link),
                         route = Routes.FINANCE
                     ),
                     FinanceKpiItem(
-                        title = if (financeScope == "today") "আজকের মোট ব্যয়" else "মোট ব্যয় (বোর্ডিং সহ)",
-                        badgeText = "ব্যয়",
+                        title = if (financeScope == "today") AppStrings.get(R.string.dash_todays_total_expense) else AppStrings.get(R.string.dash_total_expense_boarding),
+                        badgeText = AppStrings.get(R.string.dash_expense),
                         badgeBg = Color(0xFFFFF1F2),
                         badgeTint = Color(0xFFBE123C),
                         amount = formatBanglaCurrency(activeExpense),
                         amountColor = Color(0xFFE11D48),
-                        subtitle = if (financeScope == "today") "আজকের সাধারণ ও বাজার খরচ" else "সর্বমোট প্রাতিষ্ঠানিক খরচ",
+                        subtitle = if (financeScope == "today") AppStrings.get(R.string.dash_todays_general_expense) else AppStrings.get(R.string.dash_total_institutional_expense),
                         actionLabel = null,
                         route = Routes.FINANCE
                     ),
                     FinanceKpiItem(
-                        title = if (financeScope == "today") "আজকের নিট উদ্বৃত্ত" else "নিট ফান্ড স্থিতি (উদ্বৃত্ত)",
-                        badgeText = if (activeNet >= 0) "উদ্বৃত্ত" else "ঘাটতি",
+                        title = if (financeScope == "today") AppStrings.get(R.string.dash_todays_net_surplus) else AppStrings.get(R.string.dash_net_fund_balance),
+                        badgeText = if (activeNet >= 0) AppStrings.get(R.string.dash_surplus) else AppStrings.get(R.string.dash_deficit),
                         badgeBg = if (activeNet >= 0) Color(0xFFF0F9FF) else Color(0xFFFFFBEB),
                         badgeTint = if (activeNet >= 0) Color(0xFF0369A1) else Color(0xFFB45309),
                         amount = formatBanglaCurrency(kotlin.math.abs(activeNet)),
                         amountColor = if (activeNet >= 0) Color(0xFF0284C7) else Color(0xFFD97706),
-                        subtitle = if (activeIncome > 0) "আয়-ব্যয় অনুপাত: ${toBanglaNumber(savingsRate)}%" else "আর্থিক সার্বিক অবস্থা",
-                        actionLabel = "অ্যাকাউন্টিং ↗",
+                        subtitle = if (activeIncome > 0) AppStrings.get(R.string.dash_income_expense_ratio, toBanglaNumber(savingsRate)) else AppStrings.get(R.string.dash_financial_overview),
+                        actionLabel = AppStrings.get(R.string.dash_accounting_link),
                         route = Routes.FINANCE
                     )
                 )
@@ -357,7 +358,7 @@ fun AdminDashboardScreen(
 
             // 6. Responsive Quick Modules Grid
             item {
-                Text("সকল মডিউল", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.dash_all_modules), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
 
             item {
@@ -366,17 +367,17 @@ fun AdminDashboardScreen(
                     ModuleItem(stringResource(R.string.attendance), Icons.Default.FactCheck, Color(0xFF0F766E), Routes.ATTENDANCE),
                     ModuleItem(stringResource(R.string.hifz_kitab), Icons.Default.MenuBook, Color(0xFF4338CA), Routes.HIFZ_KITAB),
                     ModuleItem(stringResource(R.string.fees), Icons.Default.Payments, Color(0xFFB45309), Routes.FEES),
-                    ModuleItem("পরীক্ষা ও ছুটি", Icons.Default.Assignment, Color(0xFF7C3AED), Routes.EXAMS),
-                    ModuleItem("হিসাব ও যাকাত", Icons.Default.AccountBalance, Color(0xFFBE123C), Routes.FINANCE),
-                    ModuleItem("বোর্ডিং ও লাইব্রেরি", Icons.Default.AdminPanelSettings, Color(0xFF334155), Routes.OPERATIONS),
-                    ModuleItem("শিক্ষক ও স্টাফ", Icons.Default.People, Color(0xFF0284C7), Routes.ADMIN_STAFF),
-                    ModuleItem("শিক্ষাবর্ষ / সেশন", Icons.Default.CalendarMonth, Color(0xFF0F766E), Routes.ADMIN_SESSIONS),
-                    ModuleItem("ফি কাঠামো", Icons.Default.Payments, Color(0xFFB45309), Routes.ADMIN_FEE_STRUCTURES),
-                    ModuleItem("ফি ছাড় ও মওকুফ", Icons.Default.Percent, Color(0xFFBE123C), Routes.ADMIN_FEE_WAIVERS),
-                    ModuleItem("অ্যাসাইনমেন্ট", Icons.Default.Assignment, Color(0xFF4338CA), Routes.TEACHER_ASSIGNMENTS),
-                    ModuleItem("সিলেবাস", Icons.Default.MenuBook, Color(0xFF047857), Routes.TEACHER_SYLLABUS),
-                    ModuleItem("নম্বর এন্ট্রি", Icons.Default.Grading, Color(0xFFB45309), Routes.TEACHER_MARKS),
-                    ModuleItem("নূরানী অগ্রগতি", Icons.Default.School, Color(0xFF0F766E), Routes.NOORANI_PROGRESS)
+                    ModuleItem(stringResource(R.string.dash_exams_leave), Icons.Default.Assignment, Color(0xFF7C3AED), Routes.EXAMS),
+                    ModuleItem(stringResource(R.string.dash_accounts_zakat), Icons.Default.AccountBalance, Color(0xFFBE123C), Routes.FINANCE),
+                    ModuleItem(stringResource(R.string.dash_boarding_library), Icons.Default.AdminPanelSettings, Color(0xFF334155), Routes.OPERATIONS),
+                    ModuleItem(stringResource(R.string.dash_teachers_staff), Icons.Default.People, Color(0xFF0284C7), Routes.ADMIN_STAFF),
+                    ModuleItem(stringResource(R.string.dash_academic_session), Icons.Default.CalendarMonth, Color(0xFF0F766E), Routes.ADMIN_SESSIONS),
+                    ModuleItem(stringResource(R.string.dash_fee_structure), Icons.Default.Payments, Color(0xFFB45309), Routes.ADMIN_FEE_STRUCTURES),
+                    ModuleItem(stringResource(R.string.dash_fee_waivers), Icons.Default.Percent, Color(0xFFBE123C), Routes.ADMIN_FEE_WAIVERS),
+                    ModuleItem(stringResource(R.string.dash_assignments), Icons.Default.Assignment, Color(0xFF4338CA), Routes.TEACHER_ASSIGNMENTS),
+                    ModuleItem(stringResource(R.string.dash_syllabus), Icons.Default.MenuBook, Color(0xFF047857), Routes.TEACHER_SYLLABUS),
+                    ModuleItem(stringResource(R.string.dash_marks_entry), Icons.Default.Grading, Color(0xFFB45309), Routes.TEACHER_MARKS),
+                    ModuleItem(stringResource(R.string.dash_noorani_progress), Icons.Default.School, Color(0xFF0F766E), Routes.NOORANI_PROGRESS)
                 )
                 ResponsiveGrid(items = modules) { m, mod ->
                     ActionTile(m.title, m.icon, m.tint, mod) { onNavigate(m.route) }

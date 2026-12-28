@@ -14,9 +14,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.qawmierp.apk.R
 import com.qawmierp.apk.ui.portal.WebColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -105,7 +107,7 @@ fun P2Frame(
                             Text(err, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF9F1239))
                         }
                         if (onRetry != null) {
-                            OutlinedButton(onClick = onRetry) { Text("আবার চেষ্টা করুন") }
+                            OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.p2_retry)) }
                         }
                     }
                 }
@@ -177,7 +179,7 @@ fun P2Dropdown(
             readOnly = true,
             label = { Text(label, fontSize = 12.sp) },
             placeholder = {
-                Text(if (options.isEmpty()) "কোনো অপশন নেই" else "বেছে নিন", fontSize = 12.sp)
+                Text(if (options.isEmpty()) stringResource(R.string.p2_no_options) else stringResource(R.string.p2_select), fontSize = 12.sp)
             },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             shape = RoundedCornerShape(12.dp),
@@ -218,10 +220,10 @@ fun P2DateField(
                         onPick(fmt.format(Date(millis)))
                     }
                     picking = false
-                }) { Text("ঠিক আছে") }
+                }) { Text(stringResource(R.string.p2_ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { picking = false }) { Text("বাতিল") }
+                TextButton(onClick = { picking = false }) { Text(stringResource(R.string.p2_cancel)) }
             }
         ) { DatePicker(state = pickerState) }
     }

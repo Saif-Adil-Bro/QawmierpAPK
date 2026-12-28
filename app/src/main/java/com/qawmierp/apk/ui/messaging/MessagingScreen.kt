@@ -55,11 +55,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.ConversationDto
 import com.qawmierp.apk.ui.p2.bnDigits
 import com.qawmierp.apk.ui.portal.WebColors
@@ -114,7 +117,7 @@ fun MessagingScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = WebColors.Slate800)
                     }
                     Text(
-                        "বার্তা", fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                        stringResource(R.string.misc_messages), fontWeight = FontWeight.Bold, fontSize = 15.sp,
                         color = WebColors.Slate900, modifier = Modifier.weight(1f)
                     )
                     if (state.totalUnread > 0) {
@@ -129,7 +132,7 @@ fun MessagingScreen(
                 FloatingActionButton(
                     onClick = { showPicker = true; viewModel.loadTeachers() },
                     containerColor = WebColors.Emerald600, contentColor = Color.White
-                ) { Icon(Icons.Default.Add, contentDescription = "নতুন কথোপকথন") }
+                ) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.misc_new_conversation)) }
             }
         }
     ) { padding ->
@@ -180,11 +183,11 @@ fun MessagingScreen(
                         Modifier.fillMaxWidth().padding(vertical = 48.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("এখনো কোনো কথোপকথন নেই", fontWeight = FontWeight.Bold, color = WebColors.Slate800)
+                        Text(stringResource(R.string.misc_no_conversations_yet), fontWeight = FontWeight.Bold, color = WebColors.Slate800)
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            if (state.isTeacher) "অভিভাবক বার্তা পাঠালে এখানে দেখা যাবে।"
-                            else "নিচের + বোতামে শিক্ষক বা অফিসে বার্তা শুরু করুন।",
+                            if (state.isTeacher) stringResource(R.string.misc_guardian_message_hint)
+                            else stringResource(R.string.misc_start_message_hint),
                             fontSize = 13.sp, color = WebColors.Slate500
                         )
                     }
@@ -199,14 +202,14 @@ fun MessagingScreen(
     if (showPicker) {
         AlertDialog(
             onDismissRequest = { showPicker = false },
-            title = { Text("নতুন কথোপকথন") },
+            title = { Text(stringResource(R.string.misc_new_conversation)) },
             text = {
                 Column {
                     if (state.teachersLoading) {
                         CircularProgressIndicator(color = WebColors.Emerald600)
                     } else if (state.teachers.isEmpty()) {
                         Text(
-                            "এই ছাত্রের জন্য শিক্ষক তালিকা পাওয়া যায়নি। অফিসে বার্তা পাঠাতে পারেন।",
+                            stringResource(R.string.misc_no_teacher_list_hint),
                             fontSize = 13.sp, color = WebColors.Slate500
                         )
                     }
@@ -240,15 +243,15 @@ fun MessagingScreen(
                         Icon(Icons.Default.Business, null, tint = WebColors.Emerald700)
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("মাদরাসা অফিস", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Text("অফিসে বার্তা পাঠান", fontSize = 12.sp, color = WebColors.Slate500)
+                            Text(stringResource(R.string.misc_madrasa_office), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(stringResource(R.string.misc_message_office), fontSize = 12.sp, color = WebColors.Slate500)
                         }
                     }
                 }
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { showPicker = false }) { Text("বন্ধ করুন") }
+                TextButton(onClick = { showPicker = false }) { Text(stringResource(R.string.misc_close)) }
             }
         )
     }
@@ -295,7 +298,7 @@ private fun ConversationRow(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        conv.last_message_preview ?: "বার্তা শুরু করুন",
+                        conv.last_message_preview ?: stringResource(R.string.misc_start_conversation),
                         fontSize = 13.sp,
                         color = if (conv.unread_count > 0) WebColors.Slate800 else WebColors.Slate500,
                         fontWeight = if (conv.unread_count > 0) FontWeight.SemiBold else FontWeight.Normal,
@@ -373,7 +376,7 @@ private fun ThreadView(
                         OutlinedTextField(
                             value = input,
                             onValueChange = { input = it },
-                            placeholder = { Text("বার্তা লিখুন…") },
+                            placeholder = { Text(stringResource(R.string.misc_write_message)) },
                             maxLines = 4,
                             modifier = Modifier.weight(1f)
                         )
@@ -391,7 +394,7 @@ private fun ThreadView(
                             } else {
                                 Icon(
                                     Icons.AutoMirrored.Filled.Send,
-                                    contentDescription = "পাঠান",
+                                    contentDescription = stringResource(R.string.misc_send),
                                     tint = if (input.isNotBlank()) WebColors.Emerald600
                                     else WebColors.Slate400
                                 )
@@ -409,7 +412,7 @@ private fun ThreadView(
                 )
             } else if (messages.isEmpty()) {
                 Text(
-                    "এখনো কোনো বার্তা নেই। প্রথম বার্তাটি লিখুন।",
+                    stringResource(R.string.misc_no_messages_yet),
                     color = WebColors.Slate500, fontSize = 13.sp,
                     modifier = Modifier.align(Alignment.Center).padding(24.dp)
                 )
@@ -446,7 +449,7 @@ private fun ThreadView(
                                     )
                                 }
                                 Text(
-                                    msg.deleted_at?.let { "বার্তাটি মুছে ফেলা হয়েছে" } ?: msg.body,
+                                    msg.deleted_at?.let { AppStrings.get(R.string.misc_message_deleted) } ?: msg.body,
                                     fontSize = 14.sp,
                                     color = if (mine) Color.White else WebColors.Slate800
                                 )

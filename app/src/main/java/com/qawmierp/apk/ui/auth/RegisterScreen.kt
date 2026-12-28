@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.auth
 
+import com.qawmierp.apk.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -32,7 +34,7 @@ fun RegisterScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("নতুন মাদ্রাসা নিবন্ধন") },
+                title = { Text(stringResource(R.string.core_register_title)) },
                 navigationIcon = {
                     TextButton(onClick = onBack) { Text("Back") }
                 }
@@ -47,15 +49,15 @@ fun RegisterScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedTextField(value = madrasaName, onValueChange = { madrasaName = it }, label = { Text("মাদ্রাসার নাম") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = fullName, onValueChange = { fullName = it }, label = { Text("মুহতামিম / অ্যাডমিনের নাম") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("ইমেইল") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("মোবাইল নম্বর") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = address, onValueChange = { address = it }, label = { Text("ঠিকানা") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = madrasaName, onValueChange = { madrasaName = it }, label = { Text(stringResource(R.string.core_madrasa_name)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = fullName, onValueChange = { fullName = it }, label = { Text(stringResource(R.string.core_muhtamim_admin_name)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text(stringResource(R.string.core_email)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text(stringResource(R.string.core_mobile_number)) }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = address, onValueChange = { address = it }, label = { Text(stringResource(R.string.core_address)) }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("পাসওয়ার্ড") },
+                label = { Text(stringResource(R.string.core_password)) },
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -70,7 +72,7 @@ fun RegisterScreen(
                 modifier = Modifier.fillMaxWidth().height(50.dp)
             ) {
                 if (state.isLoading) CircularProgressIndicator(modifier = Modifier.size(22.dp))
-                else Text("নিবন্ধন সম্পন্ন করুন")
+                else Text(stringResource(R.string.core_complete_registration))
             }
         }
     }

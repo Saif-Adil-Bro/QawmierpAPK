@@ -123,7 +123,7 @@ fun LoginScreen(
         var apiKey by remember { mutableStateOf(viewModel.getApiKey()) }
         AlertDialog(
             onDismissRequest = { showServerDialog = false },
-            title = { Text("ডেভেলপার অপশন — " + stringResource(R.string.server_settings)) },
+            title = { Text(stringResource(R.string.core_developer_options_prefix) + stringResource(R.string.server_settings)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -156,10 +156,10 @@ fun LoginScreen(
     if (state.showDefaultPasswordWarning) {
         AlertDialog(
             onDismissRequest = { viewModel.dismissDefaultPasswordWarning() },
-            title = { Text("ডিফল্ট পাসওয়ার্ড সতর্কতা") },
-            text = { Text("আপনি ডিফল্ট পাসওয়ার্ড দিয়ে লগইন করেছেন। নিরাপত্তার জন্য অনুগ্রহ করে সেটিংস থেকে পাসওয়ার্ড পরিবর্তন করুন।") },
+            title = { Text(stringResource(R.string.core_default_password_warning_title)) },
+            text = { Text(stringResource(R.string.core_default_password_warning)) },
             confirmButton = {
-                TextButton(onClick = { viewModel.dismissDefaultPasswordWarning() }) { Text("ঠিক আছে") }
+                TextButton(onClick = { viewModel.dismissDefaultPasswordWarning() }) { Text(stringResource(R.string.core_ok)) }
             }
         )
     }

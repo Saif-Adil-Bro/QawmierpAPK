@@ -1,5 +1,7 @@
 package com.qawmierp.apk.core.storage
 
+import com.qawmierp.apk.core.i18n.AppStrings
+import com.qawmierp.apk.R
 import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -47,7 +49,7 @@ class HifzSyncWorker @AssistedInject constructor(
                 response != null && QueuePolicy.isPermanentFailure(response.code()) -> {
                     pendingDao.deleteById(item.id)
                     sessionManager.setLastSyncError(
-                        "অফলাইনে জমা হিফজ এন্ট্রি সার্ভারে গৃহীত হয়নি (HTTP ${response.code()})।"
+                        AppStrings.get(R.string.core_hifz_sync_rejected, response.code())
                     )
                 }
                 else -> retryNeeded = true
@@ -90,7 +92,7 @@ class KitabSyncWorker @AssistedInject constructor(
                 response != null && QueuePolicy.isPermanentFailure(response.code()) -> {
                     pendingDao.deleteById(item.id)
                     sessionManager.setLastSyncError(
-                        "অফলাইনে জমা কিতাব এন্ট্রি সার্ভারে গৃহীত হয়নি (HTTP ${response.code()})।"
+                        AppStrings.get(R.string.core_kitab_sync_rejected, response.code())
                     )
                 }
                 else -> retryNeeded = true

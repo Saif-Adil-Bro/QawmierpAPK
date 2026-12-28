@@ -18,6 +18,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.QawmiApiService
 import com.qawmierp.apk.core.network.dto.ChangePasswordRequest
@@ -159,10 +160,10 @@ class UtilityViewModel @Inject constructor(
 
     fun changePassword(current: String, new: String, confirm: String) {
         val validationError = when {
-            current.isBlank() -> "বর্তমান পাসওয়ার্ড দিন।"
-            new.length < 8 -> "নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।"
-            new == current -> "নতুন পাসওয়ার্ড বর্তমান পাসওয়ার্ডের মতো হতে পারবে না।"
-            new != confirm -> "নতুন পাসওয়ার্ড দুইবার একই হয়নি।"
+            current.isBlank() -> AppStrings.get(R.string.misc_enter_current_password)
+            new.length < 8 -> AppStrings.get(R.string.misc_new_password_min_length)
+            new == current -> AppStrings.get(R.string.misc_new_password_same_as_current)
+            new != confirm -> AppStrings.get(R.string.misc_new_password_mismatch)
             else -> null
         }
         if (validationError != null) {
@@ -175,7 +176,7 @@ class UtilityViewModel @Inject constructor(
                 apiService.changePassword(ChangePasswordRequest(current, new))
             }) {
                 is ApiResult.Success -> _changePasswordState.value = ChangePasswordUiState(
-                    message = "পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।"
+                    message = AppStrings.get(R.string.misc_password_changed)
                 )
                 is ApiResult.Error -> _changePasswordState.value =
                     ChangePasswordUiState(error = res.message)
@@ -203,7 +204,7 @@ private fun ErrorRetry(message: String, onRetry: () -> Unit) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(message, color = MaterialTheme.colorScheme.error)
-            OutlinedButton(onClick = onRetry) { Text("আবার চেষ্টা করুন") }
+            OutlinedButton(onClick = onRetry) { Text(stringResource(R.string.misc_try_again)) }
         }
     }
 }
@@ -241,10 +242,10 @@ fun FeesScreen(
                     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             state.studentName?.let { Text(it, fontWeight = FontWeight.Bold) }
-                            Text("মোট পরিশোধিত: ৳${state.totalPaid.toInt()}")
+                            Text(stringResource(R.string.misc_total_paid, state.totalPaid.toInt()))
                             Text(
-                                if (state.totalDue > 0) "বর্তমান বকেয়া: ৳${state.totalDue.toInt()}"
-                                else "কোনো বকেয়া নেই",
+                                if (state.totalDue > 0) stringResource(R.string.misc_current_due, state.totalDue.toInt())
+                                else stringResource(R.string.misc_no_due),
                                 fontWeight = FontWeight.Bold,
                                 color = if (state.totalDue > 0) MaterialTheme.colorScheme.error
                                         else MaterialTheme.colorScheme.primary
@@ -253,7 +254,7 @@ fun FeesScreen(
                     }
                 }
                 if (state.invoices.isEmpty()) {
-                    item { Text("কোনো ফি ইনভয়েস তৈরি হয়নি।") }
+                    item { Text(stringResource(R.string.misc_no_fee_invoice)) }
                 }
             }
             items(state.invoices) { fee ->
@@ -261,18 +262,18 @@ fun FeesScreen(
                     Row(modifier = Modifier.padding(14.dp)) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                fee.title ?: fee.fee_type ?: fee.billing_period ?: "মাসিক ফি",
+                                fee.title ?: fee.fee_type ?: fee.billing_period ?: stringResource(R.string.misc_monthly_fee),
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                "পরিশোধিত: ৳${fee.paid_amount.toInt()} • বকেয়া: ৳${fee.due_amount.toInt()}",
+                                stringResource(R.string.misc_paid_due, fee.paid_amount.toInt(), fee.due_amount.toInt()),
                                 style = MaterialTheme.typography.bodySmall
                             )
                             fee.status?.let {
-                                Text("স্ট্যাটাস: $it", style = MaterialTheme.typography.bodySmall)
+                                Text(AppStrings.get(R.string.misc_status_value, it), style = MaterialTheme.typography.bodySmall)
                             }
                         }
-                        Text("৳${fee.payable_amount.toInt()}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.misc_taka_amount, fee.payable_amount.toInt()), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -300,7 +301,7 @@ fun NotificationsScreen(
                     }
                 },
                 actions = {
-                    TextButton(onClick = { viewModel.markAllRead() }) { Text("সব পঠিত") }
+                    TextButton(onClick = { viewModel.markAllRead() }) { Text(stringResource(R.string.misc_mark_all_read)) }
                 }
             )
         }
@@ -312,7 +313,7 @@ fun NotificationsScreen(
             if (state.isLoading) item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
             state.error?.let { err -> item { ErrorRetry(err) { viewModel.loadNotifications() } } }
             if (!state.isLoading && state.error == null && state.items.isEmpty()) {
-                item { Text("কোনো নোটিফিকেশন নেই।") }
+                item { Text(stringResource(R.string.misc_no_notifications)) }
             }
             items(state.items) { n ->
                 OutlinedCard(modifier = Modifier.fillMaxWidth()) {
@@ -377,7 +378,7 @@ fun SettingsScreen(
                 FilterChip(
                     selected = currentLang == "bn",
                     onClick = { session.setLanguage("bn") },
-                    label = { Text("বাংলা (ডিফল্ট)") }
+                    label = { Text(stringResource(R.string.misc_bangla_default)) }
                 )
                 FilterChip(
                     selected = currentLang == "en",
@@ -387,11 +388,11 @@ fun SettingsScreen(
             }
 
             HorizontalDivider()
-            Text("পাসওয়ার্ড পরিবর্তন", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.misc_change_password), fontWeight = FontWeight.SemiBold)
             OutlinedTextField(
                 value = currentPassword,
                 onValueChange = { currentPassword = it },
-                label = { Text("বর্তমান পাসওয়ার্ড") },
+                label = { Text(stringResource(R.string.misc_current_password)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth()
@@ -399,7 +400,7 @@ fun SettingsScreen(
             OutlinedTextField(
                 value = newPassword,
                 onValueChange = { newPassword = it },
-                label = { Text("নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)") },
+                label = { Text(stringResource(R.string.misc_new_password_min_hint)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth()
@@ -407,7 +408,7 @@ fun SettingsScreen(
             OutlinedTextField(
                 value = confirmPassword,
                 onValueChange = { confirmPassword = it },
-                label = { Text("নতুন পাসওয়ার্ড আবার লিখুন") },
+                label = { Text(stringResource(R.string.misc_reenter_new_password)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth()
@@ -423,13 +424,13 @@ fun SettingsScreen(
                 enabled = !changePasswordState.isLoading,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (changePasswordState.isLoading) "পরিবর্তন হচ্ছে..." else "পাসওয়ার্ড পরিবর্তন করুন")
+                Text(if (changePasswordState.isLoading) stringResource(R.string.misc_changing) else stringResource(R.string.misc_change_password_action))
             }
 
             HorizontalDivider()
             // Server config is a developer option, hidden from normal users.
             TextButton(onClick = { showDeveloperOptions = !showDeveloperOptions }) {
-                Text(if (showDeveloperOptions) "ডেভেলপার অপশন লুকান" else "ডেভেলপার অপশন")
+                Text(if (showDeveloperOptions) stringResource(R.string.misc_hide_developer_options) else stringResource(R.string.misc_developer_options))
             }
             if (showDeveloperOptions) {
                 Text(stringResource(R.string.server_settings), fontWeight = FontWeight.SemiBold)
@@ -456,10 +457,10 @@ fun SettingsScreen(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("সার্ভার কনফিগারেশন সেভ করুন")
+                    Text(stringResource(R.string.misc_save_server_configuration))
                 }
                 if (savedBanner) {
-                    Text("সংরক্ষিত হয়েছে!", color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.misc_saved), color = MaterialTheme.colorScheme.primary)
                 }
             }
 

@@ -52,7 +52,7 @@ fun StudentsScreen(
                     query = it
                     viewModel.loadStudents(it.takeIf { q -> q.isNotBlank() })
                 },
-                placeholder = { Text("নাম বা রোল দিয়ে খুঁজুন...") },
+                placeholder = { Text(stringResource(R.string.misc_search_name_or_roll)) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -78,7 +78,7 @@ fun StudentsScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(student.full_name, fontWeight = FontWeight.Bold)
                                 Text(
-                                    "রোল: ${student.roll_number ?: "-"} • ${student.classes?.name ?: "-"}",
+                                    stringResource(R.string.misc_roll_class, student.roll_number ?: "-", student.classes?.name ?: "-"),
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }

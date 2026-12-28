@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_register_title">নতুন মাদ্রাসা নিবন্ধন</string>
+    <string name="core_madrasa_name">মাদ্রাসার নাম</string>
+    <string name="core_muhtamim_admin_name">মুহতামিম / অ্যাডমিনের নাম</string>
+    <string name="core_email">ইমেইল</string>
+    <string name="core_mobile_number">মোবাইল নম্বর</string>
+    <string name="core_address">ঠিকানা</string>
+    <string name="core_password">পাসওয়ার্ড</string>
+    <string name="core_complete_registration">নিবন্ধন সম্পন্ন করুন</string>
+    <string name="core_update_required">আপডেট আবশ্যক</string>
+    <string name="core_new_version_available">নতুন সংস্করণ এসেছে</string>
+    <string name="core_version_unsupported">এই সংস্করণটি আর সমর্থিত নয়। অনুগ্রহ করে অ্যাপটি আপডেট করুন।</string>
+    <string name="core_new_version_prompt">অ্যাপের নতুন সংস্করণ পাওয়া যাচ্ছে। আপডেট করলে ভালো হবে।</string>
+    <string name="core_update_now">আপডেট করুন</string>
+    <string name="core_later">পরে</string>
+    <string name="core_developer_options_prefix">"ডেভেলপার অপশন — "</string>
+    <string name="core_default_password_warning_title">ডিফল্ট পাসওয়ার্ড সতর্কতা</string>
+    <string name="core_default_password_warning">আপনি ডিফল্ট পাসওয়ার্ড দিয়ে লগইন করেছেন। নিরাপত্তার জন্য অনুগ্রহ করে সেটিংস থেকে পাসওয়ার্ড পরিবর্তন করুন।</string>
+    <string name="core_ok">ঠিক আছে</string>
+    <string name="core_madrasa_management_system">মাদ্রাসা ম্যানেজমেন্ট সিস্টেম</string>
+    <string name="core_enter_credentials">ইমেইল/আইডি এবং পাসওয়ার্ড দিন।</string>
+    <string name="core_hifz_sync_rejected">অফলাইনে জমা হিফজ এন্ট্রি সার্ভারে গৃহীত হয়নি (HTTP %1$s)।</string>
+    <string name="core_kitab_sync_rejected">অফলাইনে জমা কিতাব এন্ট্রি সার্ভারে গৃহীত হয়নি (HTTP %1$s)।</string>
+</resources>

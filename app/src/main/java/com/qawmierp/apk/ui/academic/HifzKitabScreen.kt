@@ -19,10 +19,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.CreateKitabLogRequest
 import com.qawmierp.apk.ui.portal.WebColors
 import java.text.SimpleDateFormat
@@ -68,12 +71,12 @@ fun HifzKitabScreen(
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = WebColors.Slate800) }
                         Column(Modifier.weight(1f)) {
-                            Text(if (tab == 0) "হিফজ সবক ও আমুখতা" else "কিতাবাত ও দরস পাঠ ডায়েরি", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WebColors.Slate900)
+                            Text(if (tab == 0) stringResource(R.string.misc_hifz_sabak_amukhta) else stringResource(R.string.misc_kitabat_dars_diary), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WebColors.Slate900)
                             Text(today, fontSize = 11.sp, color = WebColors.Slate500)
                         }
                     }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("হিফজ সবক", "কিতাবাত").forEachIndexed { i, label ->
+                        listOf(stringResource(R.string.misc_hifz_sabak), stringResource(R.string.misc_kitabat)).forEachIndexed { i, label ->
                             val sel = tab == i
                             Box(
                                 Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
@@ -121,7 +124,7 @@ fun HifzKitabScreen(
                     Icon(Icons.Default.Save, null, Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (state.isLoading) "সংরক্ষণ হচ্ছে..." else if (tab == 0) "দৈনিক এন্ট্রি সংরক্ষণ করুন" else "কিতাব পাঠ সংরক্ষণ করুন",
+                        if (state.isLoading) stringResource(R.string.misc_saving) else if (tab == 0) stringResource(R.string.misc_save_daily_entry) else stringResource(R.string.misc_save_kitab_lesson),
                         fontWeight = FontWeight.Bold, fontSize = 13.sp
                     )
                 }
@@ -147,7 +150,7 @@ fun HifzKitabScreen(
                 item {
                     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFFBEB)).padding(12.dp)) {
                         Text(
-                            "অফলাইনে জমা এন্ট্রি: হিফজ ${state.pendingHifzCount} টি, কিতাব ${state.pendingKitabCount} টি — ইন্টারনেট পেলে সিঙ্ক হবে।",
+                            stringResource(R.string.misc_offline_pending_entries, state.pendingHifzCount, state.pendingKitabCount),
                             fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF78350F)
                         )
                     }
@@ -176,7 +179,7 @@ fun HifzKitabScreen(
                             FilterChip(
                                 selected = state.selectedClassId == null,
                                 onClick = { viewModel.selectClass(null) },
-                                label = { Text("সব জামাত") }
+                                label = { Text(stringResource(R.string.misc_all_jamaats)) }
                             )
                         }
                         items(state.classes, key = { it.id }) { cls ->
@@ -194,10 +197,10 @@ fun HifzKitabScreen(
                 item {
                     Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFEEF2FF), border = BorderStroke(1.dp, Color(0xFFC7D2FE))) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("একত্রে পুরো জামাতের পাঠ নির্ধারণ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF312E81))
+                            Text(stringResource(R.string.misc_bulk_jamaat_lesson), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF312E81))
                             OutlinedTextField(
                                 value = bulkKitab, onValueChange = { bulkKitab = it },
-                                placeholder = { Text("কিতাবের নাম (যেমন: হেদায়া)", fontSize = 12.sp) },
+                                placeholder = { Text(stringResource(R.string.misc_kitab_name_example), fontSize = 12.sp) },
                                 singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -208,14 +211,14 @@ fun HifzKitabScreen(
             item {
                 OutlinedTextField(
                     value = query, onValueChange = { query = it },
-                    placeholder = { Text("শিক্ষার্থীর নাম বা রোল লিখে খুঁজুন...", fontSize = 12.sp) },
+                    placeholder = { Text(stringResource(R.string.misc_search_student_name_roll), fontSize = 12.sp) },
                     leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(18.dp)) },
                     singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()
                 )
             }
 
             if (students.isEmpty() && !state.isLoading) {
-                item { Text("কোন শিক্ষার্থী পাওয়া যায়নি।", color = WebColors.Slate400, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(24.dp)) }
+                item { Text(stringResource(R.string.misc_no_student_found), color = WebColors.Slate400, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(24.dp)) }
             }
 
             items(students, key = { it.id }) { s ->
@@ -226,25 +229,25 @@ fun HifzKitabScreen(
                                 Text(s.full_name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)
                                 Text(s.classes?.name ?: "", fontSize = 11.sp, color = WebColors.Slate500)
                             }
-                            Text("রোল: ${s.roll_number ?: "-"}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500)
+                            Text(stringResource(R.string.misc_roll_colon, s.roll_number ?: "-"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500)
                         }
                         if (tab == 0) {
-                            Field("সবক", sabak, s.id)
+                            Field(stringResource(R.string.misc_sabak), sabak, s.id)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Box(Modifier.weight(1f)) { Field("সবকী", sabqi, s.id) }
-                                Box(Modifier.weight(1f)) { Field("মনজিল", manzil, s.id) }
+                                Box(Modifier.weight(1f)) { Field(stringResource(R.string.misc_sabqi), sabqi, s.id) }
+                                Box(Modifier.weight(1f)) { Field(stringResource(R.string.misc_manzil), manzil, s.id) }
                             }
                         } else {
                             OutlinedTextField(
                                 value = kitab[s.id] ?: bulkKitab, onValueChange = { kitab[s.id] = it },
-                                label = { Text("কিতাবের নাম", fontSize = 11.sp) }, singleLine = true,
+                                label = { Text(stringResource(R.string.misc_kitab_name), fontSize = 11.sp) }, singleLine = true,
                                 shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Box(Modifier.weight(1f)) { Field("পৃষ্ঠা থেকে", pageFrom, s.id) }
-                                Box(Modifier.weight(1f)) { Field("পৃষ্ঠা পর্যন্ত", pageTo, s.id) }
+                                Box(Modifier.weight(1f)) { Field(stringResource(R.string.misc_page_from), pageFrom, s.id) }
+                                Box(Modifier.weight(1f)) { Field(stringResource(R.string.misc_page_to), pageTo, s.id) }
                             }
-                            Field("মন্তব্য", remarks, s.id)
+                            Field(stringResource(R.string.misc_remarks), remarks, s.id)
                         }
                     }
                 }
@@ -253,15 +256,15 @@ fun HifzKitabScreen(
             // Recent logs
             val count = if (tab == 0) state.hifzLogs.size else state.kitabLogs.size
             item {
-                Text("সাম্প্রতিক রেকর্ড ($count)", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate800)
+                Text(stringResource(R.string.misc_recent_records_count, count), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate800)
             }
             if (tab == 0) {
                 items(state.hifzLogs.take(20)) { h ->
-                    LogCard("${h.displayDate} — সবক: ${h.sabak ?: h.sabak_page?.let { "পৃষ্ঠা $it" } ?: "-"}", "সবকী: ${h.sabqi ?: h.saboki_para?.let { "পারা $it" } ?: "-"} | মনজিল: ${h.manzil ?: h.amukhta_para?.let { "পারা $it" } ?: "-"}")
+                    LogCard(stringResource(R.string.misc_date_sabak, h.displayDate, h.sabak ?: h.sabak_page?.let { AppStrings.get(R.string.misc_page_value, it) } ?: "-"), stringResource(R.string.misc_sabqi_manzil, h.sabqi ?: h.saboki_para?.let { AppStrings.get(R.string.misc_para_value, it) } ?: "-", h.manzil ?: h.amukhta_para?.let { AppStrings.get(R.string.misc_para_value, it) } ?: "-"))
                 }
             } else {
                 items(state.kitabLogs.take(20)) { k ->
-                    LogCard("${k.displayDate} — ${k.kitab_name ?: "কিতাব"}", "পৃষ্ঠা: ${k.page_from ?: "-"} থেকে ${k.page_to ?: "-"}")
+                    LogCard("${k.displayDate} — ${k.kitab_name ?: stringResource(R.string.misc_kitab)}", stringResource(R.string.misc_page_range, k.page_from ?: "-", k.page_to ?: "-"))
                 }
             }
         }

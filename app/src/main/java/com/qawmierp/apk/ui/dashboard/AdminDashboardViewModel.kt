@@ -2,6 +2,8 @@ package com.qawmierp.apk.ui.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.QawmiApiService
 import com.qawmierp.apk.core.network.dto.DashboardDto
@@ -21,8 +23,8 @@ data class DashboardUiState(
     val dashboard: DashboardDto? = null,
     val searchResults: UniversalSearchDto? = null,
     val error: String? = null,
-    val madrasaName: String = "আপনার মাদরাসা",
-    val userFullName: String = "মুহতামিম",
+    val madrasaName: String = AppStrings.get(R.string.dash_your_madrasa),
+    val userFullName: String = AppStrings.get(R.string.dash_muhtamim),
     val userRole: String = "super_admin"
 )
 
@@ -35,8 +37,8 @@ class AdminDashboardViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(
         DashboardUiState(
-            madrasaName = sessionManager.getMadrasa()?.name ?: "আপনার মাদরাসা",
-            userFullName = sessionManager.getUser()?.full_name?.takeIf { it.isNotBlank() } ?: "মুহতামিম",
+            madrasaName = sessionManager.getMadrasa()?.name ?: AppStrings.get(R.string.dash_your_madrasa),
+            userFullName = sessionManager.getUser()?.full_name?.takeIf { it.isNotBlank() } ?: AppStrings.get(R.string.dash_muhtamim),
             userRole = sessionManager.getUser()?.role ?: "super_admin"
         )
     )

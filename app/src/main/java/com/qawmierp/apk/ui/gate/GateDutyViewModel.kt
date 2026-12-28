@@ -2,6 +2,8 @@ package com.qawmierp.apk.ui.gate
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.GateApiService
 import com.qawmierp.apk.core.network.QawmiApiService
@@ -95,7 +97,7 @@ class GateDutyViewModel @Inject constructor(
         val studentId = _state.value.selectedStudentId
         if (studentId.isNullOrBlank() || authorizedPickupId.isBlank()) {
             _state.value = _state.value.copy(
-                error = "শিক্ষার্থী ও অনুমোদিত অভিভাবক বেছে নিন।", message = null
+                error = AppStrings.get(R.string.misc_select_student_and_guardian), message = null
             )
             return
         }
@@ -108,7 +110,7 @@ class GateDutyViewModel @Inject constructor(
             when (res) {
                 is ApiResult.Success -> {
                     _state.value = _state.value.copy(
-                        isSaving = false, message = "গেট পাস তৈরি হয়েছে।"
+                        isSaving = false, message = AppStrings.get(R.string.misc_gate_pass_created)
                     )
                     load()
                 }
@@ -123,7 +125,7 @@ class GateDutyViewModel @Inject constructor(
     fun checkout(passCode: String) {
         val code = passCode.trim()
         if (code.isBlank()) {
-            _state.value = _state.value.copy(error = "পাস কোড লিখুন।", message = null)
+            _state.value = _state.value.copy(error = AppStrings.get(R.string.misc_enter_pass_code), message = null)
             return
         }
         if (_state.value.isSaving) return
@@ -136,7 +138,7 @@ class GateDutyViewModel @Inject constructor(
                 is ApiResult.Success -> {
                     _state.value = _state.value.copy(
                         isSaving = false,
-                        message = res.message ?: "গেট পাস চেক-আউট সম্পন্ন হয়েছে।"
+                        message = res.message ?: AppStrings.get(R.string.misc_gate_pass_checkout_done)
                     )
                     load()
                 }

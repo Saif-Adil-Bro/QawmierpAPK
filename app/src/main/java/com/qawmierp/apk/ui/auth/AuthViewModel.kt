@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.auth
 
+import com.qawmierp.apk.core.i18n.AppStrings
+import com.qawmierp.apk.R
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qawmierp.apk.core.network.ApiResult
@@ -79,7 +81,7 @@ class AuthViewModel @Inject constructor(
 
     fun login(identifier: String, password: String) {
         if (identifier.isBlank() || password.isBlank()) {
-            _uiState.value = _uiState.value.copy(error = "ইমেইল/আইডি এবং পাসওয়ার্ড দিন।")
+            _uiState.value = _uiState.value.copy(error = AppStrings.get(R.string.core_enter_credentials))
             return
         }
         viewModelScope.launch {
