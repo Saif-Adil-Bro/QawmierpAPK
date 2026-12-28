@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.auth
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import com.qawmierp.apk.R
 import androidx.compose.ui.res.stringResource
 import android.content.Intent
@@ -14,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -113,7 +114,7 @@ class AppVersionViewModel @Inject constructor(
  */
 @Composable
 fun AppVersionGate(viewModel: AppVersionViewModel = hiltViewModel()) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     LaunchedEffect(Unit) { viewModel.check() }

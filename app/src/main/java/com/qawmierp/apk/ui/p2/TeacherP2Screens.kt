@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.p2
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -46,7 +48,7 @@ fun TeacherAssignmentsScreen(
     onBack: () -> Unit,
     viewModel: AssignmentsViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<AssignmentDto?>(null) }
     var showForm by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
@@ -208,7 +210,7 @@ fun TeacherSyllabusScreen(
     onBack: () -> Unit,
     viewModel: SyllabusViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<SyllabusDto?>(null) }
     var showForm by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
@@ -340,7 +342,7 @@ fun TeacherMarksScreen(
     onBack: () -> Unit,
     viewModel: MarksViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<ExamResultDto?>(null) }
     var examId by remember { mutableStateOf<String?>(null) }
     var studentId by remember { mutableStateOf<String?>(null) }
@@ -352,11 +354,15 @@ fun TeacherMarksScreen(
     LaunchedEffect(Unit) { viewModel.load() }
 
     // Subjects configured for the chosen exam (and the student's class when known).
-    val studentClassId = state.students.firstOrNull { it.id == studentId }?.class_id
-    val subjectOptions = state.examSubjects
-        .filter { examId == null || it.exam_id == null || it.exam_id == examId }
-        .filter { studentClassId == null || it.class_id == null || it.class_id == studentClassId }
-        .distinctBy { it.subject_name }
+    val studentClassId = remember(state.students, studentId) {
+        state.students.firstOrNull { it.id == studentId }?.class_id
+    }
+    val subjectOptions = remember(state.examSubjects, examId, studentClassId) {
+        state.examSubjects
+            .filter { examId == null || it.exam_id == null || it.exam_id == examId }
+            .filter { studentClassId == null || it.class_id == null || it.class_id == studentClassId }
+            .distinctBy { it.subject_name }
+    }
 
     P2Frame(
         title = stringResource(R.string.p2_marks_entry),
@@ -481,7 +487,7 @@ fun NooraniProgressScreen(
     onBack: () -> Unit,
     viewModel: NooraniViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
 
     val selectedId = state.selectedStudentId

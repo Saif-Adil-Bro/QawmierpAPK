@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.messaging
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +48,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +66,7 @@ import com.qawmierp.apk.R
 import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.ConversationDto
 import com.qawmierp.apk.ui.p2.bnDigits
+import com.qawmierp.apk.ui.components.ListSkeleton
 import com.qawmierp.apk.ui.portal.WebColors
 
 /** "2026-12-27T04:30:00Z" → "২৭/১২ ১০:৩০" (local-ish, digits in Bangla). */
@@ -81,15 +83,19 @@ fun shortTime(iso: String?): String {
 @Composable
 fun MessagingScreen(
     onBack: () -> Unit,
+    // Batch 27 A2: thread open -> AppNavGraph hides the outer bottom nav.
+    onThreadOpenChanged: (Boolean) -> Unit = {},
     viewModel: MessagingViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var showPicker by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { viewModel.load() }
     DisposableEffect(Unit) { onDispose { viewModel.stopPolling() } }
 
     val open = state.openConversation
+    LaunchedEffect(open != null) { onThreadOpenChanged(open != null) }
+    DisposableEffect(Unit) { onDispose { onThreadOpenChanged(false) } }
     if (open != null) {
         ThreadView(
             conversation = open,
@@ -164,8 +170,10 @@ fun MessagingScreen(
                     }
                 }
             }
-            if (state.isLoading) item {
-                LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600)
+            if (state.isLoading && state.conversations.isEmpty()) {
+                item { ListSkeleton() }
+            } else if (state.isLoading) {
+                item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600) }
             }
             state.error?.let { err ->
                 item {

@@ -39,7 +39,19 @@ class AuthViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(AuthUiState())
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
+    private var sessionCheckStarted = false
+
+    /** Consumed by AppNavGraph after navigating, so a later login screen
+     * never replays a stale target route (activity-scoped ViewModel). */
+    fun clearTargetRoute() {
+        if (_uiState.value.targetRoute != null) {
+            _uiState.value = _uiState.value.copy(targetRoute = null)
+        }
+    }
+
     fun checkExistingSession() {
+        if (sessionCheckStarted) return
+        sessionCheckStarted = true
         val token = sessionManager.getAccessToken()
         val cachedUser = sessionManager.getUser()
         if (token.isNullOrBlank() || cachedUser == null) {
@@ -47,32 +59,31 @@ class AuthViewModel @Inject constructor(
             return
         }
 
+        // Batch 27 B2: cached user goes home immediately; getMe verifies in
+        // the background. The guard is unchanged — an invalid session is
+        // cleared and sessionExpiredFlow sends the user back to login.
+        _uiState.value = AuthUiState(
+            currentUser = cachedUser,
+            targetRoute = resolveHomeRouteForUser(cachedUser)
+        )
         viewModelScope.launch {
-            _uiState.value = AuthUiState(isLoading = true)
             when (val result = safeApiCall(json) { apiService.getMe() }) {
                 is ApiResult.Success -> {
                     val user = result.data.user
                     sessionManager.saveSession(
-                        accessToken = token,
+                        accessToken = sessionManager.getAccessToken() ?: token,
                         refreshToken = sessionManager.getRefreshToken().orEmpty(),
                         user = user,
                         madrasa = result.data.madrasa
                     )
-                    _uiState.value = AuthUiState(
-                        currentUser = user,
-                        targetRoute = resolveHomeRouteForUser(user)
-                    )
+                    _uiState.value = _uiState.value.copy(currentUser = user)
                 }
                 is ApiResult.Error -> {
-                    // If offline/network error, fallback to cached user role
-                    if (result.httpCode == null) {
-                        _uiState.value = AuthUiState(
-                            currentUser = cachedUser,
-                            targetRoute = resolveHomeRouteForUser(cachedUser)
-                        )
-                    } else {
-                        sessionManager.clearSession()
-                        _uiState.value = AuthUiState(targetRoute = Routes.LOGIN)
+                    // Offline/network error: keep the cached session (as before).
+                    // A real HTTP rejection means the session is invalid.
+                    if (result.httpCode != null) {
+                        sessionManager.clearSession(expired = true)
+                        _uiState.value = AuthUiState()
                     }
                 }
             }

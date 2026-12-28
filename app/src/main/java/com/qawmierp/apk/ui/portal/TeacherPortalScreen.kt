@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.portal
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
+import com.qawmierp.apk.ui.components.PortalSkeleton
 import com.qawmierp.apk.ui.navigation.Routes
 import kotlinx.coroutines.launch
 
@@ -63,13 +66,6 @@ private val drawerItems = listOf(
     NavItem(R.string.dash_my_profile_salary, Icons.Default.Person, Routes.SETTINGS)
 )
 
-private val bottomItems = listOf(
-    NavItem(R.string.dash_home, Icons.Default.Dashboard, Routes.TEACHER_PORTAL),
-    NavItem(R.string.dash_attendance, Icons.Default.CalendarMonth, Routes.ATTENDANCE),
-    NavItem(R.string.dash_hifz, Icons.Default.MenuBook, Routes.HIFZ_KITAB),
-    NavItem(R.string.dash_kitabat, Icons.Default.Description, Routes.HIFZ_KITAB),
-)
-
 private data class Module(
     val titleRes: Int, val descRes: Int, val icon: ImageVector,
     val bg: Color, val fg: Color, val route: String?
@@ -97,14 +93,18 @@ fun TeacherPortalScreen(
     onNavigate: (String) -> Unit,
     viewModel: PortalViewModel = hiltViewModel()
 ) {
-    val state by viewModel.teacherState.collectAsState()
-    val unreadCount by viewModel.unreadCount.collectAsState()
-    val messagingUnread by viewModel.messagingUnread.collectAsState()
+    val state by viewModel.teacherState.collectAsStateWithLifecycle()
+    val unreadCount by viewModel.unreadCount.collectAsStateWithLifecycle()
+    val messagingUnread by viewModel.messagingUnread.collectAsStateWithLifecycle()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val teacherName = state.data?.teacher?.full_name ?: stringResource(R.string.dash_respected_ustad)
 
     LaunchedEffect(Unit) { viewModel.loadTeacherPortal() }
+
+    val todayRoutines = remember(state.data?.routines) {
+        RoutineDays.todayRoutines(state.data?.routines ?: emptyList())
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -203,6 +203,9 @@ fun TeacherPortalScreen(
                             Text(stringResource(R.string.dash_assalamu_alaikum), fontSize = 11.sp, color = WebColors.Slate500)
                             Text(teacherName, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WebColors.Slate900, maxLines = 1)
                         }
+                        IconButton(onClick = { viewModel.loadTeacherPortal(forceRefresh = true) }) {
+                            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.portal_refresh), tint = WebColors.Slate500)
+                        }
                         IconButton(onClick = { onNavigate(Routes.NOTIFICATIONS) }) {
                             BadgedBox(badge = {
                                 if (unreadCount > 0) {
@@ -210,32 +213,6 @@ fun TeacherPortalScreen(
                                 }
                             }) {
                                 Icon(Icons.Default.Notifications, null, tint = WebColors.Slate500)
-                            }
-                        }
-                    }
-                }
-            },
-            bottomBar = {
-                Surface(color = Color.White.copy(alpha = 0.95f), shadowElevation = 8.dp) {
-                    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp)) {
-                        bottomItems.forEachIndexed { i, item ->
-                            val active = i == 0
-                            val tint = if (active) WebColors.Emerald700 else WebColors.Slate500
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable(enabled = item.route != null && !active) { onNavigate(item.route!!) },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Box(
-                                    Modifier.clip(RoundedCornerShape(8.dp))
-                                        .background(if (active) WebColors.Emerald50 else Color.Transparent)
-                                        .padding(4.dp)
-                                ) { Icon(item.icon, null, tint = tint, modifier = Modifier.size(20.dp)) }
-                                Text(stringResource(item.labelRes), fontSize = 10.sp, color = tint, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
                             }
                         }
                     }
@@ -255,7 +232,11 @@ fun TeacherPortalScreen(
                         ) { Text(stringResource(R.string.dash_offline_cache), color = Color(0xFF78350F), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                     }
                 }
-                if (state.isLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600) }
+                if (state.isLoading && state.data == null) {
+                    item { PortalSkeleton() }
+                } else if (state.isLoading) {
+                    item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600) }
+                }
 
                 val data = state.data
                 // KPI cards (2 columns, as grid-cols-2 on mobile)
@@ -263,7 +244,7 @@ fun TeacherPortalScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             KpiCard(stringResource(R.string.dash_assigned_books), (data?.assigned_subjects?.size ?: 0).toString(), Icons.Default.MenuBook, WebColors.Emerald50, WebColors.Emerald700, Modifier.weight(1f))
-                            KpiCard(stringResource(R.string.dash_todays_classes), RoutineDays.todayRoutines(data?.routines ?: emptyList()).size.toString(), Icons.Default.Schedule, Color(0xFFEEF2FF), Color(0xFF4338CA), Modifier.weight(1f))
+                            KpiCard(stringResource(R.string.dash_todays_classes), todayRoutines.size.toString(), Icons.Default.Schedule, Color(0xFFEEF2FF), Color(0xFF4338CA), Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             KpiCard(stringResource(R.string.dash_my_classes), (data?.classes?.size ?: 0).toString(), Icons.Default.CalendarMonth, Color(0xFFF0FDFA), Color(0xFF0F766E), Modifier.weight(1f))
@@ -302,7 +283,6 @@ fun TeacherPortalScreen(
                 }
 
                 // Today's routine (filtered to today only; weekly view is its own screen)
-                val todayRoutines = RoutineDays.todayRoutines(data?.routines ?: emptyList())
                 if (todayRoutines.isNotEmpty()) {
                     item {
                         Text(stringResource(R.string.dash_todays_class_routine), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)

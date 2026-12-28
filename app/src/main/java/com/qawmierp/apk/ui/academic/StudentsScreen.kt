@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.academic
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.qawmierp.apk.R
+import com.qawmierp.apk.ui.components.ListSkeleton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -26,7 +29,7 @@ fun StudentsScreen(
     onBack: () -> Unit,
     viewModel: AcademicViewModel = hiltViewModel()
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     var query by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
@@ -59,10 +62,14 @@ fun StudentsScreen(
             )
             Spacer(modifier = Modifier.height(12.dp))
 
-            if (state.isLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            if (state.isLoading && state.students.isEmpty()) {
+                ListSkeleton()
+            } else if (state.isLoading) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
 
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(state.students) { student ->
+                items(state.students, key = { it.id }) { student ->
                     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.padding(12.dp),

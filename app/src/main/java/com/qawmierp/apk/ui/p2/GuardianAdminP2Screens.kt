@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.p2
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
@@ -35,7 +37,7 @@ fun GuardianFeedbackScreen(
     onBack: () -> Unit,
     viewModel: GuardianFeedbackViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var subject by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var actionType by remember { mutableStateOf("GENERAL") }
@@ -43,8 +45,10 @@ fun GuardianFeedbackScreen(
 
     LaunchedEffect(Unit) { viewModel.load() }
 
-    val visibleItems = state.items.filter {
-        state.selectedStudentId == null || it.student_id == state.selectedStudentId
+    val visibleItems = remember(state.items, state.selectedStudentId) {
+        state.items.filter {
+            state.selectedStudentId == null || it.student_id == state.selectedStudentId
+        }
     }
 
     P2Frame(
@@ -116,7 +120,7 @@ fun GuardianDocumentsScreen(
     onBack: () -> Unit,
     viewModel: GuardianDocumentsViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
 
     P2Frame(
@@ -196,7 +200,7 @@ fun AdminStaffScreen(
     onBack: () -> Unit,
     viewModel: AdminStaffViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
     P2Frame(
         title = stringResource(R.string.p2_teachers_and_staff),
@@ -249,7 +253,7 @@ fun AdminSessionsScreen(
     onBack: () -> Unit,
     viewModel: AdminSessionsViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
     P2Frame(
         title = stringResource(R.string.p2_academic_year_session),
@@ -304,7 +308,7 @@ fun AdminFeeStructuresScreen(
     onBack: () -> Unit,
     viewModel: AdminFeeStructuresViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
     P2Frame(
         title = stringResource(R.string.p2_fee_structure),
@@ -363,7 +367,7 @@ fun AdminFeeWaiversScreen(
     onBack: () -> Unit,
     viewModel: AdminFeeWaiversViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
     P2Frame(
         title = stringResource(R.string.p2_fee_waivers_title),

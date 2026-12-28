@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.academic
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,6 +29,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.BulkAttendanceRecordDto
+import com.qawmierp.apk.ui.components.ListSkeleton
 import com.qawmierp.apk.ui.portal.WebColors
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -51,7 +54,7 @@ fun AttendanceScreen(
     onBack: () -> Unit,
     viewModel: AcademicViewModel = hiltViewModel()
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
     val statusMap = remember { mutableStateMapOf<String, String>() }
     val notesMap = remember { mutableStateMapOf<String, String>() }
@@ -59,12 +62,22 @@ fun AttendanceScreen(
 
     LaunchedEffect(Unit) { viewModel.loadStudents() }
 
-    val students = state.students.filter {
-        query.isBlank() || it.full_name.contains(query, true) || (it.roll_number ?: "").contains(query, true)
+    // Filter/count remembered or derived, not recomputed per recomposition.
+    val students = remember(state.students, query) {
+        state.students.filter {
+            query.isBlank() || it.full_name.contains(query, true) || (it.roll_number ?: "").contains(query, true)
+        }
     }
     val all = state.students
-    fun count(k: String) = all.count { statusMap[it.id] == k }
-    val unmarked = all.count { statusMap[it.id] == null }
+    val statusCounts by remember(all) {
+        derivedStateOf {
+            statusOptions.associate { opt -> opt.key to all.count { statusMap[it.id] == opt.key } }
+        }
+    }
+    fun count(k: String) = statusCounts[k] ?: 0
+    val unmarked by remember(all) {
+        derivedStateOf { all.count { statusMap[it.id] == null } }
+    }
 
     Scaffold(
         containerColor = WebColors.Slate50,
@@ -83,8 +96,12 @@ fun AttendanceScreen(
             }
         },
         bottomBar = {
-            Surface(color = Color.White, shadowElevation = 8.dp) {
-                Button(
+            // Batch 27 A2: same surface as the outer NavigationBar below it
+            // (divider on top only) so save bar + nav read as one surface.
+            Surface(color = MaterialTheme.colorScheme.surface) {
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Button(
                     onClick = {
                         val records = all.mapNotNull { s ->
                             statusMap[s.id]?.let {
@@ -96,11 +113,12 @@ fun AttendanceScreen(
                     enabled = all.size > unmarked && !state.isLoading,
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = WebColors.Emerald600),
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp).heightIn(min = 48.dp)
-                ) {
-                    Icon(Icons.Default.Save, null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (state.isLoading) stringResource(R.string.misc_saving) else stringResource(R.string.misc_save_attendance), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        modifier = Modifier.fillMaxWidth().padding(12.dp).heightIn(min = 48.dp)
+                    ) {
+                        Icon(Icons.Default.Save, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (state.isLoading) stringResource(R.string.misc_saving) else stringResource(R.string.misc_save_attendance), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
                 }
             }
         }
@@ -130,7 +148,11 @@ fun AttendanceScreen(
                     }
                 }
             }
-            if (state.isLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600) }
+            if (state.isLoading && state.students.isEmpty()) {
+                item { ListSkeleton() }
+            } else if (state.isLoading) {
+                item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600) }
+            }
 
             if (state.classes.isNotEmpty()) {
                 item {

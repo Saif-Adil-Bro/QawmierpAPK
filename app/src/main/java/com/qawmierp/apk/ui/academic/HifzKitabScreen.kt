@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.academic
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,7 +40,7 @@ fun HifzKitabScreen(
     onBack: () -> Unit,
     viewModel: AcademicViewModel = hiltViewModel()
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
     var tab by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
@@ -59,8 +61,10 @@ fun HifzKitabScreen(
         viewModel.refreshPendingCounts()
     }
 
-    val students = state.students.filter {
-        query.isBlank() || it.full_name.contains(query, true) || (it.roll_number ?: "").contains(query, true)
+    val students = remember(state.students, query) {
+        state.students.filter {
+            query.isBlank() || it.full_name.contains(query, true) || (it.roll_number ?: "").contains(query, true)
+        }
     }
 
     Scaffold(
@@ -92,8 +96,12 @@ fun HifzKitabScreen(
             }
         },
         bottomBar = {
-            Surface(color = Color.White, shadowElevation = 8.dp) {
-                Button(
+            // Batch 27 A2: same surface as the outer NavigationBar below it
+            // (divider on top only) so save bar + nav read as one surface.
+            Surface(color = MaterialTheme.colorScheme.surface) {
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Button(
                     onClick = {
                         if (tab == 0) {
                             viewModel.submitHifzEntries(today, state.students.filter { !sabak[it.id].isNullOrBlank() }.map {
@@ -119,14 +127,15 @@ fun HifzKitabScreen(
                     enabled = !state.isLoading && state.students.isNotEmpty(),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = WebColors.Emerald600),
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp).heightIn(min = 48.dp)
-                ) {
-                    Icon(Icons.Default.Save, null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (state.isLoading) stringResource(R.string.misc_saving) else if (tab == 0) stringResource(R.string.misc_save_daily_entry) else stringResource(R.string.misc_save_kitab_lesson),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp
-                    )
+                        modifier = Modifier.fillMaxWidth().padding(12.dp).heightIn(min = 48.dp)
+                    ) {
+                        Icon(Icons.Default.Save, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (state.isLoading) stringResource(R.string.misc_saving) else if (tab == 0) stringResource(R.string.misc_save_daily_entry) else stringResource(R.string.misc_save_kitab_lesson),
+                            fontWeight = FontWeight.Bold, fontSize = 13.sp
+                        )
+                    }
                 }
             }
         }

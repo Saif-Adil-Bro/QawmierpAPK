@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.navigation
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -51,11 +53,13 @@ import com.qawmierp.apk.ui.p2.TeacherMarksScreen
 import com.qawmierp.apk.ui.p2.TeacherSyllabusScreen
 import com.qawmierp.apk.ui.gate.GateDutyScreen
 import com.qawmierp.apk.ui.messaging.MessagingScreen
+import com.qawmierp.apk.ui.portal.PortalViewModel
 
 private data class BottomNavTab(
     val route: String,
     val labelRes: Int,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val badge: Int = 0
 )
 
 @Composable
@@ -66,30 +70,46 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
 
     var activeRole by remember(userRole) { mutableStateOf(userRole) }
 
+    // Batch 27 A/B: activity-scoped so the outer nav badges read the same
+    // PortalViewModel the portal screens load (no extra API calls), and the
+    // splash session verification survives leaving the splash destination.
+    val portalViewModel: PortalViewModel = hiltViewModel()
+    val authViewModel: AuthViewModel = hiltViewModel()
+    val unreadCount by portalViewModel.unreadCount.collectAsStateWithLifecycle()
+    val messagingUnread by portalViewModel.messagingUnread.collectAsStateWithLifecycle()
+
+    // Messaging thread open -> outer nav hidden (composer is the bottom bar).
+    var messagingThreadOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(currentRoute) {
+        if (currentRoute != Routes.MESSAGES) messagingThreadOpen = false
+    }
+
     LaunchedEffect(sessionExpired) {
         if (sessionExpired) {
+            portalViewModel.reset()
             navController.navigate(Routes.LOGIN) {
                 popUpTo(0) { inclusive = true }
             }
         }
     }
 
-    val showBottomBar = currentRoute != null &&
-        currentRoute !in setOf(Routes.SPLASH, Routes.LOGIN, Routes.REGISTER)
+    val showBottomBar = shouldShowBottomNav(currentRoute, messagingThreadOpen)
 
-    val bottomTabs = remember(activeRole, currentRoute) {
+    val bottomTabs = run {
         val role = activeRole?.lowercase()
         when {
             role in setOf("teacher", "ustad") || currentRoute == Routes.TEACHER_PORTAL -> listOf(
-                BottomNavTab(Routes.TEACHER_PORTAL, R.string.dash_portal, Icons.Default.Home),
+                BottomNavTab(Routes.TEACHER_PORTAL, R.string.dash_portal, Icons.Default.Home, unreadCount),
                 BottomNavTab(Routes.ATTENDANCE, R.string.dash_attendance, Icons.Default.FactCheck),
                 BottomNavTab(Routes.HIFZ_KITAB, R.string.dash_sabak, Icons.Default.MenuBook),
+                BottomNavTab(Routes.MESSAGES, R.string.dash_messages, Icons.Default.Chat, messagingUnread),
                 BottomNavTab(Routes.SETTINGS, R.string.dash_settings, Icons.Default.Settings)
             )
             role in setOf("student", "parent", "guardian") || currentRoute == Routes.STUDENT_PORTAL -> listOf(
-                BottomNavTab(Routes.STUDENT_PORTAL, R.string.dash_portal, Icons.Default.Home),
+                BottomNavTab(Routes.STUDENT_PORTAL, R.string.dash_portal, Icons.Default.Home, unreadCount),
                 BottomNavTab(Routes.FEES, R.string.dash_fees, Icons.Default.Payments),
                 BottomNavTab(Routes.STUDENT_EXAMS, R.string.dash_exams, Icons.Default.Assignment),
+                BottomNavTab(Routes.MESSAGES, R.string.portal_messages, Icons.Default.Chat, messagingUnread),
                 BottomNavTab(Routes.SETTINGS, R.string.dash_settings, Icons.Default.Settings)
             )
             else -> listOf(
@@ -107,7 +127,9 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
+                // Same surface as the Attendance/Hifz save bar above it, so
+                // the two read as one continuous bottom surface (Batch 27 A2).
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                     bottomTabs.forEach { tab ->
                         NavigationBarItem(
                             selected = currentRoute == tab.route,
@@ -118,7 +140,17 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
                                     }
                                 }
                             },
-                            icon = { Icon(tab.icon, contentDescription = stringResource(tab.labelRes)) },
+                            icon = {
+                                BadgedBox(badge = {
+                                    if (tab.badge > 0) {
+                                        Badge {
+                                            Text(if (tab.badge > 99) "99+" else tab.badge.toString())
+                                        }
+                                    }
+                                }) {
+                                    Icon(tab.icon, contentDescription = stringResource(tab.labelRes))
+                                }
+                            },
                             label = { Text(stringResource(tab.labelRes)) }
                         )
                     }
@@ -132,8 +164,7 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Routes.SPLASH) {
-                val authViewModel: AuthViewModel = hiltViewModel()
-                val state by authViewModel.uiState.collectAsState()
+                val state by authViewModel.uiState.collectAsStateWithLifecycle()
 
                 LaunchedEffect(Unit) {
                     authViewModel.checkExistingSession()
@@ -141,6 +172,7 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
                 LaunchedEffect(state.targetRoute) {
                     state.targetRoute?.let { route ->
                         activeRole = state.currentUser?.role
+                        authViewModel.clearTargetRoute()
                         navController.navigate(route) {
                             popUpTo(Routes.SPLASH) { inclusive = true }
                         }
@@ -151,7 +183,10 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
 
             composable(Routes.LOGIN) {
                 LoginScreen(
+                    viewModel = authViewModel,
                     onNavigateToRoute = { route ->
+                        authViewModel.clearTargetRoute()
+                        portalViewModel.reset()
                         activeRole = when (route) {
                             Routes.TEACHER_PORTAL -> "teacher"
                             Routes.STUDENT_PORTAL -> "student"
@@ -167,7 +202,10 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
 
             composable(Routes.REGISTER) {
                 RegisterScreen(
+                    viewModel = authViewModel,
                     onNavigateToRoute = { route ->
+                        authViewModel.clearTargetRoute()
+                        portalViewModel.reset()
                         activeRole = "super_admin"
                         navController.navigate(route) {
                             popUpTo(Routes.LOGIN) { inclusive = true }
@@ -181,19 +219,19 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
                 AdminDashboardScreen(onNavigate = { navController.navigate(it) })
             }
             composable(Routes.TEACHER_PORTAL) {
-                TeacherPortalScreen(onNavigate = { navController.navigate(it) })
+                TeacherPortalScreen(onNavigate = { navController.navigate(it) }, viewModel = portalViewModel)
             }
             composable(Routes.STUDENT_PORTAL) {
-                StudentPortalScreen(onNavigate = { navController.navigate(it) })
+                StudentPortalScreen(onNavigate = { navController.navigate(it) }, viewModel = portalViewModel)
             }
             composable(Routes.STUDENT_ATTENDANCE) {
-                StudentAttendanceScreen(onBack = { navController.popBackStack() })
+                StudentAttendanceScreen(onBack = { navController.popBackStack() }, viewModel = portalViewModel)
             }
             composable(Routes.STUDENT_ACADEMIC) {
-                StudentAcademicScreen(onBack = { navController.popBackStack() })
+                StudentAcademicScreen(onBack = { navController.popBackStack() }, viewModel = portalViewModel)
             }
             composable(Routes.STUDENT_EXAMS) {
-                StudentExamsScreen(onBack = { navController.popBackStack() })
+                StudentExamsScreen(onBack = { navController.popBackStack() }, viewModel = portalViewModel)
             }
             composable(Routes.STUDENTS) {
                 StudentsScreen(onBack = { navController.popBackStack() })
@@ -223,16 +261,16 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
                 TeacherLeaveScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.TEACHER_ROUTINE) {
-                TeacherRoutineScreen(onBack = { navController.popBackStack() })
+                TeacherRoutineScreen(onBack = { navController.popBackStack() }, viewModel = portalViewModel)
             }
             composable(Routes.STUDENT_ROUTINE) {
-                StudentRoutineScreen(onBack = { navController.popBackStack() })
+                StudentRoutineScreen(onBack = { navController.popBackStack() }, viewModel = portalViewModel)
             }
             composable(Routes.STUDENT_ASSIGNMENTS) {
-                StudentAssignmentsScreen(onBack = { navController.popBackStack() })
+                StudentAssignmentsScreen(onBack = { navController.popBackStack() }, viewModel = portalViewModel)
             }
             composable(Routes.STUDENT_HOLIDAYS) {
-                StudentHolidaysScreen(onBack = { navController.popBackStack() })
+                StudentHolidaysScreen(onBack = { navController.popBackStack() }, viewModel = portalViewModel)
             }
             composable(Routes.TEACHER_ASSIGNMENTS) {
                 TeacherAssignmentsScreen(onBack = { navController.popBackStack() })
@@ -250,7 +288,10 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
                 GateDutyScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.MESSAGES) {
-                MessagingScreen(onBack = { navController.popBackStack() })
+                MessagingScreen(
+                    onBack = { navController.popBackStack() },
+                    onThreadOpenChanged = { messagingThreadOpen = it }
+                )
             }
             composable(Routes.GUARDIAN_FEEDBACK) {
                 GuardianFeedbackScreen(onBack = { navController.popBackStack() })
@@ -274,6 +315,7 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
                 SettingsScreen(
                     onBack = { navController.popBackStack() },
                     onLoggedOut = {
+                        portalViewModel.reset()
                         navController.navigate(Routes.LOGIN) {
                             popUpTo(0) { inclusive = true }
                         }

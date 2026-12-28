@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.auth
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import com.qawmierp.apk.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
@@ -19,7 +21,7 @@ fun RegisterScreen(
     onBack: () -> Unit,
     viewModel: AuthViewModel = hiltViewModel()
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     var madrasaName by remember { mutableStateOf("") }
     var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }

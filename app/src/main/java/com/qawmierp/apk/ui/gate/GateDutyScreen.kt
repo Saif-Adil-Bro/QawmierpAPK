@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.gate
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -35,7 +37,7 @@ fun GateDutyScreen(
     onBack: () -> Unit,
     viewModel: GateDutyViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var passCode by remember { mutableStateOf("") }
     var confirmCheckout by remember { mutableStateOf<GatePassDto?>(null) }
     var confirmUnknownCode by remember { mutableStateOf(false) }

@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.portal
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
+import com.qawmierp.apk.ui.components.PortalSkeleton
 import com.qawmierp.apk.ui.navigation.Routes
 import kotlinx.coroutines.launch
 
@@ -46,14 +49,6 @@ private val studentDrawer = listOf(
     SNav(R.string.portal_madrasa_notice_board, Icons.Default.Notifications, Routes.NOTIFICATIONS),
 )
 
-private val studentBottom = listOf(
-    SNav(R.string.portal_home, Icons.Default.Dashboard, Routes.STUDENT_PORTAL),
-    SNav(R.string.portal_attendance, Icons.Default.CalendarMonth, Routes.STUDENT_ATTENDANCE),
-    SNav(R.string.portal_hifz, Icons.Default.School, Routes.STUDENT_ACADEMIC),
-    SNav(R.string.portal_results, Icons.Default.EmojiEvents, Routes.STUDENT_EXAMS),
-    SNav(R.string.portal_fee, Icons.Default.CreditCard, Routes.FEES)
-)
-
 private data class QuickItem(val titleRes: Int, val subRes: Int, val icon: ImageVector, val bg: Color, val fg: Color, val route: String?)
 
 private val quickItems = listOf(
@@ -69,6 +64,8 @@ private val quickItems = listOf(
     QuickItem(R.string.portal_id_card_certificate, R.string.portal_view_card_certificate, Icons.Default.Badge, Color(0xFFF1F5F9), Color(0xFF334155), Routes.GUARDIAN_DOCUMENTS),
 )
 
+private val quickItemRows = quickItems.chunked(2)
+
 private fun bn(s: String): String = s.map { if (it in '0'..'9') ('০' + (it - '0')) else it }.joinToString("")
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -77,15 +74,25 @@ fun StudentPortalScreen(
     onNavigate: (String) -> Unit,
     viewModel: PortalViewModel = hiltViewModel()
 ) {
-    val state by viewModel.studentState.collectAsState()
-    val unreadCount by viewModel.unreadCount.collectAsState()
-    val messagingUnread by viewModel.messagingUnread.collectAsState()
+    val state by viewModel.studentState.collectAsStateWithLifecycle()
+    val unreadCount by viewModel.unreadCount.collectAsStateWithLifecycle()
+    val messagingUnread by viewModel.messagingUnread.collectAsStateWithLifecycle()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val portal = state.data
     val student = portal?.active_student
 
     LaunchedEffect(Unit) { viewModel.loadStudentPortal() }
+
+    // Attendance counts remembered, not recomputed on every recomposition.
+    val attendanceCounts = remember(portal?.attendance) {
+        val list = portal?.attendance ?: emptyList()
+        Triple(
+            list.count { it.status.equals("present", true) },
+            list.count { it.status.equals("absent", true) },
+            list.size
+        )
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -159,27 +166,10 @@ fun StudentPortalScreen(
                                 Icon(Icons.Default.Notifications, null, tint = WebColors.Slate500)
                             }
                         }
-                        IconButton(onClick = { onNavigate(Routes.SETTINGS) }) { Icon(Icons.Default.Settings, null, tint = WebColors.Slate500) }
-                    }
-                }
-            },
-            bottomBar = {
-                Surface(color = Color.White.copy(alpha = 0.95f), shadowElevation = 8.dp) {
-                    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp)) {
-                        studentBottom.forEachIndexed { i, item ->
-                            val active = i == 0
-                            val tint = if (active) WebColors.Emerald700 else WebColors.Slate500
-                            Column(
-                                Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-                                    .clickable(enabled = item.route != null && !active) { onNavigate(item.route!!) },
-                                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
-                            ) {
-                                Box(Modifier.clip(RoundedCornerShape(8.dp)).background(if (active) WebColors.Emerald50 else Color.Transparent).padding(4.dp)) {
-                                    Icon(item.icon, null, tint = tint, modifier = Modifier.size(20.dp))
-                                }
-                                Text(stringResource(item.labelRes), fontSize = 10.sp, color = tint, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
-                            }
+                        IconButton(onClick = { viewModel.loadStudentPortal(forceRefresh = true) }) {
+                            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.portal_refresh), tint = WebColors.Slate500)
                         }
+                        IconButton(onClick = { onNavigate(Routes.SETTINGS) }) { Icon(Icons.Default.Settings, null, tint = WebColors.Slate500) }
                     }
                 }
             }
@@ -196,7 +186,11 @@ fun StudentPortalScreen(
                         }
                     }
                 }
-                if (state.isLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600) }
+                if (state.isLoading && portal == null) {
+                    item { PortalSkeleton() }
+                } else if (state.isLoading) {
+                    item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600) }
+                }
                 state.error?.let { err ->
                     item {
                         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF1F2)).padding(10.dp)) {
@@ -256,9 +250,9 @@ fun StudentPortalScreen(
                     }
 
                     // KPI cards
-                    val present = portal.attendance.count { it.status.equals("present", true) }
-                    val absent = portal.attendance.count { it.status.equals("absent", true) }
-                    val total = portal.attendance.size
+                    val present = attendanceCounts.first
+                    val absent = attendanceCounts.second
+                    val total = attendanceCounts.third
                     val pct = if (total > 0) present * 100 / total else 0
                     val paid = portal.total_paid
                     val due = portal.total_due
@@ -305,7 +299,7 @@ fun StudentPortalScreen(
                     item {
                         Text(stringResource(R.string.portal_quick_menu), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate800)
                     }
-                    items(quickItems.chunked(2)) { row ->
+                    items(quickItemRows) { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             row.forEach { q ->
                                 Surface(

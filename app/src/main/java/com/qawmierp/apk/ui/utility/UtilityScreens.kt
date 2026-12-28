@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.utility
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -215,7 +217,7 @@ fun FeesScreen(
     onBack: () -> Unit,
     viewModel: UtilityViewModel = hiltViewModel()
 ) {
-    val state by viewModel.feesState.collectAsState()
+    val state by viewModel.feesState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { viewModel.loadFees() }
 
@@ -287,7 +289,7 @@ fun NotificationsScreen(
     onBack: () -> Unit,
     viewModel: UtilityViewModel = hiltViewModel()
 ) {
-    val state by viewModel.notificationsState.collectAsState()
+    val state by viewModel.notificationsState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { viewModel.loadNotifications() }
 
@@ -340,8 +342,8 @@ fun SettingsScreen(
     viewModel: UtilityViewModel = hiltViewModel()
 ) {
     val session = viewModel.sessionManager
-    val currentLang by session.languageFlow.collectAsState()
-    val changePasswordState by viewModel.changePasswordState.collectAsState()
+    val currentLang by session.languageFlow.collectAsStateWithLifecycle()
+    val changePasswordState by viewModel.changePasswordState.collectAsStateWithLifecycle()
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }

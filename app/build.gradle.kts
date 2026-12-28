@@ -38,6 +38,18 @@ android {
         debug {
             isMinifyEnabled = false
         }
+        // Batch 27 B1: release-mode build for on-device verification —
+        // minified + shrunk, not debuggable (so HttpLogging BODY stays off,
+        // see NetworkModule), signed with the debug key so it installs over
+        // the debug APK. Release signing is untouched.
+        create("internal") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
     }
 
     compileOptions {
@@ -64,6 +76,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)

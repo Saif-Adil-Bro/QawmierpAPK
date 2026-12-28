@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.dashboard
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -25,6 +27,7 @@ import com.qawmierp.apk.core.i18n.formatBanglaCurrency
 import com.qawmierp.apk.core.i18n.toBanglaNumber
 import com.qawmierp.apk.core.i18n.translateRoleToBangla
 import com.qawmierp.apk.ui.components.AdminPanelHeader
+import com.qawmierp.apk.ui.components.PortalSkeleton
 import com.qawmierp.apk.ui.components.ResponsiveGrid
 import com.qawmierp.apk.ui.navigation.Routes
 import java.text.SimpleDateFormat
@@ -67,18 +70,17 @@ fun AdminDashboardScreen(
     onNavigate: (String) -> Unit,
     viewModel: AdminDashboardViewModel = hiltViewModel()
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
     var financeScope by remember { mutableStateOf("total") }
-    var now by remember { mutableStateOf(Date()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            kotlinx.coroutines.delay(60_000L)
-            now = Date()
-        }
+
+    // KPI lists remembered on the dashboard data, not rebuilt per recomposition.
+    val academicKpis = remember(state.dashboard) {
+        state.dashboard?.let { buildAcademicKpis(it) } ?: emptyList()
     }
-    val dateStr = remember(now) { SimpleDateFormat("EEEE, dd MMMM yyyy", Locale("bn", "BD")).format(now) }
-    val timeStr = remember(now) { SimpleDateFormat("hh:mm a", Locale("bn", "BD")).format(now) }
+    val financeKpis = remember(state.dashboard, financeScope) {
+        state.dashboard?.let { buildFinanceKpis(it, financeScope) } ?: emptyList()
+    }
 
     Scaffold(
         topBar = {
@@ -86,7 +88,7 @@ fun AdminDashboardScreen(
                 madrasaName = state.madrasaName,
                 userFullName = state.userFullName,
                 userRole = state.userRole,
-                onRefresh = { viewModel.loadDashboard() },
+                onRefresh = { viewModel.loadDashboard(forceRefresh = true) },
                 onNavigate = onNavigate
             )
         }
@@ -105,53 +107,7 @@ fun AdminDashboardScreen(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Default.Apartment, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color(0xFF059669))
-                                    Text(state.madrasaName, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF059669))
-                                    Text(dateStr, style = MaterialTheme.typography.labelSmall)
-                                }
-                            }
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                                shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFFF59E0B))
-                                    Text(timeStr, style = MaterialTheme.typography.labelSmall)
-                                }
-                            }
-                        }
+                        HeroMetaChips(state.madrasaName)
 
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
@@ -254,7 +210,9 @@ fun AdminDashboardScreen(
                 }
             }
 
-            if (state.isLoading) {
+            if (state.isLoading && state.dashboard == null) {
+                item { PortalSkeleton() }
+            } else if (state.isLoading) {
                 item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
             }
 
@@ -267,16 +225,6 @@ fun AdminDashboardScreen(
             }
 
             state.dashboard?.let { d ->
-                val totalMarked = d.today_present + d.today_absent
-                val attendancePct = if (totalMarked > 0) ((d.today_present.toFloat() / totalMarked) * 100).toInt() else 0
-
-                val academicKpis = listOf(
-                    KpiItem(AppStrings.get(R.string.dash_total_students), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.students_count)), Icons.Default.School, Color(0xFFECFDF5), Color(0xFF059669), AppStrings.get(R.string.dash_all_students), Routes.STUDENTS),
-                    KpiItem(AppStrings.get(R.string.dash_teachers_staff), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.teachers_count)), Icons.Default.People, Color(0xFFF0F9FF), Color(0xFF0284C7), AppStrings.get(R.string.dash_teachers_staff), Routes.OPERATIONS),
-                    KpiItem(AppStrings.get(R.string.dash_active_classes), AppStrings.get(R.string.dash_class_count, toBanglaNumber(d.classes_count)), Icons.Default.MenuBook, Color(0xFFFFFBEB), Color(0xFFD97706), AppStrings.get(R.string.dash_classes_and_sabak), Routes.HIFZ_KITAB),
-                    KpiItem(AppStrings.get(R.string.dash_todays_attendance), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.today_present)), Icons.Default.HowToReg, Color(0xFFF0FDFA), Color(0xFF0D9488), AppStrings.get(R.string.dash_rate_percent, toBanglaNumber(attendancePct)), Routes.ATTENDANCE, attendancePct)
-                )
-
                 // 3. Academic & Attendance Header + Finance Scope Toggle
                 item {
                     Row(
@@ -299,47 +247,6 @@ fun AdminDashboardScreen(
                 }
 
                 // 4. Financial Highlight Strip (3 Columns)
-                val activeIncome = if (financeScope == "today") d.today_income else d.total_income
-                val activeExpense = if (financeScope == "today") d.today_expense else d.total_expense
-                val activeNet = activeIncome - activeExpense
-                val savingsRate = if (activeIncome > 0) ((activeNet / activeIncome) * 100).toInt() else 0
-
-                val financeKpis = listOf(
-                    FinanceKpiItem(
-                        title = if (financeScope == "today") AppStrings.get(R.string.dash_todays_total_income) else AppStrings.get(R.string.dash_total_income_fund),
-                        badgeText = AppStrings.get(R.string.dash_income),
-                        badgeBg = Color(0xFFECFDF5),
-                        badgeTint = Color(0xFF047857),
-                        amount = formatBanglaCurrency(activeIncome),
-                        amountColor = Color(0xFF059669),
-                        subtitle = if (financeScope == "today") AppStrings.get(R.string.dash_todays_fee_donation) else AppStrings.get(R.string.dash_todays_collection, formatBanglaCurrency(d.today_income)),
-                        actionLabel = AppStrings.get(R.string.dash_history_link),
-                        route = Routes.FINANCE
-                    ),
-                    FinanceKpiItem(
-                        title = if (financeScope == "today") AppStrings.get(R.string.dash_todays_total_expense) else AppStrings.get(R.string.dash_total_expense_boarding),
-                        badgeText = AppStrings.get(R.string.dash_expense),
-                        badgeBg = Color(0xFFFFF1F2),
-                        badgeTint = Color(0xFFBE123C),
-                        amount = formatBanglaCurrency(activeExpense),
-                        amountColor = Color(0xFFE11D48),
-                        subtitle = if (financeScope == "today") AppStrings.get(R.string.dash_todays_general_expense) else AppStrings.get(R.string.dash_total_institutional_expense),
-                        actionLabel = null,
-                        route = Routes.FINANCE
-                    ),
-                    FinanceKpiItem(
-                        title = if (financeScope == "today") AppStrings.get(R.string.dash_todays_net_surplus) else AppStrings.get(R.string.dash_net_fund_balance),
-                        badgeText = if (activeNet >= 0) AppStrings.get(R.string.dash_surplus) else AppStrings.get(R.string.dash_deficit),
-                        badgeBg = if (activeNet >= 0) Color(0xFFF0F9FF) else Color(0xFFFFFBEB),
-                        badgeTint = if (activeNet >= 0) Color(0xFF0369A1) else Color(0xFFB45309),
-                        amount = formatBanglaCurrency(kotlin.math.abs(activeNet)),
-                        amountColor = if (activeNet >= 0) Color(0xFF0284C7) else Color(0xFFD97706),
-                        subtitle = if (activeIncome > 0) AppStrings.get(R.string.dash_income_expense_ratio, toBanglaNumber(savingsRate)) else AppStrings.get(R.string.dash_financial_overview),
-                        actionLabel = AppStrings.get(R.string.dash_accounting_link),
-                        route = Routes.FINANCE
-                    )
-                )
-
                 item {
                     ResponsiveGrid(items = financeKpis, maxColumnsTablet = 3) { item, mod ->
                         WebStyleFinanceCard(item, mod) { onNavigate(item.route) }
@@ -385,6 +292,63 @@ fun AdminDashboardScreen(
             }
         }
     }
+}
+
+private fun buildAcademicKpis(d: com.qawmierp.apk.core.network.dto.DashboardDto): List<KpiItem> {
+    val totalMarked = d.today_present + d.today_absent
+    val attendancePct = if (totalMarked > 0) ((d.today_present.toFloat() / totalMarked) * 100).toInt() else 0
+
+    val academicKpis = listOf(
+        KpiItem(AppStrings.get(R.string.dash_total_students), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.students_count)), Icons.Default.School, Color(0xFFECFDF5), Color(0xFF059669), AppStrings.get(R.string.dash_all_students), Routes.STUDENTS),
+        KpiItem(AppStrings.get(R.string.dash_teachers_staff), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.teachers_count)), Icons.Default.People, Color(0xFFF0F9FF), Color(0xFF0284C7), AppStrings.get(R.string.dash_teachers_staff), Routes.OPERATIONS),
+        KpiItem(AppStrings.get(R.string.dash_active_classes), AppStrings.get(R.string.dash_class_count, toBanglaNumber(d.classes_count)), Icons.Default.MenuBook, Color(0xFFFFFBEB), Color(0xFFD97706), AppStrings.get(R.string.dash_classes_and_sabak), Routes.HIFZ_KITAB),
+        KpiItem(AppStrings.get(R.string.dash_todays_attendance), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.today_present)), Icons.Default.HowToReg, Color(0xFFF0FDFA), Color(0xFF0D9488), AppStrings.get(R.string.dash_rate_percent, toBanglaNumber(attendancePct)), Routes.ATTENDANCE, attendancePct)
+    )
+    return academicKpis
+}
+
+private fun buildFinanceKpis(d: com.qawmierp.apk.core.network.dto.DashboardDto, financeScope: String): List<FinanceKpiItem> {
+    val activeIncome = if (financeScope == "today") d.today_income else d.total_income
+    val activeExpense = if (financeScope == "today") d.today_expense else d.total_expense
+    val activeNet = activeIncome - activeExpense
+    val savingsRate = if (activeIncome > 0) ((activeNet / activeIncome) * 100).toInt() else 0
+
+    val financeKpis = listOf(
+        FinanceKpiItem(
+            title = if (financeScope == "today") AppStrings.get(R.string.dash_todays_total_income) else AppStrings.get(R.string.dash_total_income_fund),
+            badgeText = AppStrings.get(R.string.dash_income),
+            badgeBg = Color(0xFFECFDF5),
+            badgeTint = Color(0xFF047857),
+            amount = formatBanglaCurrency(activeIncome),
+            amountColor = Color(0xFF059669),
+            subtitle = if (financeScope == "today") AppStrings.get(R.string.dash_todays_fee_donation) else AppStrings.get(R.string.dash_todays_collection, formatBanglaCurrency(d.today_income)),
+            actionLabel = AppStrings.get(R.string.dash_history_link),
+            route = Routes.FINANCE
+        ),
+        FinanceKpiItem(
+            title = if (financeScope == "today") AppStrings.get(R.string.dash_todays_total_expense) else AppStrings.get(R.string.dash_total_expense_boarding),
+            badgeText = AppStrings.get(R.string.dash_expense),
+            badgeBg = Color(0xFFFFF1F2),
+            badgeTint = Color(0xFFBE123C),
+            amount = formatBanglaCurrency(activeExpense),
+            amountColor = Color(0xFFE11D48),
+            subtitle = if (financeScope == "today") AppStrings.get(R.string.dash_todays_general_expense) else AppStrings.get(R.string.dash_total_institutional_expense),
+            actionLabel = null,
+            route = Routes.FINANCE
+        ),
+        FinanceKpiItem(
+            title = if (financeScope == "today") AppStrings.get(R.string.dash_todays_net_surplus) else AppStrings.get(R.string.dash_net_fund_balance),
+            badgeText = if (activeNet >= 0) AppStrings.get(R.string.dash_surplus) else AppStrings.get(R.string.dash_deficit),
+            badgeBg = if (activeNet >= 0) Color(0xFFF0F9FF) else Color(0xFFFFFBEB),
+            badgeTint = if (activeNet >= 0) Color(0xFF0369A1) else Color(0xFFB45309),
+            amount = formatBanglaCurrency(kotlin.math.abs(activeNet)),
+            amountColor = if (activeNet >= 0) Color(0xFF0284C7) else Color(0xFFD97706),
+            subtitle = if (activeIncome > 0) AppStrings.get(R.string.dash_income_expense_ratio, toBanglaNumber(savingsRate)) else AppStrings.get(R.string.dash_financial_overview),
+            actionLabel = AppStrings.get(R.string.dash_accounting_link),
+            route = Routes.FINANCE
+        )
+    )
+    return financeKpis
 }
 
 @Composable
@@ -541,6 +505,72 @@ private fun ActionTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+}
+
+/**
+ * Madrasa/date/time chips with their own minute clock (Batch 27 B4):
+ * the 60s tick recomposes only these chips, not the whole dashboard.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HeroMetaChips(madrasaName: String) {
+    var now by remember { mutableStateOf(Date()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000L)
+            now = Date()
+        }
+    }
+    val dateStr = remember(now) { SimpleDateFormat("EEEE, dd MMMM yyyy", Locale("bn", "BD")).format(now) }
+    val timeStr = remember(now) { SimpleDateFormat("hh:mm a", Locale("bn", "BD")).format(now) }
+
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Apartment, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color(0xFF059669))
+                Text(madrasaName, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF059669))
+                Text(dateStr, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFFF59E0B))
+                Text(timeStr, style = MaterialTheme.typography.labelSmall)
+            }
         }
     }
 }

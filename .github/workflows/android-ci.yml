@@ -48,3 +48,14 @@ jobs:
         with:
           name: qawmierp-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      # Batch 27 B1: release-mode (minified, not debuggable) APK for
+      # on-device verification at real speed.
+      - name: Build Internal APK
+        run: gradle assembleInternal
+
+      - name: Upload Internal APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: qawmierp-internal-apk
+          path: app/build/outputs/apk/internal/app-internal.apk

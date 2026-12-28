@@ -1,5 +1,7 @@
 package com.qawmierp.apk
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import android.content.ContextWrapper
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -7,7 +9,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -27,8 +28,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val lang by sessionManager.languageFlow.collectAsState()
-            val sessionExpired by sessionManager.sessionExpiredFlow.collectAsState()
+            val lang by sessionManager.languageFlow.collectAsStateWithLifecycle()
+            val sessionExpired by sessionManager.sessionExpiredFlow.collectAsStateWithLifecycle()
 
             val localizedActivityContext = remember(lang) {
                 val locale = Locale(lang)

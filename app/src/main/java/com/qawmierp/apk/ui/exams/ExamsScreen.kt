@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.exams
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -21,7 +23,7 @@ fun ExamsScreen(
     onBack: () -> Unit,
     viewModel: ExamsViewModel = hiltViewModel()
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableIntStateOf(0) }
     var showLeaveDialog by remember { mutableStateOf(false) }
 

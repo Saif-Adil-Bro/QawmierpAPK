@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.portal
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,7 +38,7 @@ private fun StudentPageFrame(
     viewModel: PortalViewModel,
     content: LazyColumnScopeBuilder
 ) {
-    val state by viewModel.studentState.collectAsState()
+    val state by viewModel.studentState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.loadStudentPortal() }
 
     Scaffold(

@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.portal
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -131,7 +133,7 @@ fun TeacherLeaveScreen(
     onBack: () -> Unit,
     viewModel: TeacherLeaveViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var type by remember { mutableStateOf("CASUAL") }
     var fromDate by remember { mutableStateOf("") }
     var toDate by remember { mutableStateOf("") }
@@ -395,7 +397,7 @@ private fun RoutineFrame(
 
 @Composable
 fun TeacherRoutineScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltViewModel()) {
-    val state by viewModel.teacherState.collectAsState()
+    val state by viewModel.teacherState.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.loadTeacherPortal() }
     RoutineFrame(
         title = stringResource(R.string.portal_weekly_class_routine),
@@ -408,7 +410,7 @@ fun TeacherRoutineScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltVi
 
 @Composable
 fun StudentRoutineScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltViewModel()) {
-    val state by viewModel.studentState.collectAsState()
+    val state by viewModel.studentState.collectAsStateWithLifecycle()
     // Reloads with the guardian's selected child (SessionManager).
     LaunchedEffect(Unit) { viewModel.loadStudentPortal() }
     RoutineFrame(
