@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun <T> ResponsiveGrid(
     items: List<T>,
-    spacing: Dp = 10.dp,
+    spacing: Dp = 12.dp,
     maxColumnsTablet: Int = 4,
     modifier: Modifier = Modifier,
     itemContent: @Composable (T, Modifier) -> Unit
@@ -24,7 +24,7 @@ fun <T> ResponsiveGrid(
         val columns = when {
             maxWidth < 340.dp -> 1
             maxWidth < 600.dp -> 2
-            else -> maxColumnsTablet
+            else -> maxColumnsTablet.coerceAtLeast(1)
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(spacing)) {

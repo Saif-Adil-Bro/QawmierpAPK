@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.i18n.AppStrings
@@ -21,7 +20,6 @@ import com.qawmierp.apk.core.network.dto.ExamResultDto
 import com.qawmierp.apk.core.network.dto.NooraniProgressRequest
 import com.qawmierp.apk.core.network.dto.SyllabusDto
 import com.qawmierp.apk.core.network.dto.SyllabusRequest
-import com.qawmierp.apk.ui.portal.WebColors
 
 private val assignmentTypes get() = listOf(
     "HOMEWORK" to AppStrings.get(R.string.p2_assignment_type_homework),
@@ -105,14 +103,16 @@ fun TeacherAssignmentsScreen(
                     P2Dropdown(stringResource(R.string.p2_type), assignmentTypes, type, { type = it })
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
+                            modifier = Modifier.heightIn(min = 48.dp),
                             selected = targetType == "CLASS",
                             onClick = { targetType = "CLASS" },
-                            label = { Text(stringResource(R.string.p2_whole_class), fontSize = 11.sp) }
+                            label = { Text(stringResource(R.string.p2_whole_class), style = MaterialTheme.typography.labelMedium) }
                         )
                         FilterChip(
+                            modifier = Modifier.heightIn(min = 48.dp),
                             selected = targetType == "STUDENT",
                             onClick = { targetType = "STUDENT" },
-                            label = { Text(stringResource(R.string.p2_one_student), fontSize = 11.sp) }
+                            label = { Text(stringResource(R.string.p2_one_student), style = MaterialTheme.typography.labelMedium) }
                         )
                     }
                     P2Dropdown(
@@ -182,7 +182,7 @@ fun TeacherAssignmentsScreen(
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         item.title, Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
                     P2Pill(statusBn(item.status))
                 }
@@ -193,11 +193,11 @@ fun TeacherAssignmentsScreen(
                     item.student_name,
                     item.due_date?.let { stringResource(R.string.p2_due_value, bnDigits(it)) }
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 item.description?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, fontSize = 12.sp, color = WebColors.Slate800)
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
-                TextButton(onClick = { openForm(item) }) { Text(stringResource(R.string.p2_edit)) }
+                TextButton(onClick = { openForm(item) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.p2_edit)) }
             }
         }
     }
@@ -313,7 +313,7 @@ fun TeacherSyllabusScreen(
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         item.displayTitle, Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
                     P2Pill(statusBn(item.status))
                 }
@@ -325,11 +325,11 @@ fun TeacherSyllabusScreen(
                     if (item.chapters.isNotEmpty())
                         stringResource(R.string.p2_chapters_value, bnDigits(item.chapters.size.toString())) else null
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 item.description?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, fontSize = 12.sp, color = WebColors.Slate800)
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
-                TextButton(onClick = { openForm(item) }) { Text(stringResource(R.string.p2_edit)) }
+                TextButton(onClick = { openForm(item) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.p2_edit)) }
             }
         }
     }
@@ -430,7 +430,7 @@ fun TeacherMarksScreen(
                     )
                 }
                 if (editing != null) {
-                    TextButton(onClick = { editing = null }) { Text(stringResource(R.string.p2_cancel_editing)) }
+                    TextButton(onClick = { editing = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.p2_cancel_editing)) }
                 }
             }
         }
@@ -443,7 +443,7 @@ fun TeacherMarksScreen(
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         result.displayStudentName, Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
                     P2Pill("${fmtNum(result.marks_obtained)} / ${fmtNum(result.total_marks)}")
                 }
@@ -453,8 +453,8 @@ fun TeacherMarksScreen(
                     result.students?.rollText?.let { stringResource(R.string.p2_roll_value, bnDigits(it)) },
                     result.remarks
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
-                TextButton(onClick = {
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
                     editing = result
                     examId = result.exam_id
                     studentId = result.student_id
@@ -527,7 +527,7 @@ fun NooraniProgressScreen(
                 if (selectedId != null && progress == null && !state.isLoading) {
                     Text(
                         stringResource(R.string.p2_noorani_not_recorded),
-                        fontSize = 12.sp, color = WebColors.Slate500
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 progress?.let {
@@ -541,7 +541,7 @@ fun NooraniProgressScreen(
                                 bnDigits(it.completedTakhtis.size.toString())
                             ) +
                             evaluationBn(it.evaluationStatus),
-                        fontSize = 12.sp, color = WebColors.Slate800
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -565,10 +565,11 @@ fun NooraniProgressScreen(
                             .map { it to evaluationBn(it) },
                         evaluation, { evaluation = it }
                     )
-                    Text(stringResource(R.string.p2_completed_takhtis_hint), fontSize = 12.sp, color = WebColors.Slate500)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.p2_completed_takhtis_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         state.curriculum.takhtis.forEach { takhti ->
                             FilterChip(
+                                modifier = Modifier.heightIn(min = 48.dp),
                                 selected = takhti.id in completed,
                                 onClick = {
                                     completed = if (takhti.id in completed)
@@ -577,22 +578,23 @@ fun NooraniProgressScreen(
                                 label = {
                                     Text(
                                         takhti.numberBangla ?: bnDigits(takhti.id.toString()),
-                                        fontSize = 11.sp
+                                        style = MaterialTheme.typography.labelMedium
                                     )
                                 }
                             )
                         }
                     }
-                    Text(stringResource(R.string.p2_makhraj_weakness_hint), fontSize = 12.sp, color = WebColors.Slate500)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.p2_makhraj_weakness_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         state.curriculum.makharij.forEach { makhraj ->
                             FilterChip(
+                                modifier = Modifier.heightIn(min = 48.dp),
                                 selected = makhraj.id in weaknesses,
                                 onClick = {
                                     weaknesses = if (makhraj.id in weaknesses)
                                         weaknesses - makhraj.id else weaknesses + makhraj.id
                                 },
-                                label = { Text(makhraj.name, fontSize = 11.sp) }
+                                label = { Text(makhraj.name, style = MaterialTheme.typography.labelMedium) }
                             )
                         }
                     }
@@ -622,15 +624,15 @@ fun NooraniProgressScreen(
                     Text(
                         "${takhti.numberBangla ?: bnDigits(takhti.id.toString())}. ${takhti.title}",
                         Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
                     if (takhti.id in completed) P2Pill(stringResource(R.string.p2_status_completed))
                 }
                 takhti.arabicExample?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, fontSize = 14.sp, color = WebColors.Slate800)
+                    Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                 }
                 takhti.description?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, fontSize = 11.sp, color = WebColors.Slate500)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -639,14 +641,14 @@ fun NooraniProgressScreen(
             P2Card {
                 Text(
                     makhraj.name,
-                    fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                    style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                 )
                 val sub = listOfNotNull(
                     makhraj.lettersArabic,
                     makhraj.organ,
                     makhraj.description
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

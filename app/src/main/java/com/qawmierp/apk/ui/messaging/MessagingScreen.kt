@@ -2,7 +2,9 @@ package com.qawmierp.apk.ui.messaging
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,11 +15,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -39,7 +41,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -55,19 +59,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.ConversationDto
 import com.qawmierp.apk.ui.p2.bnDigits
 import com.qawmierp.apk.ui.components.ListSkeleton
-import com.qawmierp.apk.ui.portal.WebColors
+import com.qawmierp.apk.ui.components.QawmiTopBar
 
 /** "2026-12-27T04:30:00Z" → "২৭/১২ ১০:৩০" (local-ish, digits in Bangla). */
 fun shortTime(iso: String?): String {
@@ -111,41 +113,32 @@ fun MessagingScreen(
     }
 
     Scaffold(
-        containerColor = WebColors.Slate50,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(color = Color.White, shadowElevation = 1.dp) {
-                Row(
-                    Modifier.fillMaxWidth().statusBarsPadding()
-                        .padding(horizontal = 4.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = WebColors.Slate800)
-                    }
-                    Text(
-                        stringResource(R.string.misc_messages), fontWeight = FontWeight.Bold, fontSize = 15.sp,
-                        color = WebColors.Slate900, modifier = Modifier.weight(1f)
-                    )
+            QawmiTopBar(
+                title = stringResource(R.string.misc_messages),
+                onBack = onBack,
+                actions = {
                     if (state.totalUnread > 0) {
                         Badge { Text(bnDigits(state.totalUnread.toString())) }
                         Spacer(Modifier.width(12.dp))
                     }
                 }
-            }
+            )
         },
         floatingActionButton = {
             if (!state.isTeacher && state.selectedStudentId != null) {
                 FloatingActionButton(
                     onClick = { showPicker = true; viewModel.loadTeachers() },
-                    containerColor = WebColors.Emerald600, contentColor = Color.White
+                    containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary
                 ) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.misc_new_conversation)) }
             }
         }
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!state.isTeacher && state.children.size > 1) {
                 item {
@@ -153,17 +146,22 @@ fun MessagingScreen(
                         state.children.forEach { child ->
                             val selected = child.id == state.selectedStudentId
                             Surface(
-                                shape = RoundedCornerShape(50),
-                                color = if (selected) WebColors.Emerald600 else Color.White,
+                                shape = RoundedCornerShape(percent = 50),
+                                color = if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier.clickable {
                                     viewModel.selectChild(child.id)
                                 }
                             ) {
                                 Text(
                                     child.full_name,
-                                    color = if (selected) Color.White else WebColors.Slate800,
-                                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                                    color = if (selected) MaterialTheme.colorScheme.onPrimary
+                                    else MaterialTheme.colorScheme.onSurface,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                        .padding(horizontal = 16.dp, vertical = 12.dp)
                                 )
                             }
                         }
@@ -173,14 +171,15 @@ fun MessagingScreen(
             if (state.isLoading && state.conversations.isEmpty()) {
                 item { ListSkeleton() }
             } else if (state.isLoading) {
-                item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600) }
+                item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.primaryContainer) }
             }
             state.error?.let { err ->
                 item {
-                    Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFFFF1F2)) {
+                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.errorContainer) {
                         Text(
-                            err, color = Color(0xFFBE123C), fontSize = 13.sp,
-                            modifier = Modifier.padding(12.dp)
+                            err, color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(16.dp)
                         )
                     }
                 }
@@ -191,12 +190,12 @@ fun MessagingScreen(
                         Modifier.fillMaxWidth().padding(vertical = 48.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(stringResource(R.string.misc_no_conversations_yet), fontWeight = FontWeight.Bold, color = WebColors.Slate800)
-                        Spacer(Modifier.height(6.dp))
+                        Text(stringResource(R.string.misc_no_conversations_yet), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        Spacer(Modifier.height(8.dp))
                         Text(
                             if (state.isTeacher) stringResource(R.string.misc_guardian_message_hint)
                             else stringResource(R.string.misc_start_message_hint),
-                            fontSize = 13.sp, color = WebColors.Slate500
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -214,52 +213,54 @@ fun MessagingScreen(
             text = {
                 Column {
                     if (state.teachersLoading) {
-                        CircularProgressIndicator(color = WebColors.Emerald600)
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     } else if (state.teachers.isEmpty()) {
                         Text(
                             stringResource(R.string.misc_no_teacher_list_hint),
-                            fontSize = 13.sp, color = WebColors.Slate500
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     state.teachers.forEach { teacher ->
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
                                 .clickable(enabled = !state.creating) {
                                     showPicker = false
                                     viewModel.createConversation(teacher.user_id)
                                 }
-                                .padding(vertical = 10.dp, horizontal = 6.dp),
+                                .heightIn(min = 48.dp)
+                                .padding(vertical = 12.dp, horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Person, null, tint = WebColors.Emerald700)
-                            Spacer(Modifier.width(10.dp))
+                            Icon(Icons.Default.Person, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                            Spacer(Modifier.width(12.dp))
                             Column {
-                                Text(teacher.name, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text(teacher.role_label, fontSize = 12.sp, color = WebColors.Slate500)
+                                Text(teacher.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                Text(teacher.role_label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
                             .clickable(enabled = !state.creating) {
                                 showPicker = false
                                 viewModel.createConversation(null)
                             }
-                            .padding(vertical = 10.dp, horizontal = 6.dp),
+                            .heightIn(min = 48.dp)
+                            .padding(vertical = 12.dp, horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Business, null, tint = WebColors.Emerald700)
-                        Spacer(Modifier.width(10.dp))
+                        Icon(Icons.Default.Business, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(12.dp))
                         Column {
-                            Text(stringResource(R.string.misc_madrasa_office), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Text(stringResource(R.string.misc_message_office), fontSize = 12.sp, color = WebColors.Slate500)
+                            Text(stringResource(R.string.misc_madrasa_office), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.misc_message_office), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { showPicker = false }) { Text(stringResource(R.string.misc_close)) }
+                TextButton(onClick = { showPicker = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.misc_close)) }
             }
         )
     }
@@ -273,19 +274,23 @@ private fun ConversationRow(
 ) {
     val name = conv.counterpartName(myUserId)
     Surface(
-        shape = RoundedCornerShape(14.dp), color = Color.White,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth().clickable { onClick() }
     ) {
         Row(
-            Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically
+            Modifier.heightIn(min = 48.dp).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                Modifier.size(44.dp).clip(CircleShape).background(WebColors.Emerald50),
+                Modifier.size(48.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    name.take(1), color = WebColors.Emerald700,
-                    fontWeight = FontWeight.Bold, fontSize = 17.sp
+                    name.take(1), color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
                 )
             }
             Spacer(Modifier.width(12.dp))
@@ -294,21 +299,28 @@ private fun ConversationRow(
                     Text(
                         name, fontWeight = if (conv.unread_count > 0) FontWeight.Bold
                         else FontWeight.SemiBold,
-                        fontSize = 14.sp, color = WebColors.Slate900,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    Text(shortTime(conv.last_message_at), fontSize = 11.sp, color = WebColors.Slate400)
+                    Text(
+                        shortTime(conv.last_message_at),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Text(
                     "${conv.student_name} • ${conv.class_name}",
-                    fontSize = 11.sp, color = WebColors.Emerald700, maxLines = 1
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary, maxLines = 1
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         conv.last_message_preview ?: stringResource(R.string.misc_start_conversation),
-                        fontSize = 13.sp,
-                        color = if (conv.unread_count > 0) WebColors.Slate800 else WebColors.Slate500,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (conv.unread_count > 0) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (conv.unread_count > 0) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -344,41 +356,27 @@ private fun ThreadView(
     }
 
     Scaffold(
-        containerColor = WebColors.Slate50,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(color = Color.White, shadowElevation = 1.dp) {
-                Row(
-                    Modifier.fillMaxWidth().statusBarsPadding()
-                        .padding(horizontal = 4.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = WebColors.Slate800)
-                    }
-                    Column {
-                        Text(
-                            conversation.counterpartName(myUserId),
-                            fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WebColors.Slate900
-                        )
-                        Text(
-                            "${conversation.student_name} • ${conversation.class_name}",
-                            fontSize = 11.sp, color = WebColors.Slate500
-                        )
-                    }
-                }
-            }
+            QawmiTopBar(
+                title = conversation.counterpartName(myUserId),
+                subtitle = "${conversation.student_name} • ${conversation.class_name}",
+                onBack = onBack
+            )
         },
         bottomBar = {
             // Input stays above the app bottom nav (Scaffold padding) and
             // above the keyboard via imePadding — never under either.
-            Surface(color = Color.White, shadowElevation = 4.dp) {
-                Column(
-                    Modifier.fillMaxWidth().navigationBarsPadding().imePadding()
-                        .padding(horizontal = 10.dp, vertical = 8.dp)
-                ) {
+            Surface(color = MaterialTheme.colorScheme.surface) {
+                Column(Modifier.fillMaxWidth()) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Column(
+                        Modifier.fillMaxWidth().navigationBarsPadding().imePadding()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
                     error?.let {
-                        Text(it, color = Color(0xFFBE123C), fontSize = 12.sp)
-                        Spacer(Modifier.height(6.dp))
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                        Spacer(Modifier.height(8.dp))
                     }
                     Row(verticalAlignment = Alignment.Bottom) {
                         OutlinedTextField(
@@ -386,6 +384,7 @@ private fun ThreadView(
                             onValueChange = { input = it },
                             placeholder = { Text(stringResource(R.string.misc_write_message)) },
                             maxLines = 4,
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier.weight(1f)
                         )
                         Spacer(Modifier.width(8.dp))
@@ -397,17 +396,19 @@ private fun ThreadView(
                         ) {
                             if (isSending) {
                                 CircularProgressIndicator(
-                                    Modifier.size(22.dp), color = WebColors.Emerald600
+                                    Modifier.size(24.dp), color = MaterialTheme.colorScheme.primary
                                 )
                             } else {
                                 Icon(
                                     Icons.AutoMirrored.Filled.Send,
                                     contentDescription = stringResource(R.string.misc_send),
-                                    tint = if (input.isNotBlank()) WebColors.Emerald600
-                                    else WebColors.Slate400
+                                    tint = if (input.isNotBlank()) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(24.dp)
                                 )
                             }
                         }
+                    }
                     }
                 }
             }
@@ -416,20 +417,21 @@ private fun ThreadView(
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (isLoading && messages.isEmpty()) {
                 CircularProgressIndicator(
-                    Modifier.align(Alignment.Center), color = WebColors.Emerald600
+                    Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.primary
                 )
             } else if (messages.isEmpty()) {
                 Text(
                     stringResource(R.string.misc_no_messages_yet),
-                    color = WebColors.Slate500, fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.align(Alignment.Center).padding(24.dp)
                 )
             } else {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(messages, key = { it.id }) { msg ->
                         val mine = msg.sender_id == myUserId
@@ -437,33 +439,50 @@ private fun ThreadView(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start
                         ) {
+                            val bubbleShape = RoundedCornerShape(
+                                topStart = 16.dp, topEnd = 16.dp,
+                                bottomStart = if (mine) 16.dp else 4.dp,
+                                bottomEnd = if (mine) 4.dp else 16.dp
+                            )
                             Column(
                                 Modifier.widthIn(max = 300.dp)
-                                    .clip(
-                                        RoundedCornerShape(
-                                            topStart = 16.dp, topEnd = 16.dp,
-                                            bottomStart = if (mine) 16.dp else 4.dp,
-                                            bottomEnd = if (mine) 4.dp else 16.dp
+                                    .clip(bubbleShape)
+                                    .background(
+                                        if (mine) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.surface
+                                    )
+                                    .then(
+                                        if (mine) Modifier
+                                        else Modifier.border(
+                                            1.dp,
+                                            MaterialTheme.colorScheme.outlineVariant,
+                                            bubbleShape
                                         )
                                     )
-                                    .background(if (mine) WebColors.Emerald600 else Color.White)
-                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
                             ) {
                                 if (!mine && msg.sender_name.isNotBlank()) {
                                     Text(
-                                        msg.sender_name, fontSize = 11.sp,
+                                        msg.sender_name,
+                                        style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = WebColors.Emerald700
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                                 Text(
                                     msg.deleted_at?.let { AppStrings.get(R.string.misc_message_deleted) } ?: msg.body,
-                                    fontSize = 14.sp,
-                                    color = if (mine) Color.White else WebColors.Slate800
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = if (mine) MaterialTheme.colorScheme.onPrimary
+                                    else MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    shortTime(msg.created_at), fontSize = 10.sp,
-                                    color = if (mine) WebColors.Emerald300 else WebColors.Slate400,
+                                    shortTime(msg.created_at),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (mine) {
+                                        MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f)
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
                                     modifier = Modifier.align(Alignment.End)
                                 )
                             }

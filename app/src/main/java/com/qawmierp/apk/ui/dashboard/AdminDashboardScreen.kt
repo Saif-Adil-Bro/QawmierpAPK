@@ -34,12 +34,28 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Categorical accent resolved to theme tokens at composition time. */
+private enum class Accent { Primary, Secondary, Tertiary, Error, Neutral }
+
+private data class AccentColors(val container: Color, val onContainer: Color, val strong: Color)
+
+@Composable
+private fun accentColors(accent: Accent): AccentColors {
+    val scheme = MaterialTheme.colorScheme
+    return when (accent) {
+        Accent.Primary -> AccentColors(scheme.primaryContainer, scheme.onPrimaryContainer, scheme.primary)
+        Accent.Secondary -> AccentColors(scheme.secondaryContainer, scheme.onSecondaryContainer, scheme.secondary)
+        Accent.Tertiary -> AccentColors(scheme.tertiaryContainer, scheme.onTertiaryContainer, scheme.tertiary)
+        Accent.Error -> AccentColors(scheme.errorContainer, scheme.onErrorContainer, scheme.error)
+        Accent.Neutral -> AccentColors(scheme.surfaceVariant, scheme.onSurfaceVariant, scheme.onSurfaceVariant)
+    }
+}
+
 private data class KpiItem(
     val title: String,
     val value: String,
     val icon: ImageVector,
-    val badgeBg: Color,
-    val badgeTint: Color,
+    val accent: Accent,
     val footerLabel: String,
     val route: String,
     val progressPct: Int? = null
@@ -48,10 +64,8 @@ private data class KpiItem(
 private data class FinanceKpiItem(
     val title: String,
     val badgeText: String,
-    val badgeBg: Color,
-    val badgeTint: Color,
+    val accent: Accent,
     val amount: String,
-    val amountColor: Color,
     val subtitle: String,
     val actionLabel: String?,
     val route: String
@@ -60,7 +74,7 @@ private data class FinanceKpiItem(
 private data class ModuleItem(
     val title: String,
     val icon: ImageVector,
-    val tint: Color,
+    val accent: Accent,
     val route: String
 )
 
@@ -98,18 +112,19 @@ fun AdminDashboardScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // 1. Contextual Hero Welcome Banner (Exact PremiumDashboardClient.tsx parity)
             item {
                 OutlinedCard(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
-                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         HeroMetaChips(state.madrasaName)
 
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = stringResource(R.string.dash_greeting_name, state.userFullName),
                                 style = MaterialTheme.typography.titleLarge,
@@ -121,21 +136,21 @@ fun AdminDashboardScreen(
                             ) {
                                 Text(
                                     text = stringResource(R.string.dash_realtime_summary),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Surface(
-                                    color = Color(0xFFECFDF5),
-                                    shape = RoundedCornerShape(6.dp),
-                                    border = BorderStroke(1.dp, Color(0xFFA7F3D0))
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    shape = RoundedCornerShape(percent = 50),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Default.VerifiedUser, contentDescription = null, modifier = Modifier.size(12.dp), tint = Color(0xFF047857))
-                                        Text(translateRoleToBangla(state.userRole), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = Color(0xFF047857))
+                                        Icon(Icons.Default.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                                        Text(translateRoleToBangla(state.userRole), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                                     }
                                 }
                             }
@@ -148,28 +163,30 @@ fun AdminDashboardScreen(
                         ) {
                             Button(
                                 onClick = { onNavigate(Routes.ATTENDANCE) },
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF059669), contentColor = Color.White)
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Icon(Icons.Default.CheckBox, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.dash_take_attendance), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                Icon(Icons.Default.CheckBox, contentDescription = null, modifier = Modifier.size(20.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.dash_take_attendance), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(
                                 onClick = { onNavigate(Routes.HIFZ_KITAB) },
-                                shape = RoundedCornerShape(12.dp)
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFF059669))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.dash_daily_reading_sabak), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.dash_daily_reading_sabak), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(
                                 onClick = { onNavigate(Routes.FEES) },
-                                shape = RoundedCornerShape(12.dp)
+                                shape = MaterialTheme.shapes.small,
+                                modifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Icon(Icons.Default.Payments, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFD97706))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(stringResource(R.string.dash_collect_fees), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                Icon(Icons.Default.Payments, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.secondary)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(stringResource(R.string.dash_collect_fees), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -187,7 +204,7 @@ fun AdminDashboardScreen(
                     placeholder = { Text(stringResource(R.string.dash_search_hint)) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -195,14 +212,19 @@ fun AdminDashboardScreen(
             state.searchResults?.let { results ->
                 if (results.students.isNotEmpty() || results.teachers.isNotEmpty()) {
                     item {
-                        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
-                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(stringResource(R.string.dash_search_results), fontWeight = FontWeight.Bold)
+                        OutlinedCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(stringResource(R.string.dash_search_results), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 results.students.take(3).forEach {
-                                    Text(stringResource(R.string.dash_search_student, it.full_name, toBanglaNumber(it.roll_number ?: "-")), style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.dash_search_student, it.full_name, toBanglaNumber(it.roll_number ?: "-")), style = MaterialTheme.typography.bodyMedium)
                                 }
                                 results.teachers.take(3).forEach {
-                                    Text(stringResource(R.string.dash_search_teacher, it.full_name), style = MaterialTheme.typography.bodySmall)
+                                    Text(stringResource(R.string.dash_search_teacher, it.full_name), style = MaterialTheme.typography.bodyMedium)
                                 }
                             }
                         }
@@ -218,8 +240,8 @@ fun AdminDashboardScreen(
 
             state.error?.let { err ->
                 item {
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
-                        Text(err, modifier = Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onErrorContainer)
+                    Card(shape = MaterialTheme.shapes.medium, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer)) {
+                        Text(err, modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
@@ -233,9 +255,9 @@ fun AdminDashboardScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(stringResource(R.string.dash_overall_stats), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterChip(selected = financeScope == "total", onClick = { financeScope = "total" }, label = { Text(stringResource(R.string.dash_total)) })
-                            FilterChip(selected = financeScope == "today", onClick = { financeScope = "today" }, label = { Text(stringResource(R.string.dash_todays)) })
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = financeScope == "total", onClick = { financeScope = "total" }, label = { Text(stringResource(R.string.dash_total)) }, modifier = Modifier.heightIn(min = 48.dp))
+                            FilterChip(selected = financeScope == "today", onClick = { financeScope = "today" }, label = { Text(stringResource(R.string.dash_todays)) }, modifier = Modifier.heightIn(min = 48.dp))
                         }
                     }
                 }
@@ -270,24 +292,24 @@ fun AdminDashboardScreen(
 
             item {
                 val modules = listOf(
-                    ModuleItem(stringResource(R.string.students), Icons.Default.People, Color(0xFF047857), Routes.STUDENTS),
-                    ModuleItem(stringResource(R.string.attendance), Icons.Default.FactCheck, Color(0xFF0F766E), Routes.ATTENDANCE),
-                    ModuleItem(stringResource(R.string.hifz_kitab), Icons.Default.MenuBook, Color(0xFF4338CA), Routes.HIFZ_KITAB),
-                    ModuleItem(stringResource(R.string.fees), Icons.Default.Payments, Color(0xFFB45309), Routes.FEES),
-                    ModuleItem(stringResource(R.string.dash_exams_leave), Icons.Default.Assignment, Color(0xFF7C3AED), Routes.EXAMS),
-                    ModuleItem(stringResource(R.string.dash_accounts_zakat), Icons.Default.AccountBalance, Color(0xFFBE123C), Routes.FINANCE),
-                    ModuleItem(stringResource(R.string.dash_boarding_library), Icons.Default.AdminPanelSettings, Color(0xFF334155), Routes.OPERATIONS),
-                    ModuleItem(stringResource(R.string.dash_teachers_staff), Icons.Default.People, Color(0xFF0284C7), Routes.ADMIN_STAFF),
-                    ModuleItem(stringResource(R.string.dash_academic_session), Icons.Default.CalendarMonth, Color(0xFF0F766E), Routes.ADMIN_SESSIONS),
-                    ModuleItem(stringResource(R.string.dash_fee_structure), Icons.Default.Payments, Color(0xFFB45309), Routes.ADMIN_FEE_STRUCTURES),
-                    ModuleItem(stringResource(R.string.dash_fee_waivers), Icons.Default.Percent, Color(0xFFBE123C), Routes.ADMIN_FEE_WAIVERS),
-                    ModuleItem(stringResource(R.string.dash_assignments), Icons.Default.Assignment, Color(0xFF4338CA), Routes.TEACHER_ASSIGNMENTS),
-                    ModuleItem(stringResource(R.string.dash_syllabus), Icons.Default.MenuBook, Color(0xFF047857), Routes.TEACHER_SYLLABUS),
-                    ModuleItem(stringResource(R.string.dash_marks_entry), Icons.Default.Grading, Color(0xFFB45309), Routes.TEACHER_MARKS),
-                    ModuleItem(stringResource(R.string.dash_noorani_progress), Icons.Default.School, Color(0xFF0F766E), Routes.NOORANI_PROGRESS)
+                    ModuleItem(stringResource(R.string.students), Icons.Default.People, Accent.Primary, Routes.STUDENTS),
+                    ModuleItem(stringResource(R.string.attendance), Icons.Default.FactCheck, Accent.Primary, Routes.ATTENDANCE),
+                    ModuleItem(stringResource(R.string.hifz_kitab), Icons.Default.MenuBook, Accent.Tertiary, Routes.HIFZ_KITAB),
+                    ModuleItem(stringResource(R.string.fees), Icons.Default.Payments, Accent.Secondary, Routes.FEES),
+                    ModuleItem(stringResource(R.string.dash_exams_leave), Icons.Default.Assignment, Accent.Tertiary, Routes.EXAMS),
+                    ModuleItem(stringResource(R.string.dash_accounts_zakat), Icons.Default.AccountBalance, Accent.Error, Routes.FINANCE),
+                    ModuleItem(stringResource(R.string.dash_boarding_library), Icons.Default.AdminPanelSettings, Accent.Neutral, Routes.OPERATIONS),
+                    ModuleItem(stringResource(R.string.dash_teachers_staff), Icons.Default.People, Accent.Tertiary, Routes.ADMIN_STAFF),
+                    ModuleItem(stringResource(R.string.dash_academic_session), Icons.Default.CalendarMonth, Accent.Primary, Routes.ADMIN_SESSIONS),
+                    ModuleItem(stringResource(R.string.dash_fee_structure), Icons.Default.Payments, Accent.Secondary, Routes.ADMIN_FEE_STRUCTURES),
+                    ModuleItem(stringResource(R.string.dash_fee_waivers), Icons.Default.Percent, Accent.Error, Routes.ADMIN_FEE_WAIVERS),
+                    ModuleItem(stringResource(R.string.dash_assignments), Icons.Default.Assignment, Accent.Tertiary, Routes.TEACHER_ASSIGNMENTS),
+                    ModuleItem(stringResource(R.string.dash_syllabus), Icons.Default.MenuBook, Accent.Primary, Routes.TEACHER_SYLLABUS),
+                    ModuleItem(stringResource(R.string.dash_marks_entry), Icons.Default.Grading, Accent.Secondary, Routes.TEACHER_MARKS),
+                    ModuleItem(stringResource(R.string.dash_noorani_progress), Icons.Default.School, Accent.Primary, Routes.NOORANI_PROGRESS)
                 )
                 ResponsiveGrid(items = modules) { m, mod ->
-                    ActionTile(m.title, m.icon, m.tint, mod) { onNavigate(m.route) }
+                    ActionTile(m.title, m.icon, m.accent, mod) { onNavigate(m.route) }
                 }
             }
         }
@@ -299,10 +321,10 @@ private fun buildAcademicKpis(d: com.qawmierp.apk.core.network.dto.DashboardDto)
     val attendancePct = if (totalMarked > 0) ((d.today_present.toFloat() / totalMarked) * 100).toInt() else 0
 
     val academicKpis = listOf(
-        KpiItem(AppStrings.get(R.string.dash_total_students), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.students_count)), Icons.Default.School, Color(0xFFECFDF5), Color(0xFF059669), AppStrings.get(R.string.dash_all_students), Routes.STUDENTS),
-        KpiItem(AppStrings.get(R.string.dash_teachers_staff), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.teachers_count)), Icons.Default.People, Color(0xFFF0F9FF), Color(0xFF0284C7), AppStrings.get(R.string.dash_teachers_staff), Routes.OPERATIONS),
-        KpiItem(AppStrings.get(R.string.dash_active_classes), AppStrings.get(R.string.dash_class_count, toBanglaNumber(d.classes_count)), Icons.Default.MenuBook, Color(0xFFFFFBEB), Color(0xFFD97706), AppStrings.get(R.string.dash_classes_and_sabak), Routes.HIFZ_KITAB),
-        KpiItem(AppStrings.get(R.string.dash_todays_attendance), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.today_present)), Icons.Default.HowToReg, Color(0xFFF0FDFA), Color(0xFF0D9488), AppStrings.get(R.string.dash_rate_percent, toBanglaNumber(attendancePct)), Routes.ATTENDANCE, attendancePct)
+        KpiItem(AppStrings.get(R.string.dash_total_students), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.students_count)), Icons.Default.School, Accent.Primary, AppStrings.get(R.string.dash_all_students), Routes.STUDENTS),
+        KpiItem(AppStrings.get(R.string.dash_teachers_staff), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.teachers_count)), Icons.Default.People, Accent.Tertiary, AppStrings.get(R.string.dash_teachers_staff), Routes.OPERATIONS),
+        KpiItem(AppStrings.get(R.string.dash_active_classes), AppStrings.get(R.string.dash_class_count, toBanglaNumber(d.classes_count)), Icons.Default.MenuBook, Accent.Secondary, AppStrings.get(R.string.dash_classes_and_sabak), Routes.HIFZ_KITAB),
+        KpiItem(AppStrings.get(R.string.dash_todays_attendance), AppStrings.get(R.string.dash_person_count, toBanglaNumber(d.today_present)), Icons.Default.HowToReg, Accent.Primary, AppStrings.get(R.string.dash_rate_percent, toBanglaNumber(attendancePct)), Routes.ATTENDANCE, attendancePct)
     )
     return academicKpis
 }
@@ -317,10 +339,8 @@ private fun buildFinanceKpis(d: com.qawmierp.apk.core.network.dto.DashboardDto, 
         FinanceKpiItem(
             title = if (financeScope == "today") AppStrings.get(R.string.dash_todays_total_income) else AppStrings.get(R.string.dash_total_income_fund),
             badgeText = AppStrings.get(R.string.dash_income),
-            badgeBg = Color(0xFFECFDF5),
-            badgeTint = Color(0xFF047857),
+            accent = Accent.Primary,
             amount = formatBanglaCurrency(activeIncome),
-            amountColor = Color(0xFF059669),
             subtitle = if (financeScope == "today") AppStrings.get(R.string.dash_todays_fee_donation) else AppStrings.get(R.string.dash_todays_collection, formatBanglaCurrency(d.today_income)),
             actionLabel = AppStrings.get(R.string.dash_history_link),
             route = Routes.FINANCE
@@ -328,10 +348,8 @@ private fun buildFinanceKpis(d: com.qawmierp.apk.core.network.dto.DashboardDto, 
         FinanceKpiItem(
             title = if (financeScope == "today") AppStrings.get(R.string.dash_todays_total_expense) else AppStrings.get(R.string.dash_total_expense_boarding),
             badgeText = AppStrings.get(R.string.dash_expense),
-            badgeBg = Color(0xFFFFF1F2),
-            badgeTint = Color(0xFFBE123C),
+            accent = Accent.Error,
             amount = formatBanglaCurrency(activeExpense),
-            amountColor = Color(0xFFE11D48),
             subtitle = if (financeScope == "today") AppStrings.get(R.string.dash_todays_general_expense) else AppStrings.get(R.string.dash_total_institutional_expense),
             actionLabel = null,
             route = Routes.FINANCE
@@ -339,10 +357,8 @@ private fun buildFinanceKpis(d: com.qawmierp.apk.core.network.dto.DashboardDto, 
         FinanceKpiItem(
             title = if (financeScope == "today") AppStrings.get(R.string.dash_todays_net_surplus) else AppStrings.get(R.string.dash_net_fund_balance),
             badgeText = if (activeNet >= 0) AppStrings.get(R.string.dash_surplus) else AppStrings.get(R.string.dash_deficit),
-            badgeBg = if (activeNet >= 0) Color(0xFFF0F9FF) else Color(0xFFFFFBEB),
-            badgeTint = if (activeNet >= 0) Color(0xFF0369A1) else Color(0xFFB45309),
+            accent = if (activeNet >= 0) Accent.Tertiary else Accent.Secondary,
             amount = formatBanglaCurrency(kotlin.math.abs(activeNet)),
-            amountColor = if (activeNet >= 0) Color(0xFF0284C7) else Color(0xFFD97706),
             subtitle = if (activeIncome > 0) AppStrings.get(R.string.dash_income_expense_ratio, toBanglaNumber(savingsRate)) else AppStrings.get(R.string.dash_financial_overview),
             actionLabel = AppStrings.get(R.string.dash_accounting_link),
             route = Routes.FINANCE
@@ -353,13 +369,15 @@ private fun buildFinanceKpis(d: com.qawmierp.apk.core.network.dto.DashboardDto, 
 
 @Composable
 private fun WebStyleKpiCard(item: KpiItem, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val colors = accentColors(item.accent)
     OutlinedCard(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -368,7 +386,7 @@ private fun WebStyleKpiCard(item: KpiItem, modifier: Modifier = Modifier, onClic
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         item.title,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -383,12 +401,12 @@ private fun WebStyleKpiCard(item: KpiItem, modifier: Modifier = Modifier, onClic
                 }
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(item.badgeBg),
+                        .size(48.dp)
+                        .clip(MaterialTheme.shapes.small)
+                        .background(colors.container),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(item.icon, contentDescription = null, tint = item.badgeTint, modifier = Modifier.size(20.dp))
+                    Icon(item.icon, contentDescription = null, tint = colors.onContainer, modifier = Modifier.size(24.dp))
                 }
             }
 
@@ -397,12 +415,12 @@ private fun WebStyleKpiCard(item: KpiItem, modifier: Modifier = Modifier, onClic
             if (item.progressPct != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(item.footerLabel, style = MaterialTheme.typography.labelSmall, color = Color(0xFF047857), fontWeight = FontWeight.SemiBold)
+                        Text(item.footerLabel, style = MaterialTheme.typography.labelMedium, color = colors.strong, fontWeight = FontWeight.SemiBold)
                     }
                     LinearProgressIndicator(
                         progress = { (item.progressPct.coerceIn(0, 100)) / 100f },
-                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(4.dp)),
-                        color = Color(0xFF10B981),
+                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(MaterialTheme.shapes.extraSmall),
+                        color = colors.strong,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 }
@@ -412,8 +430,8 @@ private fun WebStyleKpiCard(item: KpiItem, modifier: Modifier = Modifier, onClic
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(item.footerLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Icon(Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(item.footerLabel, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Icon(Icons.Default.ArrowForward, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -422,13 +440,15 @@ private fun WebStyleKpiCard(item: KpiItem, modifier: Modifier = Modifier, onClic
 
 @Composable
 private fun WebStyleFinanceCard(item: FinanceKpiItem, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val colors = accentColors(item.accent)
     OutlinedCard(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -436,19 +456,19 @@ private fun WebStyleFinanceCard(item: FinanceKpiItem, modifier: Modifier = Modif
             ) {
                 Text(
                     item.title,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Surface(color = item.badgeBg, shape = RoundedCornerShape(100.dp)) {
+                Surface(color = colors.container, shape = RoundedCornerShape(percent = 50)) {
                     Text(
                         item.badgeText,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
-                        color = item.badgeTint
+                        color = colors.onContainer
                     )
                 }
             }
@@ -457,7 +477,7 @@ private fun WebStyleFinanceCard(item: FinanceKpiItem, modifier: Modifier = Modif
                 item.amount,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold,
-                color = item.amountColor,
+                color = colors.strong,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -469,14 +489,14 @@ private fun WebStyleFinanceCard(item: FinanceKpiItem, modifier: Modifier = Modif
             ) {
                 Text(
                     item.subtitle,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 item.actionLabel?.let { lbl ->
-                    Text(lbl, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = item.amountColor)
+                    Text(lbl, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = colors.strong)
                 }
             }
         }
@@ -487,17 +507,23 @@ private fun WebStyleFinanceCard(item: FinanceKpiItem, modifier: Modifier = Modif
 private fun ActionTile(
     title: String,
     icon: ImageVector,
-    tint: Color,
+    accent: Accent,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    OutlinedCard(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(14.dp)) {
+    OutlinedCard(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(icon, contentDescription = title, tint = tint)
+            Icon(icon, contentDescription = title, tint = accentColors(accent).strong, modifier = Modifier.size(24.dp))
             Text(
                 title,
                 fontWeight = FontWeight.SemiBold,
@@ -528,48 +554,48 @@ private fun HeroMetaChips(madrasaName: String) {
 
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(percent = 50),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Apartment, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color(0xFF059669))
-                Text(madrasaName, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Default.Apartment, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(madrasaName, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
             }
         }
         Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(percent = 50),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF059669))
-                Text(dateStr, style = MaterialTheme.typography.labelSmall)
+                Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                Text(dateStr, style = MaterialTheme.typography.labelMedium)
             }
         }
         Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(percent = 50),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFFF59E0B))
-                Text(timeStr, style = MaterialTheme.typography.labelSmall)
+                Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.secondary)
+                Text(timeStr, style = MaterialTheme.typography.labelMedium)
             }
         }
     }

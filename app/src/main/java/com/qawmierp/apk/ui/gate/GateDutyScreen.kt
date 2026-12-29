@@ -6,11 +6,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.i18n.AppStrings
@@ -24,7 +24,6 @@ import com.qawmierp.apk.ui.p2.P2SectionTitle
 import com.qawmierp.apk.ui.p2.P2TextField
 import com.qawmierp.apk.ui.p2.bnDigits
 import com.qawmierp.apk.ui.p2.p2Empty
-import com.qawmierp.apk.ui.portal.WebColors
 
 /**
  * Batch 23B teacher gate-duty screen. Entry point exists only in the
@@ -60,7 +59,7 @@ fun GateDutyScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 P2SectionTitle(stringResource(R.string.misc_todays_gate_passes))
-                TextButton(onClick = { viewModel.load() }) { Text(stringResource(R.string.misc_refresh)) }
+                TextButton(onClick = { viewModel.load() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.misc_refresh)) }
             }
         }
         if (!state.isLoading && state.passes.isEmpty() && state.error == null) {
@@ -74,12 +73,14 @@ fun GateDutyScreen(
                 ) {
                     Text(
                         pass.studentName ?: "-",
-                        fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                        color = WebColors.Slate900
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     P2Pill(
                         pass.statusBangla,
-                        fg = if (pass.isWaiting) WebColors.Emerald700 else WebColors.Slate500
+                        fg = if (pass.isWaiting) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 val meta = listOfNotNull(
@@ -89,7 +90,7 @@ fun GateDutyScreen(
                     pass.passCode?.takeIf { it.isNotBlank() }
                 ).joinToString(" • ")
                 if (meta.isNotBlank()) {
-                    Text(meta, fontSize = 12.sp, color = WebColors.Slate500)
+                    Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 // Pickup phone is shown exactly as the server returned it
                 // (masked for teachers); never unmasked on the client.
@@ -101,10 +102,10 @@ fun GateDutyScreen(
                         ?.let { bnDigits(it) }
                 ).joinToString(" • ")
                 if (pickup.isNotBlank()) {
-                    Text(pickup, fontSize = 12.sp, color = WebColors.Slate800)
+                    Text(pickup, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
                 pass.pickedUpAt?.takeIf { it.isNotBlank() }?.let {
-                    Text(AppStrings.get(R.string.misc_picked_up_at, bnDigits(it)), fontSize = 12.sp, color = WebColors.Slate500)
+                    Text(AppStrings.get(R.string.misc_picked_up_at, bnDigits(it)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (pass.isWaiting) {
                     P2SaveButton(
@@ -124,7 +125,8 @@ fun GateDutyScreen(
                 P2TextField(stringResource(R.string.misc_pass_code), passCode, { passCode = it })
                 Text(
                     stringResource(R.string.misc_wrong_code_lockout_warning),
-                    fontSize = 11.sp, color = WebColors.Slate500
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 P2SaveButton(
                     text = stringResource(R.string.misc_check_out),
@@ -157,30 +159,34 @@ fun GateDutyScreen(
                 )
                 when {
                     state.pickupsLoading ->
-                        Text(stringResource(R.string.misc_authorized_list_loading), fontSize = 12.sp, color = WebColors.Slate500)
+                        Text(stringResource(R.string.misc_authorized_list_loading), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     state.selectedStudentId == null ->
                         Text(
                             stringResource(R.string.misc_select_student_pickup_hint),
-                            fontSize = 12.sp, color = WebColors.Slate500
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     state.pickups.isEmpty() ->
                         Text(
                             stringResource(R.string.misc_authorized_list_empty),
-                            fontSize = 12.sp, color = WebColors.Slate500
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     else -> {
                         // Read-only authorized list; selection only, no edit,
                         // and masked phone values are never sent back.
                         state.pickups.forEach { pickup ->
                             Row(
-                                Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(Modifier.weight(1f)) {
                                     Text(
                                         pickup.name ?: "-",
-                                        fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
-                                        color = WebColors.Slate900
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                     val sub = listOfNotNull(
                                         pickup.relation?.takeIf { it.isNotBlank() },
@@ -189,7 +195,7 @@ fun GateDutyScreen(
                                         if (pickup.isPrimaryEmergency == true) AppStrings.get(R.string.misc_primary_emergency_contact) else null
                                     ).joinToString(" • ")
                                     if (sub.isNotBlank()) {
-                                        Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+                                        Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                                 RadioButton(
@@ -222,14 +228,14 @@ fun GateDutyScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
                     val code = pass.passCode ?: passCode
                     confirmCheckout = null
                     viewModel.checkout(code)
                 }) { Text(stringResource(R.string.misc_yes_check_out)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmCheckout = null }) { Text(stringResource(R.string.misc_cancel)) }
+                TextButton(onClick = { confirmCheckout = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.misc_cancel)) }
             }
         )
     }
@@ -245,13 +251,13 @@ fun GateDutyScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
                     confirmUnknownCode = false
                     viewModel.checkout(passCode)
                 }) { Text(stringResource(R.string.misc_yes_check_out)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmUnknownCode = false }) { Text(stringResource(R.string.misc_cancel)) }
+                TextButton(onClick = { confirmUnknownCode = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.misc_cancel)) }
             }
         )
     }

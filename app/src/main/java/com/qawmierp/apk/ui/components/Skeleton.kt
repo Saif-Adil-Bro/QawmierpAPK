@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.qawmierp.apk.ui.theme.QawmiDimens
 
 /**
  * Batch 27 B3: layout-shaped skeleton placeholders for the main screens
@@ -67,16 +68,16 @@ fun SkeletonBox(
 @Composable
 fun PortalSkeleton(modifier: Modifier = Modifier) {
     Column(
-        modifier.fillMaxWidth().padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        modifier.fillMaxWidth().padding(QawmiDimens.ScreenPadding),
+        verticalArrangement = Arrangement.spacedBy(QawmiDimens.ItemSpacing)
     ) {
         SkeletonBox(Modifier.fillMaxWidth(), height = 96.dp, cornerRadius = 20.dp)
         repeat(3) {
-            SkeletonBox(Modifier.fillMaxWidth(), height = 92.dp, cornerRadius = 16.dp)
+            SkeletonBox(Modifier.fillMaxWidth(), height = 92.dp, cornerRadius = QawmiDimens.CardRadius)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SkeletonBox(Modifier.weight(1f), height = 84.dp, cornerRadius = 16.dp)
-            SkeletonBox(Modifier.weight(1f), height = 84.dp, cornerRadius = 16.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(QawmiDimens.ItemSpacing)) {
+            SkeletonBox(Modifier.weight(1f), height = 84.dp, cornerRadius = QawmiDimens.CardRadius)
+            SkeletonBox(Modifier.weight(1f), height = 84.dp, cornerRadius = QawmiDimens.CardRadius)
         }
     }
 }
@@ -85,8 +86,8 @@ fun PortalSkeleton(modifier: Modifier = Modifier) {
 @Composable
 fun ListSkeleton(modifier: Modifier = Modifier, rows: Int = 6) {
     Column(
-        modifier.fillMaxWidth().padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier.fillMaxWidth().padding(QawmiDimens.ScreenPadding),
+        verticalArrangement = Arrangement.spacedBy(QawmiDimens.ItemSpacing)
     ) {
         repeat(rows) {
             Row(
@@ -94,7 +95,7 @@ fun ListSkeleton(modifier: Modifier = Modifier, rows: Int = 6) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(44.dp).clip(CircleShape)
+                    Modifier.size(48.dp).clip(CircleShape)
                         .background(
                             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = shimmerAlpha())
                         )

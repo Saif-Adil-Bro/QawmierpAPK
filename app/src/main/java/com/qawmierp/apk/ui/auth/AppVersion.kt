@@ -9,9 +9,11 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -155,14 +157,15 @@ fun AppVersionGate(viewModel: AppVersionViewModel = hiltViewModel()) {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                             }
                         },
-                        modifier = Modifier.fillMaxWidth()
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) { Text(stringResource(R.string.core_update_now)) }
                 }
             }
         },
         confirmButton = {
             if (!blocking) {
-                TextButton(onClick = { viewModel.dismissNotice() }) { Text(stringResource(R.string.core_later)) }
+                TextButton(onClick = { viewModel.dismissNotice() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.core_later)) }
             }
         }
     )

@@ -74,6 +74,7 @@ fun LoginScreen(
                 onValueChange = { identifier = it },
                 label = { Text(stringResource(R.string.identifier_hint)) },
                 singleLine = true,
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -83,6 +84,7 @@ fun LoginScreen(
                 onValueChange = { password = it },
                 label = { Text(stringResource(R.string.password_hint)) },
                 singleLine = true,
+                shape = MaterialTheme.shapes.small,
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
@@ -97,24 +99,25 @@ fun LoginScreen(
 
             state.error?.let { err ->
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(text = err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                Text(text = err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(24.dp))
             Button(
                 onClick = { viewModel.login(identifier, password) },
                 enabled = !state.isLoading,
-                modifier = Modifier.fillMaxWidth().height(50.dp)
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 if (state.isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 } else {
                     Text(stringResource(R.string.login_button))
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            TextButton(onClick = onNavigateToRegister) {
+            TextButton(onClick = onNavigateToRegister, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.register_link))
             }
         }
@@ -132,25 +135,27 @@ fun LoginScreen(
                         value = baseUrl,
                         onValueChange = { baseUrl = it },
                         label = { Text("Base URL (https://.../api/mobile/)") },
-                        singleLine = true
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.small
                     )
                     OutlinedTextField(
                         value = apiKey,
                         onValueChange = { apiKey = it },
                         label = { Text("x-api-key") },
                         singleLine = true,
+                        shape = MaterialTheme.shapes.small,
                         visualTransformation = PasswordVisualTransformation()
                     )
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
                     viewModel.saveServerConfig(baseUrl, apiKey)
                     showServerDialog = false
                 }) { Text("Save") }
             },
             dismissButton = {
-                TextButton(onClick = { showServerDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showServerDialog = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") }
             }
         )
     }
@@ -161,7 +166,7 @@ fun LoginScreen(
             title = { Text(stringResource(R.string.core_default_password_warning_title)) },
             text = { Text(stringResource(R.string.core_default_password_warning)) },
             confirmButton = {
-                TextButton(onClick = { viewModel.dismissDefaultPasswordWarning() }) { Text(stringResource(R.string.core_ok)) }
+                TextButton(onClick = { viewModel.dismissDefaultPasswordWarning() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.core_ok)) }
             }
         )
     }

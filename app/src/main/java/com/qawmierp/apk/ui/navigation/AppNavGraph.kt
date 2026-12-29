@@ -151,7 +151,7 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
                                     Icon(tab.icon, contentDescription = stringResource(tab.labelRes))
                                 }
                             },
-                            label = { Text(stringResource(tab.labelRes)) }
+                            label = { Text(stringResource(tab.labelRes), style = MaterialTheme.typography.labelMedium) }
                         )
                     }
                 }

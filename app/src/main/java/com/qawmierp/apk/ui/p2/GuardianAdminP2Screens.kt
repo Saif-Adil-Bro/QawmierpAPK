@@ -7,15 +7,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.i18n.AppStrings
-import com.qawmierp.apk.ui.portal.WebColors
 
 private val feedbackTypes get() = listOf(
     "GENERAL" to AppStrings.get(R.string.p2_feedback_type_general),
@@ -86,7 +85,7 @@ fun GuardianFeedbackScreen(
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         item.subject ?: stringResource(R.string.p2_general_subject), Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
                     P2Pill(item.status_bangla ?: item.status ?: "-")
                 }
@@ -97,15 +96,16 @@ fun GuardianFeedbackScreen(
                     item.urgency_bangla,
                     item.created_at?.take(10)?.let { bnDigits(it) }
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 item.description?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, fontSize = 12.sp, color = WebColors.Slate800)
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
                 item.official_response?.takeIf { it.isNotBlank() }?.let {
                     Text(
                         stringResource(R.string.p2_official_response_value, it),
-                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        color = WebColors.Emerald700
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -150,7 +150,7 @@ fun GuardianDocumentsScreen(
                     Text(
                         card.snapshot?.student_name ?: card.card_number ?: stringResource(R.string.p2_id_card),
                         Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
                     P2Pill(card.status ?: "-")
                 }
@@ -163,7 +163,7 @@ fun GuardianDocumentsScreen(
                     card.issue_date?.let { stringResource(R.string.p2_issue_value, bnDigits(it)) },
                     card.expiry_date?.let { stringResource(R.string.p2_expiry_value, bnDigits(it)) }
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item { P2SectionTitle(stringResource(R.string.p2_certificate)) }
@@ -175,7 +175,7 @@ fun GuardianDocumentsScreen(
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         cert.displayType ?: stringResource(R.string.p2_certificate), Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
                     cert.status?.let { P2Pill(it) }
                 }
@@ -187,7 +187,7 @@ fun GuardianDocumentsScreen(
                     cert.issue_date?.let { stringResource(R.string.p2_issue_value, bnDigits(it)) },
                     cert.purpose
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -215,18 +215,19 @@ fun AdminStaffScreen(
         items(state.items, key = { it.id }) { staff ->
             P2Card {
                 Row(
-                    Modifier.fillMaxWidth().clickable { viewModel.toggleDetail(staff.id) }
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { viewModel.toggleDetail(staff.id) },
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         staff.displayName, Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
                     staff.status?.let { P2Pill(it) }
                 }
                 val sub = listOfNotNull(
                     staff.designation, staff.department, staff.category, staff.phone
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (state.detailId == staff.id) {
                     val d = state.detail
                     if (d != null) {
@@ -237,10 +238,10 @@ fun AdminStaffScreen(
                                 (d.category?.let { " • $it" } ?: "") +
                                 (d.phone?.let { " • $it" } ?: "") +
                                 (d.status?.let { " • $it" } ?: ""),
-                            fontSize = 12.sp, color = WebColors.Slate800
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface
                         )
                     } else if (!state.isLoading) {
-                        Text(stringResource(R.string.p2_details_not_found), fontSize = 12.sp, color = WebColors.Slate500)
+                        Text(stringResource(R.string.p2_details_not_found), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -268,11 +269,12 @@ fun AdminSessionsScreen(
         items(state.items, key = { it.id }) { session ->
             P2Card {
                 Row(
-                    Modifier.fillMaxWidth().clickable { viewModel.toggleDetail(session.id) }
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { viewModel.toggleDetail(session.id) },
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         session.name, Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
                     if (session.is_active == true) P2Pill(stringResource(R.string.p2_status_active))
                     else session.status?.let { P2Pill(it) }
@@ -283,7 +285,7 @@ fun AdminSessionsScreen(
                     session.start_date?.let { bnDigits(it) },
                     session.end_date?.let { bnDigits(it) }
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (state.detailId == session.id) {
                     val d = state.detail
                     if (d != null) {
@@ -292,10 +294,10 @@ fun AdminSessionsScreen(
                                 (d.code?.let { " • $it" } ?: "") +
                                 (d.hijriYearText?.let { stringResource(R.string.p2_hijri_fragment, bnDigits(it)) } ?: "") +
                                 (d.status?.let { " • $it" } ?: ""),
-                            fontSize = 12.sp, color = WebColors.Slate800
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface
                         )
                     } else if (!state.isLoading) {
-                        Text(stringResource(R.string.p2_details_not_found), fontSize = 12.sp, color = WebColors.Slate500)
+                        Text(stringResource(R.string.p2_details_not_found), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -323,11 +325,12 @@ fun AdminFeeStructuresScreen(
         items(state.items, key = { it.id }) { structure ->
             P2Card {
                 Row(
-                    Modifier.fillMaxWidth().clickable { viewModel.toggleDetail(structure.id) }
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { viewModel.toggleDetail(structure.id) },
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         structure.name, Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
                     P2Pill(stringResource(R.string.p2_monthly_amount_value, fmtNum(structure.total_monthly_amount)))
                 }
@@ -336,23 +339,23 @@ fun AdminFeeStructuresScreen(
                     structure.student_category,
                     structure.total_onetime_amount?.let { stringResource(R.string.p2_onetime_amount_value, fmtNum(it)) }
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val shown = if (state.detailId == structure.id) state.detail ?: structure
                 else structure
                 if (state.detailId == structure.id) {
                     if (shown.fee_structure_items.isEmpty()) {
-                        Text(stringResource(R.string.p2_no_fee_items), fontSize = 12.sp, color = WebColors.Slate500)
+                        Text(stringResource(R.string.p2_no_fee_items), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     shown.fee_structure_items.forEach { feeItem ->
                         Row(Modifier.fillMaxWidth()) {
                             Text(
                                 feeItem.displayName, Modifier.weight(1f),
-                                fontSize = 12.sp, color = WebColors.Slate800
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 stringResource(R.string.p2_taka_amount_value, fmtNum(feeItem.amount)) +
                                     (feeItem.frequency?.let { " • $it" } ?: ""),
-                                fontSize = 12.sp, color = WebColors.Slate500
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -379,7 +382,7 @@ fun AdminFeeWaiversScreen(
         item {
             Text(
                 stringResource(R.string.p2_fee_waivers_read_only_note),
-                fontSize = 12.sp, color = WebColors.Slate500
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         if (!state.isLoading && state.error == null && state.items.isEmpty()) {
@@ -390,7 +393,7 @@ fun AdminFeeWaiversScreen(
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         waiver.discount_type ?: stringResource(R.string.p2_discount), Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
                     waiver.status?.let { P2Pill(it) }
                 }
@@ -399,7 +402,7 @@ fun AdminFeeWaiversScreen(
                     waiver.reason,
                     waiver.created_at?.take(10)?.let { bnDigits(it) }
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
