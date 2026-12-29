@@ -270,7 +270,7 @@ fun AdminPanelHeader(
 
                     // HeaderUserProfile Pill
                     Surface(
-                        onClick = { closeMenu(); onNavigate(Routes.SETTINGS) },
+                        onClick = { onNavigate(Routes.SETTINGS) },
                         shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -543,7 +543,7 @@ fun StudentPortalHeader(
                 )
             }
 
-            DarkTopBarAction(onClick = { closeMenu(); onNavigate(Routes.SETTINGS) }) {
+            DarkTopBarAction(onClick = { onNavigate(Routes.SETTINGS) }) {
                 Box(
                     modifier = Modifier
                         .size(38.dp)
@@ -565,7 +565,7 @@ fun StudentPortalHeader(
                 userFullName = userFullName,
                 photoUrl = photoUrl,
                 fallbackInitial = stringResource(R.string.portal_parent_initial),
-                onClick = { closeMenu(); onNavigate(Routes.SETTINGS) }
+                onClick = { onNavigate(Routes.SETTINGS) }
             )
         }
     )
@@ -652,7 +652,7 @@ fun TeacherPortalHeader(
                 userFullName = teacherName,
                 photoUrl = null,
                 fallbackInitial = stringResource(R.string.portal_teacher_initial),
-                onClick = { closeMenu(); onNavigate(Routes.SETTINGS) }
+                onClick = { onNavigate(Routes.SETTINGS) }
             )
         }
     )
