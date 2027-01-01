@@ -74,3 +74,97 @@ object RoutineDays {
             }
     }
 }
+
+/** Where a routine slot sits relative to the current time (carousel). */
+enum class RoutineSlotStatus { Past, Live, Next, Upcoming }
+
+/**
+ * Running-routine clock math for the home carousel (template): parses
+ * server start/end times tolerantly ("06:00", "06:00:00", "6:00 AM",
+ * Bangla digits) and classifies each of today's slots as past / live /
+ * next / upcoming. Pure and unit-tested; no data is invented — slots
+ * whose times do not parse simply never become "live".
+ */
+object RoutineClock {
+
+    /** Minutes since midnight, or null when [time] cannot be parsed. */
+    fun parseMinutes(time: String?): Int? {
+        val raw = time?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val ascii = raw.map { c ->
+            if (c in '০'..'৯') ('0' + (c - '০')) else c
+        }.joinToString("")
+        val match = Regex("""(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?""")
+            .find(ascii) ?: return null
+        var hour = match.groupValues[1].toIntOrNull() ?: return null
+        val minute = match.groupValues[2].toIntOrNull() ?: return null
+        if (minute !in 0..59) return null
+        when (match.groupValues[3].uppercase()) {
+            "AM" -> if (hour == 12) hour = 0
+            "PM" -> if (hour in 1..11) hour += 12
+        }
+        if (hour !in 0..23) return null
+        return hour * 60 + minute
+    }
+
+    /** Index of the slot running at [nowMinutes], or -1 when none is. */
+    fun liveIndex(routines: List<RoutineDto>, nowMinutes: Int): Int =
+        routines.indexOfFirst { r ->
+            val start = parseMinutes(r.start_time)
+            val end = parseMinutes(r.end_time)
+            start != null && end != null && nowMinutes in start until end
+        }
+
+    /** Index the carousel should open on: live, else next, else last. */
+    fun focusIndex(routines: List<RoutineDto>, nowMinutes: Int): Int {
+        if (routines.isEmpty()) return 0
+        val live = liveIndex(routines, nowMinutes)
+        if (live >= 0) return live
+        val next = routines.indexOfFirst { r ->
+            (parseMinutes(r.start_time) ?: Int.MAX_VALUE) > nowMinutes
+        }
+        return if (next >= 0) next else routines.lastIndex
+    }
+
+    fun statusAt(
+        routines: List<RoutineDto>,
+        index: Int,
+        nowMinutes: Int
+    ): RoutineSlotStatus {
+        val live = liveIndex(routines, nowMinutes)
+        val focus = focusIndex(routines, nowMinutes)
+        val end = parseMinutes(routines[index].end_time)
+        return when {
+            index == live -> RoutineSlotStatus.Live
+            end != null && end <= nowMinutes -> RoutineSlotStatus.Past
+            live >= 0 && index == live + 1 -> RoutineSlotStatus.Next
+            live < 0 && index == focus &&
+                (parseMinutes(routines[index].start_time) ?: 0) > nowMinutes ->
+                RoutineSlotStatus.Next
+            index < focus || (live >= 0 && index < live) -> RoutineSlotStatus.Past
+            else -> RoutineSlotStatus.Upcoming
+        }
+    }
+
+    /** Elapsed fraction 0f..1f of a live slot; 0f when times unknown. */
+    fun progress(routine: RoutineDto, nowMinutes: Int): Float {
+        val start = parseMinutes(routine.start_time) ?: return 0f
+        val end = parseMinutes(routine.end_time) ?: return 0f
+        if (end <= start) return 0f
+        return ((nowMinutes - start).toFloat() / (end - start)).coerceIn(0f, 1f)
+    }
+
+    /** Whole minutes until [routine] ends (live) or starts (next). */
+    fun minutesUntilBoundary(routine: RoutineDto, nowMinutes: Int): Int? {
+        val start = parseMinutes(routine.start_time)
+        val end = parseMinutes(routine.end_time)
+        return when {
+            start != null && end != null && nowMinutes in start until end -> end - nowMinutes
+            start != null && nowMinutes < start -> start - nowMinutes
+            else -> null
+        }
+    }
+
+    /** Current local time as minutes since midnight. */
+    fun nowMinutes(calendar: Calendar = Calendar.getInstance()): Int =
+        calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
+}

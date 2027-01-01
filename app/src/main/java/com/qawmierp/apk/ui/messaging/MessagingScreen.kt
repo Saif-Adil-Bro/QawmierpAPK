@@ -69,7 +69,9 @@ import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.ConversationDto
 import com.qawmierp.apk.ui.p2.bnDigits
 import com.qawmierp.apk.ui.components.ListSkeleton
+import com.qawmierp.apk.ui.components.PersonAvatar
 import com.qawmierp.apk.ui.components.QawmiTopBar
+import com.qawmierp.apk.ui.theme.QawmiPalette
 
 /** "2026-12-27T04:30:00Z" → "২৭/১২ ১০:৩০" (local-ish, digits in Bangla). */
 fun shortTime(iso: String?): String {
@@ -130,7 +132,7 @@ fun MessagingScreen(
             if (!state.isTeacher && state.selectedStudentId != null) {
                 FloatingActionButton(
                     onClick = { showPicker = true; viewModel.loadTeachers() },
-                    containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = QawmiPalette.Brand600, contentColor = androidx.compose.ui.graphics.Color.White
                 ) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.misc_new_conversation)) }
             }
         }
@@ -280,19 +282,10 @@ private fun ConversationRow(
         modifier = Modifier.fillMaxWidth().clickable { onClick() }
     ) {
         Row(
-            Modifier.heightIn(min = 48.dp).padding(16.dp),
+            Modifier.heightIn(min = 48.dp).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                Modifier.size(48.dp).clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    name.take(1), color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold
-                )
-            }
+            PersonAvatar(name = name, photoUrl = null, size = 44.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -367,7 +360,7 @@ private fun ThreadView(
         bottomBar = {
             // Input stays above the app bottom nav (Scaffold padding) and
             // above the keyboard via imePadding — never under either.
-            Surface(color = MaterialTheme.colorScheme.surface) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
                 Column(Modifier.fillMaxWidth()) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Column(
@@ -448,7 +441,7 @@ private fun ThreadView(
                                 Modifier.widthIn(max = 300.dp)
                                     .clip(bubbleShape)
                                     .background(
-                                        if (mine) MaterialTheme.colorScheme.primary
+                                        if (mine) QawmiPalette.Brand600
                                         else MaterialTheme.colorScheme.surface
                                     )
                                     .then(
@@ -472,14 +465,14 @@ private fun ThreadView(
                                 Text(
                                     msg.deleted_at?.let { AppStrings.get(R.string.misc_message_deleted) } ?: msg.body,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = if (mine) MaterialTheme.colorScheme.onPrimary
+                                    color = if (mine) androidx.compose.ui.graphics.Color.White
                                     else MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     shortTime(msg.created_at),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (mine) {
-                                        MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f)
+                                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.75f)
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     },

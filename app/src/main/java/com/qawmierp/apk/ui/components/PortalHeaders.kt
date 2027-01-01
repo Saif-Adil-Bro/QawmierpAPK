@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Apartment
@@ -88,13 +89,13 @@ fun AdminPanelHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
     ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(QawmiDimens.TopBarHeight)
-                .padding(horizontal = 12.dp)
+                .padding(horizontal = 10.dp)
         ) {
             val showProfileDetails = maxWidth >= 400.dp
 
@@ -107,28 +108,14 @@ fun AdminPanelHeader(
                 Row(
                     modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Box {
-                        Surface(
-                            onClick = { navMenuExpanded = true },
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.qawmiMinTouchTarget()
-                        ) {
-                            Box(
-                                modifier = Modifier.size(QawmiDimens.MinTouchTarget),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Menu,
-                                    contentDescription = stringResource(R.string.portal_menu),
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
+                        QawmiHeaderIconButton(
+                            icon = Icons.Default.Menu,
+                            contentDescription = stringResource(R.string.portal_menu),
+                            onClick = { navMenuExpanded = true }
+                        )
 
                         DropdownMenu(
                             expanded = navMenuExpanded,
@@ -192,11 +179,11 @@ fun AdminPanelHeader(
                         }
                     }
 
-                    MadrasaLogoImage(name = madrasaName, logoUrl = madrasaLogoUrl, size = 38.dp)
+                    MadrasaLogoImage(name = madrasaName, logoUrl = madrasaLogoUrl, size = 36.dp)
                     Column(modifier = Modifier.weight(1f, fill = false)) {
                         Text(
                             text = madrasaName,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -390,13 +377,15 @@ private fun DarkTopBarAvatar(
 }
 
 /**
- * Shared dark portal top bar (teacher / guardian): menu trigger with
- * dropdown, emerald badge + portal title, and trailing actions.
- * Colors come from [QawmiBrand] so the bar stays dark in both themes.
+ * Shared portal top bar (teacher / guardian) in the template header
+ * style: 36dp menu button, gradient logo tile, title 14sp bold with
+ * 11sp emerald subtitle, trailing actions. Colors come from
+ * [QawmiBrand] / the scheme: white in light, #0D1524 in dark.
  */
 @Composable
 private fun DarkPortalHeader(
     title: String,
+    subtitle: String? = null,
     badgeIcon: ImageVector,
     madrasaName: String? = null,
     madrasaLogoUrl: String? = null,
@@ -427,22 +416,11 @@ private fun DarkPortalHeader(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Box {
-                    DarkTopBarAction(onClick = { menuExpanded = true }) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(MaterialTheme.shapes.small)
-                                .background(QawmiBrand.TopBarContainerVariant),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Menu,
-                                contentDescription = stringResource(R.string.portal_open_menu),
-                                tint = QawmiBrand.OnTopBarVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
+                    QawmiHeaderIconButton(
+                        icon = Icons.Default.Menu,
+                        contentDescription = stringResource(R.string.portal_open_menu),
+                        onClick = { menuExpanded = true }
+                    )
                     DropdownMenu(
                         expanded = menuExpanded,
                         onDismissRequest = { menuExpanded = false }
@@ -456,33 +434,44 @@ menuContent { menuExpanded = false }
                         MadrasaLogoImage(
                             name = madrasaName ?: title,
                             logoUrl = madrasaLogoUrl,
-                            size = 38.dp
+                            size = 36.dp
                         )
                     } else Box(
                         modifier = Modifier
-                            .size(38.dp)
-                            .clip(MaterialTheme.shapes.small)
-                            .background(MaterialTheme.colorScheme.primary),
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(com.qawmierp.apk.ui.theme.QawmiPalette.LogoGradient),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = badgeIcon,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp)
+                            tint = androidx.compose.ui.graphics.Color.White,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
 
-                Text(
-                    text = title,
-                    color = QawmiBrand.OnTopBar,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 6.dp)
-                )
+                Column(modifier = Modifier.padding(start = 6.dp)) {
+                    Text(
+                        text = title,
+                        color = QawmiBrand.OnTopBar,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
 
             Row(
@@ -491,7 +480,7 @@ menuContent { menuExpanded = false }
             )
         }
         }
-        HorizontalDivider(color = QawmiBrand.TopBarContainerVariant)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -511,6 +500,7 @@ fun StudentPortalHeader(
 ) {
     DarkPortalHeader(
         title = stringResource(R.string.portal_parent_portal),
+        subtitle = madrasaName,
         badgeIcon = Icons.Default.MenuBook,
         madrasaName = madrasaName,
         madrasaLogoUrl = madrasaLogoUrl,
@@ -547,23 +537,17 @@ fun StudentPortalHeader(
             )
         },
         actions = {
-            IconButton(
-                onClick = onRefresh,
-                modifier = Modifier.qawmiMinTouchTarget()
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = stringResource(R.string.portal_refresh),
-                    tint = QawmiBrand.OnTopBarVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            QawmiHeaderIconButton(
+                icon = Icons.Default.Refresh,
+                contentDescription = stringResource(R.string.portal_refresh),
+                onClick = onRefresh
+            )
 
             DarkTopBarAction(onClick = { onNavigate(Routes.SETTINGS) }) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(MaterialTheme.shapes.small)
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(QawmiBrand.TopBarAccentContainer)
                         .border(1.dp, QawmiBrand.TopBarAccentOutline, MaterialTheme.shapes.small),
                     contentAlignment = Alignment.Center
@@ -603,6 +587,7 @@ fun TeacherPortalHeader(
 ) {
     DarkPortalHeader(
         title = stringResource(R.string.portal_teacher_portal),
+        subtitle = madrasaName,
         badgeIcon = Icons.Default.School,
         madrasaName = madrasaName,
         madrasaLogoUrl = madrasaLogoUrl,
@@ -634,40 +619,18 @@ fun TeacherPortalHeader(
             )
         },
         actions = {
-            IconButton(
-                onClick = onRefresh,
-                modifier = Modifier.qawmiMinTouchTarget()
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Refresh,
-                    contentDescription = stringResource(R.string.portal_refresh),
-                    tint = QawmiBrand.OnTopBarVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            QawmiHeaderIconButton(
+                icon = Icons.Default.Refresh,
+                contentDescription = stringResource(R.string.portal_refresh),
+                onClick = onRefresh
+            )
 
-            Box(
-                modifier = Modifier
-                    .qawmiMinTouchTarget()
-                    .clip(MaterialTheme.shapes.small)
-                    .clickable { onNavigate(Routes.NOTIFICATIONS) },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Notifications,
-                    contentDescription = stringResource(R.string.portal_notifications),
-                    tint = QawmiBrand.OnTopBarVariant,
-                    modifier = Modifier.size(21.dp)
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 10.dp, end = 10.dp)
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.secondary)
-                )
-            }
+            QawmiHeaderIconButton(
+                icon = Icons.Default.Notifications,
+                contentDescription = stringResource(R.string.portal_notifications),
+                onClick = { onNavigate(Routes.NOTIFICATIONS) },
+                badgeCount = 1
+            )
 
             DarkTopBarAvatar(
                 userFullName = teacherName,

@@ -25,6 +25,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.attendanceStats
 import com.qawmierp.apk.ui.components.ListSkeleton
+import com.qawmierp.apk.ui.components.QawmiBadge
+import com.qawmierp.apk.ui.components.QawmiTint
+import com.qawmierp.apk.ui.components.QawmiTopBar
 import com.qawmierp.apk.ui.components.hifzManzilText
 import com.qawmierp.apk.ui.components.hifzSabakText
 import com.qawmierp.apk.ui.components.hifzSabqiText
@@ -49,15 +52,13 @@ private fun StudentPageFrame(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
-                Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = MaterialTheme.colorScheme.onSurface) }
-                    Column(Modifier.weight(1f)) {
-                        Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                        Text(state.data?.active_student?.displayName ?: subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
+            // Template header: 36dp back button, title 14 bold,
+            // student name as 11sp emerald subtitle.
+            QawmiTopBar(
+                title = title,
+                subtitle = state.data?.active_student?.displayName ?: subtitle,
+                onBack = onBack
+            )
         }
     ) { padding ->
         LazyColumn(
@@ -86,8 +87,14 @@ private typealias LazyColumnScopeBuilder = androidx.compose.foundation.lazy.Lazy
 
 @Composable
 private fun WhiteCard(content: @Composable ColumnScope.() -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+    // Template card: radius 16, card surface, hairline border, 14dp pad.
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 1.dp
+    ) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
     }
 }
 
@@ -206,10 +213,39 @@ fun StudentExamsScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltView
         grouped.forEach { (exam, rows) ->
             item {
                 WhiteCard {
-                    Text(exam, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                     val got = rows.sumOf { it.marks_obtained ?: 0.0 }
                     val max = rows.sumOf { it.total_marks ?: 0.0 }
-                    Text(stringResource(R.string.portal_total_marks, bn(got.toInt().toString()), bn(max.toInt().toString())), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            QawmiBadge(
+                                text = stringResource(R.string.portal_latest_exam_result),
+                                tint = QawmiTint.Amber
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(exam, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                            Text(stringResource(R.string.portal_total_marks, bn(got.toInt().toString()), bn(max.toInt().toString())), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        }
+                        if (max > 0) {
+                            Column(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(QawmiTint.Emerald.container)
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    bn(((got / max) * 100).toInt().toString()) + "%",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = QawmiTint.Emerald.content
+                                )
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(4.dp))
                     rows.forEach { r ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

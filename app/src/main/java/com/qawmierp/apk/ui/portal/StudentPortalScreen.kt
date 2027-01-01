@@ -2,7 +2,6 @@ package com.qawmierp.apk.ui.portal
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,8 +9,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -23,18 +24,37 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.attendanceStats
+import com.qawmierp.apk.ui.components.AttendanceRing
+import com.qawmierp.apk.ui.components.HeroAmberPill
+import com.qawmierp.apk.ui.components.HeroChip
 import com.qawmierp.apk.ui.components.MadrasaLogoImage
 import com.qawmierp.apk.ui.components.PersonAvatar
 import com.qawmierp.apk.ui.components.PortalSkeleton
+import com.qawmierp.apk.ui.components.QawmiBadge
+import com.qawmierp.apk.ui.components.QawmiCard
+import com.qawmierp.apk.ui.components.QawmiDrawerItem
+import com.qawmierp.apk.ui.components.QawmiHeaderIconButton
+import com.qawmierp.apk.ui.components.QawmiHeroCard
+import com.qawmierp.apk.ui.components.QawmiIconTile
+import com.qawmierp.apk.ui.components.QawmiPrimaryButton
+import com.qawmierp.apk.ui.components.QawmiSectionHeader
+import com.qawmierp.apk.ui.components.QawmiTint
+import com.qawmierp.apk.ui.components.RoutineCarousel
 import com.qawmierp.apk.ui.components.hifzManzilText
 import com.qawmierp.apk.ui.components.hifzSabakText
 import com.qawmierp.apk.ui.components.hifzSabqiText
 import com.qawmierp.apk.ui.navigation.Routes
+import com.qawmierp.apk.ui.theme.QawmiPalette
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private data class SNav(val labelRes: Int, val icon: ImageVector, val route: String?)
 
@@ -54,26 +74,38 @@ private val studentDrawer = listOf(
     SNav(R.string.portal_madrasa_notice_board, Icons.Default.Notifications, Routes.NOTIFICATIONS),
 )
 
-private data class QuickItem(val titleRes: Int, val subRes: Int, val icon: ImageVector, val route: String?)
+private data class QuickItem(
+    val titleRes: Int,
+    val subRes: Int,
+    val icon: ImageVector,
+    val route: String?,
+    val tint: QawmiTint
+)
 
+// Template quick-menu order with its harmonious category tints.
 private val quickItems = listOf(
-    QuickItem(R.string.portal_daily_attendance, R.string.portal_monthly_attendance, Icons.Default.CalendarMonth, Routes.STUDENT_ATTENDANCE),
-    QuickItem(R.string.portal_hifz_and_lessons, R.string.portal_sabak_amukhta, Icons.Default.School, Routes.STUDENT_ACADEMIC),
-    QuickItem(R.string.portal_exam_results, R.string.portal_marksheet_merit, Icons.Default.EmojiEvents, Routes.STUDENT_EXAMS),
-    QuickItem(R.string.portal_fee_and_receipts, R.string.portal_payment_history, Icons.Default.CreditCard, Routes.FEES),
-    QuickItem(R.string.portal_class_routine, R.string.portal_weekly_schedule, Icons.Default.Schedule, Routes.STUDENT_ROUTINE),
-    QuickItem(R.string.portal_assignments, R.string.portal_homework, Icons.Default.Assignment, Routes.STUDENT_ASSIGNMENTS),
-    QuickItem(R.string.portal_holiday_list, R.string.portal_holiday_opening_dates, Icons.Default.EventBusy, Routes.STUDENT_HOLIDAYS),
-    QuickItem(R.string.portal_messages, R.string.portal_message_teachers_office, Icons.Default.Chat, Routes.MESSAGES),
-    QuickItem(R.string.portal_application_feedback, R.string.portal_guardian_application, Icons.Default.Feedback, Routes.GUARDIAN_FEEDBACK),
-    QuickItem(R.string.portal_id_card_certificate, R.string.portal_view_card_certificate, Icons.Default.Badge, Routes.GUARDIAN_DOCUMENTS),
+    QuickItem(R.string.portal_daily_attendance, R.string.portal_monthly_attendance, Icons.Default.CalendarMonth, Routes.STUDENT_ATTENDANCE, QawmiTint.Emerald),
+    QuickItem(R.string.portal_hifz_and_lessons, R.string.portal_sabak_amukhta, Icons.Default.School, Routes.STUDENT_ACADEMIC, QawmiTint.Teal),
+    QuickItem(R.string.portal_exam_results, R.string.portal_marksheet_merit, Icons.Default.EmojiEvents, Routes.STUDENT_EXAMS, QawmiTint.Amber),
+    QuickItem(R.string.portal_fee_and_receipts, R.string.portal_payment_history, Icons.Default.CreditCard, Routes.FEES, QawmiTint.Sky),
+    QuickItem(R.string.portal_class_routine, R.string.portal_weekly_schedule, Icons.Default.Schedule, Routes.STUDENT_ROUTINE, QawmiTint.Indigo),
+    QuickItem(R.string.portal_assignments, R.string.portal_homework, Icons.Default.Assignment, Routes.STUDENT_ASSIGNMENTS, QawmiTint.Violet),
+    QuickItem(R.string.portal_holiday_list, R.string.portal_holiday_opening_dates, Icons.Default.EventBusy, Routes.STUDENT_HOLIDAYS, QawmiTint.Rose),
+    QuickItem(R.string.portal_messages, R.string.portal_message_teachers_office, Icons.Default.Chat, Routes.MESSAGES, QawmiTint.Cyan),
+    QuickItem(R.string.portal_application_feedback, R.string.portal_guardian_application, Icons.Default.Feedback, Routes.GUARDIAN_FEEDBACK, QawmiTint.Orange),
+    QuickItem(R.string.portal_id_card_certificate, R.string.portal_view_card_certificate, Icons.Default.Badge, Routes.GUARDIAN_DOCUMENTS, QawmiTint.Emerald),
 )
 
 private val quickItemRows = quickItems.chunked(2)
 
 private fun bn(s: String): String = s.map { if (it in '0'..'9') ('০' + (it - '0')) else it }.joinToString("")
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Guardian & student home in the template design (2027-01-01): gradient
+ * hero with diamond pattern, running-routine carousel, 2×2 KPI bento
+ * and tinted quick menu. Data, routes and loading behaviour unchanged.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun StudentPortalScreen(
     onNavigate: (String) -> Unit,
@@ -94,58 +126,80 @@ fun StudentPortalScreen(
     val attendance = remember(portal?.attendance) {
         attendanceStats((portal?.attendance ?: emptyList()).map { it.status })
     }
+    val todayRoutines = remember(portal?.routines) {
+        RoutineDays.todayRoutines(portal?.routines ?: emptyList())
+    }
+    val presentToday = remember(portal?.attendance) {
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        (portal?.attendance ?: emptyList()).any {
+            it.date.startsWith(today) &&
+                it.status.trim().lowercase() in setOf("present", "late")
+        }
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.inverseSurface, drawerShape = RoundedCornerShape(0.dp)) {
-                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.inverseSurface).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            ModalDrawerSheet(
+                // Template drawer: 80% wide, max 300dp, header surface.
+                modifier = Modifier.fillMaxWidth(0.8f).widthIn(max = 300.dp),
+                drawerContainerColor = MaterialTheme.colorScheme.inverseSurface,
+                drawerShape = RoundedCornerShape(0.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     MadrasaLogoImage(
                         name = portal?.madrasa?.name,
                         logoUrl = portal?.madrasa?.logo_url,
                         size = 40.dp
                     )
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(stringResource(R.string.portal_qawmi_erp), color = MaterialTheme.colorScheme.inverseOnSurface, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.portal_guardian_student_portal), color = MaterialTheme.colorScheme.primaryContainer, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.portal_qawmi_erp),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            stringResource(R.string.portal_guardian_student_portal),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
+                    QawmiHeaderIconButton(
+                        icon = Icons.Default.Close,
+                        contentDescription = null,
+                        onClick = { scope.launch { drawerState.close() } }
+                    )
                 }
-                Column(Modifier.weight(1f).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
                     studentDrawer.forEachIndexed { i, item ->
-                        val active = i == 0
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                                .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                .clickable(enabled = item.route != null) {
-                                    scope.launch { drawerState.close() }
-                                    item.route?.takeIf { it != Routes.STUDENT_PORTAL }?.let(onNavigate)
-                                }
-                                .heightIn(min = 48.dp)
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(item.icon, null, Modifier.size(20.dp), tint = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f))
-                            Spacer(Modifier.width(12.dp))
-                            Text(stringResource(item.labelRes), Modifier.weight(1f), color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                            if (item.route == Routes.MESSAGES && messagingUnread > 0) {
-                                Text(
-                                    if (messagingUnread > 99) "99+" else messagingUnread.toString(),
-                                    color = MaterialTheme.colorScheme.onError, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.error)
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
+                        QawmiDrawerItem(
+                            icon = item.icon,
+                            label = stringResource(item.labelRes),
+                            active = i == 0,
+                            badgeCount = when (item.route) {
+                                Routes.MESSAGES -> messagingUnread
+                                Routes.NOTIFICATIONS -> unreadCount
+                                else -> 0
+                            },
+                            onClick = {
+                                scope.launch { drawerState.close() }
+                                item.route?.takeIf { it != Routes.STUDENT_PORTAL }
+                                    ?.let(onNavigate)
                             }
-                            if (item.route == Routes.NOTIFICATIONS && unreadCount > 0) {
-                                Text(
-                                    if (unreadCount > 99) "99+" else unreadCount.toString(),
-                                    color = MaterialTheme.colorScheme.onError, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.error)
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                            if (active) Box(Modifier.size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onPrimary))
-                        }
+                        )
                     }
                 }
             }
@@ -154,59 +208,118 @@ fun StudentPortalScreen(
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                Surface(color = MaterialTheme.colorScheme.surface) {
-                    Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) { Icon(Icons.Default.Menu, null, tint = MaterialTheme.colorScheme.onSurface) }
-                        MadrasaLogoImage(name = portal?.madrasa?.name, logoUrl = portal?.madrasa?.logo_url, size = 36.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.portal_guardian_student_portal), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                            Text(student?.displayName ?: "", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
-                        }
-                        IconButton(onClick = { onNavigate(Routes.NOTIFICATIONS) }) {
-                            BadgedBox(badge = {
-                                if (unreadCount > 0) {
-                                    Badge { Text(if (unreadCount > 99) "99+" else unreadCount.toString()) }
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                    Column {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .heightIn(min = 56.dp)
+                                .padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            QawmiHeaderIconButton(
+                                icon = Icons.Default.Menu,
+                                contentDescription = stringResource(R.string.portal_open_menu),
+                                onClick = { scope.launch { drawerState.open() } }
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            MadrasaLogoImage(
+                                name = portal?.madrasa?.name,
+                                logoUrl = portal?.madrasa?.logo_url,
+                                size = 36.dp
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    stringResource(R.string.portal_guardian_student_portal),
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                val subtitle = listOfNotNull(
+                                    student?.displayName?.takeIf { it.isNotBlank() },
+                                    student?.displayClassName?.takeIf { it.isNotBlank() }
+                                ).joinToString(" • ")
+                                if (subtitle.isNotBlank()) {
+                                    Text(
+                                        subtitle,
+                                        fontSize = 11.sp,
+                                        lineHeight = 15.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                            }) {
-                                Icon(Icons.Default.Notifications, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            QawmiHeaderIconButton(
+                                icon = Icons.Default.Notifications,
+                                contentDescription = stringResource(R.string.portal_notifications),
+                                onClick = { onNavigate(Routes.NOTIFICATIONS) },
+                                badgeCount = unreadCount
+                            )
+                            QawmiHeaderIconButton(
+                                icon = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.portal_refresh),
+                                onClick = { viewModel.loadStudentPortal(forceRefresh = true) }
+                            )
                         }
-                        IconButton(onClick = { viewModel.loadStudentPortal(forceRefresh = true) }) {
-                            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.portal_refresh), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        IconButton(onClick = { onNavigate(Routes.SETTINGS) }) { Icon(Icons.Default.Settings, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             }
         ) { padding ->
             LazyColumn(
                 Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(
+                    start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 if (state.isOfflineCache) {
                     item {
-                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondaryContainer).padding(12.dp)) {
-                            Text(stringResource(R.string.portal_offline_cache_notice), color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Box(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.secondaryContainer)
+                                .padding(12.dp)
+                        ) {
+                            Text(
+                                stringResource(R.string.portal_offline_cache_notice),
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                 }
                 if (state.isLoading && portal == null) {
                     item { PortalSkeleton() }
                 } else if (state.isLoading) {
-                    item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary) }
+                    item {
+                        LinearProgressIndicator(
+                            Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
                 state.error?.let { err ->
                     item {
-                        Column(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.errorContainer).padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        QawmiCard(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
                         ) {
-                            Text(err, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                            Button(onClick = { viewModel.loadStudentPortal(forceRefresh = true) }) {
-                                Text(stringResource(R.string.portal_retry))
-                            }
+                            Text(
+                                err,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            QawmiPrimaryButton(
+                                text = stringResource(R.string.portal_retry),
+                                onClick = { viewModel.loadStudentPortal(forceRefresh = true) }
+                            )
                         }
                     }
                 }
@@ -215,19 +328,41 @@ fun StudentPortalScreen(
                     if (portal.students.size > 1) {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(stringResource(R.string.portal_select_child, bn(portal.students.size.toString())), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(
+                                    stringResource(
+                                        R.string.portal_select_child,
+                                        bn(portal.students.size.toString())
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     items(portal.students) { child ->
                                         val sel = child.id == student?.id
                                         Box(
                                             Modifier.clip(RoundedCornerShape(12.dp))
-                                                .background(if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-                                                .border(1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                                                .background(
+                                                    if (sel) MaterialTheme.colorScheme.primary
+                                                    else MaterialTheme.colorScheme.surface
+                                                )
+                                                .border(
+                                                    1.dp,
+                                                    if (sel) MaterialTheme.colorScheme.primary
+                                                    else MaterialTheme.colorScheme.outlineVariant,
+                                                    RoundedCornerShape(12.dp)
+                                                )
                                                 .heightIn(min = 48.dp)
                                                 .clickable { viewModel.loadStudentPortal(child.id) }
                                                 .padding(horizontal = 16.dp, vertical = 12.dp)
                                         ) {
-                                            Text(child.displayName, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                                            Text(
+                                                child.displayName,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (sel) MaterialTheme.colorScheme.onPrimary
+                                                else MaterialTheme.colorScheme.onSurface
+                                            )
                                         }
                                     }
                                 }
@@ -235,33 +370,123 @@ fun StudentPortalScreen(
                         }
                     }
 
-                    // Profile hero
+                    // ---- Student hero (template gradient + pattern) ----
                     student?.let { st ->
                         item {
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-                                    .background(MaterialTheme.colorScheme.primaryContainer)
-                                    .padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                PersonAvatar(name = st.displayName, photoUrl = st.photo_url, size = 52.dp)
-                                Spacer(Modifier.width(16.dp))
-                                Column {
-                                    Text(stringResource(R.string.portal_regular_student), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 8.dp, vertical = 4.dp))
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(st.displayName, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
-                                    Text(
-                                        stringResource(R.string.portal_roll_jamaat, bn(st.roll_number ?: "-"), st.displayClassName ?: "-"),
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium
-                                    )
-                                    Text(stringResource(R.string.portal_student_id, bn(st.displayId ?: "-")), color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+                            QawmiHeroCard {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box {
+                                        Box(
+                                            Modifier
+                                                .size(66.dp)
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .background(
+                                                    androidx.compose.ui.graphics.Brush.linearGradient(
+                                                        listOf(QawmiPalette.Brand100, Color.White)
+                                                    )
+                                                )
+                                                .padding(2.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            PersonAvatar(
+                                                name = st.displayName,
+                                                photoUrl = st.photo_url,
+                                                size = 62.dp,
+                                                shape = RoundedCornerShape(14.dp),
+                                                containerColor = QawmiPalette.Brand50,
+                                                contentColor = QawmiPalette.Brand800
+                                            )
+                                        }
+                                        if (presentToday) {
+                                            Box(
+                                                Modifier
+                                                    .align(Alignment.BottomEnd)
+                                                    .offset(x = 3.dp, y = 3.dp)
+                                                    .size(20.dp)
+                                                    .clip(CircleShape)
+                                                    .background(QawmiPalette.Brand400)
+                                                    .border(2.dp, QawmiPalette.Brand700, CircleShape),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    Icons.Default.Check,
+                                                    contentDescription = stringResource(
+                                                        R.string.portal_today_present
+                                                    ),
+                                                    tint = QawmiPalette.Brand900,
+                                                    modifier = Modifier.size(12.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Spacer(Modifier.width(14.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            HeroAmberPill(
+                                                stringResource(R.string.portal_regular_student)
+                                            )
+                                            if (presentToday) {
+                                                Text(
+                                                    stringResource(R.string.portal_today_present),
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    color = QawmiPalette.Brand100,
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .background(Color.White.copy(alpha = 0.10f))
+                                                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                                                )
+                                            }
+                                        }
+                                        Spacer(Modifier.height(5.dp))
+                                        Text(
+                                            st.displayName,
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 19.sp,
+                                            lineHeight = 25.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Spacer(Modifier.height(6.dp))
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            HeroChip(
+                                                stringResource(
+                                                    R.string.portal_roll_chip,
+                                                    bn(st.roll_number ?: "-")
+                                                )
+                                            )
+                                            HeroChip(
+                                                stringResource(
+                                                    R.string.portal_jamaat_chip,
+                                                    st.displayClassName ?: "-"
+                                                )
+                                            )
+                                            st.displayId?.let { HeroChip(bn(it)) }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
 
-                    // KPI cards
+                    // ---- Running routine carousel (existing routine data) ----
+                    if (todayRoutines.isNotEmpty()) {
+                        item {
+                            RoutineCarousel(
+                                routines = todayRoutines,
+                                onViewAll = { onNavigate(Routes.STUDENT_ROUTINE) }
+                            )
+                        }
+                    }
+
+                    // ---- KPI bento 2×2 (template) ----
                     val present = attendance.present
                     val absent = attendance.absent
                     val pct = attendance.percentage ?: 0
@@ -271,60 +496,211 @@ fun StudentPortalScreen(
                     val latestExam = portal.exam_results.firstOrNull()
 
                     item {
-                        StudentCard(stringResource(R.string.portal_attendance_rate), Icons.Default.CalendarMonth) {
-                            Text("${bn(pct.toString())}%", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
-                            Text(stringResource(R.string.portal_attendance_present_absent, bn(present.toString()), bn(absent.toString())), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    item {
-                        StudentCard(stringResource(R.string.portal_current_sabak_lessons), Icons.Default.School) {
-                            Text(latestHifz?.let { stringResource(R.string.portal_sabak_value, hifzSabakText(it)) } ?: stringResource(R.string.portal_sabak_not_recorded), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                            latestHifz?.let { Text(stringResource(R.string.portal_sabqi_manzil, hifzSabqiText(it), hifzManzilText(it)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        }
-                    }
-                    item {
-                        StudentCard(stringResource(R.string.portal_paid_fee), Icons.Default.CreditCard) {
-                            Text(stringResource(R.string.portal_taka_amount, bn(paid.toLong().toString())), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.onSurface)
-                            Text(
-                                if (portal.fee_invoices.isEmpty()) stringResource(R.string.portal_fee_not_set)
-                                else if (due > 0) stringResource(R.string.portal_current_due, bn(due.toLong().toString()))
-                                else stringResource(R.string.portal_no_due_paid),
-                                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
-                                color = if (due > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            QawmiSectionHeader(
+                                title = stringResource(R.string.portal_overview_progress)
                             )
-                        }
-                    }
-                    item {
-                        StudentCard(stringResource(R.string.portal_latest_exam_result), Icons.Default.EmojiEvents) {
-                            if (latestExam != null) {
-                                Text(latestExam.exam_name ?: stringResource(R.string.portal_exam), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                Text("${latestExam.subject_name ?: ""} — ${latestExam.marks_obtained?.toInt() ?: "-"}/${latestExam.total_marks?.toInt() ?: "-"} ${latestExam.grade ?: ""}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            } else {
-                                Text(stringResource(R.string.portal_awaiting_publication), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                Text(stringResource(R.string.portal_no_exam_result_yet), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                // Attendance with mini ring
+                                QawmiCard(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onNavigate(Routes.STUDENT_ATTENDANCE) }
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        QawmiIconTile(
+                                            Icons.Default.CalendarMonth, QawmiTint.Emerald
+                                        )
+                                        AttendanceRing(progress = pct / 100f)
+                                    }
+                                    KpiLabel(stringResource(R.string.portal_attendance_rate))
+                                    KpiValue("${bn(pct.toString())}%")
+                                    KpiSub(
+                                        "${stringResource(R.string.portal_present)} " +
+                                            "${bn(present.toString())} • " +
+                                            "${stringResource(R.string.portal_absent)} " +
+                                            bn(absent.toString())
+                                    )
+                                }
+                                // Running sabak
+                                QawmiCard(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onNavigate(Routes.STUDENT_ACADEMIC) }
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        QawmiIconTile(Icons.Default.MenuBook, QawmiTint.Teal)
+                                        student?.displayClassName?.let {
+                                            QawmiBadge(it, tint = QawmiTint.Teal)
+                                        }
+                                    }
+                                    KpiLabel(stringResource(R.string.portal_current_sabak_lessons))
+                                    Text(
+                                        latestHifz?.let { hifzSabakText(it) }
+                                            ?: stringResource(R.string.portal_sabak_not_recorded),
+                                        fontSize = 15.sp,
+                                        lineHeight = 20.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    latestHifz?.let {
+                                        KpiSub(
+                                            stringResource(
+                                                R.string.portal_sabqi_manzil,
+                                                hifzSabqiText(it), hifzManzilText(it)
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                // Due fee
+                                QawmiCard(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onNavigate(Routes.FEES) }
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        QawmiIconTile(
+                                            Icons.Default.AccountBalanceWallet, QawmiTint.Sky
+                                        )
+                                        QawmiBadge(
+                                            text = stringResource(
+                                                if (due > 0) R.string.portal_due_badge
+                                                else R.string.portal_paid_badge
+                                            ),
+                                            tint = if (due > 0) QawmiTint.Rose
+                                            else QawmiTint.Emerald
+                                        )
+                                    }
+                                    KpiLabel(stringResource(R.string.portal_due_fee))
+                                    KpiValue(
+                                        stringResource(
+                                            R.string.portal_taka_amount,
+                                            bn(due.toLong().toString())
+                                        )
+                                    )
+                                    Text(
+                                        when {
+                                            portal.fee_invoices.isEmpty() ->
+                                                stringResource(R.string.portal_fee_not_set)
+                                            due > 0 -> stringResource(
+                                                R.string.portal_paid_fee
+                                            ) + ": " + stringResource(
+                                                R.string.portal_taka_amount,
+                                                bn(paid.toLong().toString())
+                                            )
+                                            else -> stringResource(R.string.portal_no_due_paid)
+                                        },
+                                        fontSize = 10.5.sp,
+                                        lineHeight = 14.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = if (due > 0) {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        } else {
+                                            MaterialTheme.colorScheme.primary
+                                        },
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                // Latest exam result
+                                QawmiCard(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { onNavigate(Routes.STUDENT_EXAMS) }
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        QawmiIconTile(
+                                            Icons.Default.EmojiEvents, QawmiTint.Amber
+                                        )
+                                        latestExam?.grade?.takeIf { it.isNotBlank() }?.let {
+                                            QawmiBadge(it, tint = QawmiTint.Amber)
+                                        }
+                                    }
+                                    KpiLabel(stringResource(R.string.portal_latest_exam_result))
+                                    if (latestExam != null) {
+                                        KpiValue(
+                                            "${bn((latestExam.marks_obtained?.toInt() ?: 0).toString())}" +
+                                                "/${bn((latestExam.total_marks?.toInt() ?: 0).toString())}"
+                                        )
+                                        KpiSub(
+                                            listOfNotNull(
+                                                latestExam.exam_name,
+                                                latestExam.subject_name
+                                            ).joinToString(" • ")
+                                                .ifBlank { stringResource(R.string.portal_exam) }
+                                        )
+                                    } else {
+                                        Text(
+                                            stringResource(R.string.portal_awaiting_publication),
+                                            fontSize = 15.sp,
+                                            lineHeight = 20.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        KpiSub(stringResource(R.string.portal_no_exam_result_yet))
+                                    }
+                                }
                             }
                         }
                     }
 
-                    // Quick menu
+                    // ---- Quick menu 2-col tinted (template) ----
                     item {
-                        Text(stringResource(R.string.portal_quick_menu), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        QawmiSectionHeader(
+                            title = stringResource(R.string.portal_quick_menu),
+                            action = {
+                                Text(
+                                    stringResource(
+                                        R.string.portal_services_count,
+                                        bn(quickItems.size.toString())
+                                    ),
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        )
                     }
                     items(quickItemRows) { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             row.forEach { q ->
-                                Surface(
-                                    Modifier.weight(1f).clickable(enabled = q.route != null) { onNavigate(q.route!!) },
-                                    shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                QawmiCard(
+                                    modifier = Modifier.weight(1f),
+                                    onClick = q.route?.let { route -> { onNavigate(route) } }
                                 ) {
-                                    Column(Modifier.padding(16.dp)) {
-                                        Box(Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(8.dp)) {
-                                            Icon(q.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
-                                        }
-                                        Spacer(Modifier.height(8.dp))
-                                        Text(stringResource(q.titleRes), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                        Text(stringResource(q.subRes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
+                                    QawmiIconTile(q.icon, q.tint)
+                                    Text(
+                                        stringResource(q.titleRes),
+                                        fontSize = 13.5.sp,
+                                        lineHeight = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        stringResource(q.subRes),
+                                        fontSize = 11.sp,
+                                        lineHeight = 15.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                             if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -332,12 +708,28 @@ fun StudentPortalScreen(
                     }
 
                     if (portal.notices.isNotEmpty()) {
-                        item { Text(stringResource(R.string.portal_madrasa_notice_board), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface) }
+                        item {
+                            QawmiSectionHeader(
+                                title = stringResource(R.string.portal_madrasa_notice_board),
+                                icon = Icons.Default.Notifications,
+                                iconTint = QawmiTint.Amber
+                            )
+                        }
                         items(portal.notices.take(5)) { n ->
-                            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(n.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                                    n.content?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3) }
+                            QawmiCard {
+                                Text(
+                                    n.title,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                n.content?.let {
+                                    Text(
+                                        it,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 3
+                                    )
                                 }
                             }
                         }
@@ -349,21 +741,39 @@ fun StudentPortalScreen(
 }
 
 @Composable
-private fun StudentCard(
-    title: String, icon: ImageVector,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(8.dp)) {
-                    Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
-                }
-                Spacer(Modifier.width(12.dp))
-                Text(title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.height(4.dp))
-            content()
-        }
-    }
+private fun KpiLabel(text: String) {
+    Text(
+        text,
+        fontSize = 11.5.sp,
+        lineHeight = 15.sp,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+private fun KpiValue(text: String) {
+    Text(
+        text,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+private fun KpiSub(text: String) {
+    Text(
+        text,
+        fontSize = 10.5.sp,
+        lineHeight = 14.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis
+    )
 }

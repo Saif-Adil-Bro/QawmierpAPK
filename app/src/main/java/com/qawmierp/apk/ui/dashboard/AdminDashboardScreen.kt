@@ -28,6 +28,9 @@ import com.qawmierp.apk.core.i18n.toBanglaNumber
 import com.qawmierp.apk.core.i18n.translateRoleToBangla
 import com.qawmierp.apk.ui.components.AdminPanelHeader
 import com.qawmierp.apk.ui.components.PortalSkeleton
+import com.qawmierp.apk.ui.components.QawmiHeroCard
+import com.qawmierp.apk.ui.components.QawmiSectionHeader
+import com.qawmierp.apk.ui.theme.QawmiPalette
 import com.qawmierp.apk.ui.components.ResponsiveGrid
 import com.qawmierp.apk.ui.navigation.Routes
 import java.text.SimpleDateFormat
@@ -117,19 +120,16 @@ fun AdminDashboardScreen(
         ) {
             // 1. Contextual Hero Welcome Banner (Exact PremiumDashboardClient.tsx parity)
             item {
-                OutlinedCard(
-                    shape = MaterialTheme.shapes.medium,
-                    colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                QawmiHeroCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         HeroMetaChips(state.madrasaName)
 
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = stringResource(R.string.dash_greeting_name, state.userFullName),
                                 style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.ExtraBold
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
                             )
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -138,20 +138,19 @@ fun AdminDashboardScreen(
                                 Text(
                                     text = stringResource(R.string.dash_realtime_summary),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = QawmiPalette.Brand100
                                 )
                                 Surface(
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    shape = RoundedCornerShape(percent = 50),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    color = QawmiPalette.Amber400.copy(alpha = 0.20f),
+                                    shape = RoundedCornerShape(percent = 50)
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Default.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                                        Text(translateRoleToBangla(state.userRole), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                        Icon(Icons.Default.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFFDE68A))
+                                        Text(translateRoleToBangla(state.userRole), style = MaterialTheme.typography.labelMedium, color = Color(0xFFFDE68A))
                                     }
                                 }
                             }
@@ -165,6 +164,10 @@ fun AdminDashboardScreen(
                             Button(
                                 onClick = { onNavigate(Routes.ATTENDANCE) },
                                 shape = MaterialTheme.shapes.small,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.White,
+                                    contentColor = QawmiPalette.Brand800
+                                ),
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
                                 Icon(Icons.Default.CheckBox, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -174,18 +177,22 @@ fun AdminDashboardScreen(
                             OutlinedButton(
                                 onClick = { onNavigate(Routes.HIFZ_KITAB) },
                                 shape = MaterialTheme.shapes.small,
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.Default.MenuBook, contentDescription = null, modifier = Modifier.size(20.dp), tint = Color.White)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(stringResource(R.string.dash_daily_reading_sabak), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             }
                             OutlinedButton(
                                 onClick = { onNavigate(Routes.FEES) },
                                 shape = MaterialTheme.shapes.small,
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                                 modifier = Modifier.heightIn(min = 48.dp)
                             ) {
-                                Icon(Icons.Default.Payments, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.secondary)
+                                Icon(Icons.Default.Payments, contentDescription = null, modifier = Modifier.size(20.dp), tint = Color.White)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(stringResource(R.string.dash_collect_fees), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             }
@@ -288,7 +295,7 @@ fun AdminDashboardScreen(
 
             // 6. Responsive Quick Modules Grid
             item {
-                Text(stringResource(R.string.dash_all_modules), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                QawmiSectionHeader(title = stringResource(R.string.dash_all_modules))
             }
 
             item {
@@ -378,7 +385,7 @@ private fun WebStyleKpiCard(item: KpiItem, modifier: Modifier = Modifier, onClic
         colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -402,12 +409,12 @@ private fun WebStyleKpiCard(item: KpiItem, modifier: Modifier = Modifier, onClic
                 }
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(MaterialTheme.shapes.small)
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(colors.container),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(item.icon, contentDescription = null, tint = colors.onContainer, modifier = Modifier.size(24.dp))
+                    Icon(item.icon, contentDescription = null, tint = colors.onContainer, modifier = Modifier.size(20.dp))
                 }
             }
 
@@ -520,11 +527,19 @@ private fun ActionTile(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(icon, contentDescription = title, tint = accentColors(accent).strong, modifier = Modifier.size(24.dp))
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(accentColors(accent).container),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = title, tint = accentColors(accent).onContainer, modifier = Modifier.size(17.dp))
+            }
             Text(
                 title,
                 fontWeight = FontWeight.SemiBold,
@@ -558,45 +573,42 @@ private fun HeroMetaChips(madrasaName: String) {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = RoundedCornerShape(percent = 50),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            color = Color.Black.copy(alpha = 0.15f),
+            shape = RoundedCornerShape(percent = 50)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Apartment, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(madrasaName, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Default.Apartment, contentDescription = null, modifier = Modifier.size(16.dp), tint = QawmiPalette.Brand200)
+                Text(madrasaName, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Color.White)
             }
         }
         Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = RoundedCornerShape(percent = 50),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            color = Color.Black.copy(alpha = 0.15f),
+            shape = RoundedCornerShape(percent = 50)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                Text(dateStr, style = MaterialTheme.typography.labelMedium)
+                Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp), tint = QawmiPalette.Brand200)
+                Text(dateStr, style = MaterialTheme.typography.labelMedium, color = Color.White)
             }
         }
         Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = RoundedCornerShape(percent = 50),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            color = Color.Black.copy(alpha = 0.15f),
+            shape = RoundedCornerShape(percent = 50)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.secondary)
-                Text(timeStr, style = MaterialTheme.typography.labelMedium)
+                Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFFFCD34D))
+                Text(timeStr, style = MaterialTheme.typography.labelMedium, color = Color.White)
             }
         }
     }
