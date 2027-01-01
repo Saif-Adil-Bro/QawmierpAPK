@@ -1,5 +1,6 @@
 package com.qawmierp.apk.core.i18n
 
+import com.qawmierp.apk.core.auth.RoleRouter
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -24,14 +25,21 @@ fun formatBanglaCurrency(amount: Double): String {
 }
 
 fun translateRoleToBangla(role: String?): String {
-    return when (role?.lowercase()) {
+    return when (RoleRouter.normalize(role)) {
         "super_admin" -> "সুপার এডমিন"
         "admin" -> "এডমিন"
         "muhtamim" -> "মুহতামিম"
         "accountant" -> "হিসাবরক্ষক"
+        "office_staff", "staff" -> "অফিস স্টাফ"
+        "exam_manager" -> "পরীক্ষা ব্যবস্থাপক"
+        "librarian" -> "লাইব্রেরিয়ান"
+        "attendance_manager" -> "হাজিরা ব্যবস্থাপক"
+        "hr_manager" -> "মানবসম্পদ ব্যবস্থাপক"
+        "hifz_teacher", "hifz_supervisor" -> "হিফজ উস্তাদ"
         "teacher", "ustad" -> "উস্তাদ / শিক্ষক"
-        "student" -> "শিক্ষার্থী"
+        "student", "guardian_student" -> "শিক্ষার্থী"
         "parent", "guardian" -> "অভিভাবক"
-        else -> role ?: "সদস্য"
+        // Never leak a raw English role string into the UI.
+        else -> "সদস্য"
     }
 }

@@ -26,7 +26,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
+import com.qawmierp.apk.core.attendanceStats
+import com.qawmierp.apk.ui.components.MadrasaLogoImage
+import com.qawmierp.apk.ui.components.PersonAvatar
 import com.qawmierp.apk.ui.components.PortalSkeleton
+import com.qawmierp.apk.ui.components.hifzManzilText
+import com.qawmierp.apk.ui.components.hifzSabakText
+import com.qawmierp.apk.ui.components.hifzSabqiText
 import com.qawmierp.apk.ui.navigation.Routes
 import kotlinx.coroutines.launch
 
@@ -84,13 +90,9 @@ fun StudentPortalScreen(
     LaunchedEffect(Unit) { viewModel.loadStudentPortal() }
 
     // Attendance counts remembered, not recomputed on every recomposition.
-    val attendanceCounts = remember(portal?.attendance) {
-        val list = portal?.attendance ?: emptyList()
-        Triple(
-            list.count { it.status.equals("present", true) },
-            list.count { it.status.equals("absent", true) },
-            list.size
-        )
+    // Same formula as web attendanceStats: Leave excluded from the rate.
+    val attendance = remember(portal?.attendance) {
+        attendanceStats((portal?.attendance ?: emptyList()).map { it.status })
     }
 
     ModalNavigationDrawer(
@@ -98,9 +100,11 @@ fun StudentPortalScreen(
         drawerContent = {
             ModalDrawerSheet(drawerContainerColor = MaterialTheme.colorScheme.inverseSurface, drawerShape = RoundedCornerShape(0.dp)) {
                 Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.inverseSurface).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.School, null, tint = MaterialTheme.colorScheme.onPrimary)
-                    }
+                    MadrasaLogoImage(
+                        name = portal?.madrasa?.name,
+                        logoUrl = portal?.madrasa?.logo_url,
+                        size = 40.dp
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(stringResource(R.string.portal_qawmi_erp), color = MaterialTheme.colorScheme.inverseOnSurface, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -153,9 +157,11 @@ fun StudentPortalScreen(
                 Surface(color = MaterialTheme.colorScheme.surface) {
                     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) { Icon(Icons.Default.Menu, null, tint = MaterialTheme.colorScheme.onSurface) }
+                        MadrasaLogoImage(name = portal?.madrasa?.name, logoUrl = portal?.madrasa?.logo_url, size = 36.dp)
+                        Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.portal_guardian_student_portal), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                            Text(student?.full_name ?: "", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                            Text(student?.displayName ?: "", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, maxLines = 1)
                         }
                         IconButton(onClick = { onNavigate(Routes.NOTIFICATIONS) }) {
                             BadgedBox(badge = {
@@ -221,7 +227,7 @@ fun StudentPortalScreen(
                                                 .clickable { viewModel.loadStudentPortal(child.id) }
                                                 .padding(horizontal = 16.dp, vertical = 12.dp)
                                         ) {
-                                            Text(child.full_name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+                                            Text(child.displayName, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
                                         }
                                     }
                                 }
@@ -238,30 +244,27 @@ fun StudentPortalScreen(
                                     .padding(16.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-                                    Text(st.full_name.take(1), color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleLarge)
-                                }
+                                PersonAvatar(name = st.displayName, photoUrl = st.photo_url, size = 52.dp)
                                 Spacer(Modifier.width(16.dp))
                                 Column {
                                     Text(stringResource(R.string.portal_regular_student), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer,
                                         modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.secondaryContainer).padding(horizontal = 8.dp, vertical = 4.dp))
                                     Spacer(Modifier.height(4.dp))
-                                    Text(st.full_name, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
+                                    Text(st.displayName, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleMedium)
                                     Text(
-                                        stringResource(R.string.portal_roll_jamaat, bn(st.roll_number ?: "-"), st.classes?.name ?: "-"),
+                                        stringResource(R.string.portal_roll_jamaat, bn(st.roll_number ?: "-"), st.displayClassName ?: "-"),
                                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium
                                     )
-                                    Text(stringResource(R.string.portal_student_id, bn(st.student_id_code ?: "-")), color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+                                    Text(stringResource(R.string.portal_student_id, bn(st.displayId ?: "-")), color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
                                 }
                             }
                         }
                     }
 
                     // KPI cards
-                    val present = attendanceCounts.first
-                    val absent = attendanceCounts.second
-                    val total = attendanceCounts.third
-                    val pct = if (total > 0) present * 100 / total else 0
+                    val present = attendance.present
+                    val absent = attendance.absent
+                    val pct = attendance.percentage ?: 0
                     val paid = portal.total_paid
                     val due = portal.total_due
                     val latestHifz = portal.hifz_logs.firstOrNull()
@@ -275,8 +278,8 @@ fun StudentPortalScreen(
                     }
                     item {
                         StudentCard(stringResource(R.string.portal_current_sabak_lessons), Icons.Default.School) {
-                            Text(latestHifz?.sabak?.let { stringResource(R.string.portal_sabak_value, it) } ?: stringResource(R.string.portal_sabak_not_recorded), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                            latestHifz?.let { Text(stringResource(R.string.portal_sabqi_manzil, it.sabqi ?: "-", it.manzil ?: "-"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            Text(latestHifz?.let { stringResource(R.string.portal_sabak_value, hifzSabakText(it)) } ?: stringResource(R.string.portal_sabak_not_recorded), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                            latestHifz?.let { Text(stringResource(R.string.portal_sabqi_manzil, hifzSabqiText(it), hifzManzilText(it)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
                     }
                     item {

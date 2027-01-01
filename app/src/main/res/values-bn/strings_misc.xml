@@ -195,4 +195,7 @@
     <string name="misc_message_deleted">বার্তাটি মুছে ফেলা হয়েছে</string>
     <string name="misc_messaging_not_available">বার্তা সেবা এখনো চালু হয়নি। কিছুক্ষণ পরে আবার চেষ্টা করুন।</string>
     <string name="misc_no_conversation_access">এই কথোপকথনে আপনার প্রবেশের অনুমতি নেই।</string>
+    <string name="misc_portal_scope_only">এই পেজটি আপনার অ্যাকাউন্টের জন্য নয়।</string>
+    <string name="misc_base_url">Base URL</string>
+    <string name="misc_api_key_label">x-api-key</string>
 </resources>

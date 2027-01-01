@@ -23,7 +23,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
+import com.qawmierp.apk.core.attendanceStats
 import com.qawmierp.apk.ui.components.ListSkeleton
+import com.qawmierp.apk.ui.components.hifzManzilText
+import com.qawmierp.apk.ui.components.hifzSabakText
+import com.qawmierp.apk.ui.components.hifzSabqiText
 import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.StudentPortalDto
 
@@ -50,7 +54,7 @@ private fun StudentPageFrame(
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = MaterialTheme.colorScheme.onSurface) }
                     Column(Modifier.weight(1f)) {
                         Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                        Text(state.data?.active_student?.full_name ?: subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                        Text(state.data?.active_student?.displayName ?: subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -106,8 +110,8 @@ private fun EmptyItem(scope: androidx.compose.foundation.lazy.LazyListScope, msg
 fun StudentAttendanceScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltViewModel()) {
     StudentPageFrame(stringResource(R.string.portal_daily_attendance_record), "", onBack, viewModel) { p ->
         fun c(k: String) = p.attendance.count { it.status.equals(k, true) }
-        val total = p.attendance.size
-        val pct = if (total > 0) c("present") * 100 / total else 0
+        // Leave excluded from the denominator (web attendanceStats parity).
+        val pct = attendanceStats(p.attendance.map { it.status }).percentage ?: 0
         item {
             WhiteCard {
                 Text(stringResource(R.string.portal_attendance_rate), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -174,8 +178,8 @@ fun StudentAcademicScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltV
                         Text(bn(h.displayDate), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         h.status?.let { Pill(it, MaterialTheme.colorScheme.primary) }
                     }
-                    Text(stringResource(R.string.portal_sabak_value, h.sabak ?: "-"), fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                    Text(stringResource(R.string.portal_sabqi_manzil_spaced, h.sabqi ?: "-", h.manzil ?: "-"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.portal_sabak_value, hifzSabakText(h)), fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                    Text(stringResource(R.string.portal_sabqi_manzil_spaced, hifzSabqiText(h), hifzManzilText(h)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     h.remarks?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.portal_teacher_comment, it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface) }
                 }
             }

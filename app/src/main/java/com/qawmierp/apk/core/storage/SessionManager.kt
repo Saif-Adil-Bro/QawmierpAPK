@@ -39,6 +39,18 @@ class SessionManager @Inject constructor(
     private val _languageFlow = MutableStateFlow(getLanguage().also { AppStrings.setLanguage(it) })
     val languageFlow: StateFlow<String> = _languageFlow.asStateFlow()
 
+    /**
+     * Signed-in user as observable state: role routing derives from this,
+     * so login / getMe role change / logout / expiry all re-route the UI
+     * (no remembered synthetic role that process death resets to admin).
+     */
+    private val _userFlow = MutableStateFlow<UserDto?>(null)
+    val userFlow: StateFlow<UserDto?> = _userFlow.asStateFlow()
+
+    init {
+        _userFlow.value = getUser()
+    }
+
     private val _sessionExpiredFlow = MutableStateFlow(false)
     val sessionExpiredFlow: StateFlow<Boolean> = _sessionExpiredFlow.asStateFlow()
 
@@ -56,6 +68,7 @@ class SessionManager @Inject constructor(
                 if (madrasa != null) putString(KEY_MADRASA, json.encodeToString(madrasa))
             }
             .apply()
+        _userFlow.value = user
         _sessionExpiredFlow.value = false
     }
 
@@ -100,7 +113,9 @@ class SessionManager @Inject constructor(
         prefs.edit().putString(KEY_API_KEY, apiKey.trim()).apply()
     }
 
-    fun getLanguage(): String = prefs.getString(KEY_LANGUAGE, "bn") ?: "bn"
+    /** Default language is Bangla; only an explicit user pick changes it. */
+    fun getLanguage(): String =
+        prefs.getString(KEY_LANGUAGE, "bn")?.takeIf { it == "bn" || it == "en" } ?: "bn"
 
     fun setLanguage(lang: String) {
         prefs.edit().putString(KEY_LANGUAGE, lang).apply()
@@ -197,6 +212,7 @@ class SessionManager @Inject constructor(
             .remove(KEY_LAST_SYNC_ERROR)
             .remove(KEY_FCM_REGISTERED_USER)
             .apply()
+        _userFlow.value = null
         if (expired) _sessionExpiredFlow.value = true
     }
 

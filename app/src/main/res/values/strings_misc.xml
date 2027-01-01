@@ -195,4 +195,7 @@
     <string name="misc_message_deleted">This message was deleted</string>
     <string name="misc_messaging_not_available">Messaging service is not available yet. Please try again in a while.</string>
     <string name="misc_no_conversation_access">You do not have permission to access this conversation.</string>
+    <string name="misc_portal_scope_only">This screen is not available for your account.</string>
+    <string name="misc_base_url">Base URL</string>
+    <string name="misc_api_key_label">x-api-key</string>
 </resources>

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.*
 import com.qawmierp.apk.R
+import com.qawmierp.apk.core.auth.RoleRouter
 import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.QawmiApiService
@@ -71,8 +72,8 @@ class AcademicViewModel @Inject constructor(
     val uiState: StateFlow<AcademicUiState> = _uiState.asStateFlow()
 
     private var allStudents: List<StudentDto> = emptyList()
-    private val isTeacher: Boolean
-        get() = sessionManager.getUser()?.role?.lowercase() in setOf("teacher", "ustad")
+    private val role: String? get() = sessionManager.getUser()?.role
+    private val isTeacher: Boolean get() = RoleRouter.isTeacher(role)
 
     private fun applyClassFilter() {
         val classId = _uiState.value.selectedClassId
@@ -88,6 +89,15 @@ class AcademicViewModel @Inject constructor(
     }
 
     fun loadStudents(search: String? = null) {
+        // Portal (student/guardian/unknown) roles never touch the generic
+        // whole-madrasa list — the server 403s it for them by design.
+        if (!isTeacher && !RoleRouter.isAdmin(role)) {
+            _uiState.value = _uiState.value.copy(
+                isLoading = false, students = emptyList(),
+                error = AppStrings.get(R.string.misc_portal_scope_only)
+            )
+            return
+        }
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             if (isTeacher) {
@@ -104,7 +114,7 @@ class AcademicViewModel @Inject constructor(
                         if (!search.isNullOrBlank()) {
                             _uiState.value = _uiState.value.copy(
                                 students = _uiState.value.students.filter {
-                                    it.full_name.contains(search, true) ||
+                                    it.displayName.contains(search, true) ||
                                         (it.roll_number ?: "").contains(search, true)
                                 }
                             )
@@ -205,6 +215,12 @@ class AcademicViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true, statusMessage = null, error = null)
             if (drafts.isEmpty()) {
                 _uiState.value = _uiState.value.copy(isLoading = false, error = AppStrings.get(R.string.misc_no_sabak_entry))
+                return@launch
+            }
+            if (!isTeacher && !RoleRouter.isAdmin(role)) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false, error = AppStrings.get(R.string.misc_portal_scope_only)
+                )
                 return@launch
             }
             if (!isTeacher) {

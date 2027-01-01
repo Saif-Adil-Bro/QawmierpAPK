@@ -1,5 +1,6 @@
 package com.qawmierp.apk.core.push
 
+import com.qawmierp.apk.core.auth.RoleRouter
 import com.qawmierp.apk.ui.navigation.Routes
 
 /**
@@ -27,11 +28,15 @@ object PushDeepLink {
     )
 
     fun resolve(type: String?, screen: String?, role: String?, homeRoute: String): String {
-        val teacher = role?.lowercase() in setOf("teacher", "ustad")
+        val teacher = RoleRouter.isTeacher(role)
         // An explicit screen naming a real route wins (server may send e.g.
-        // screen=student_exams). Auth routes are never a push target.
+        // screen=student_exams) — but only when this role may open it: a
+        // guardian push naming admin_dashboard/finance lands on their
+        // own home instead. Auth routes are never a push target.
         val explicit = screen?.trim()?.lowercase()?.replace('-', '_')
-        if (explicit != null && explicit in knownRoutes) return explicit
+        if (explicit != null && explicit in knownRoutes) {
+            return if (RoleRouter.canAccess(role, explicit)) explicit else homeRoute
+        }
 
         val key = (type ?: screen)?.trim()?.lowercase()?.replace('-', '_') ?: return homeRoute
         return when (key) {
@@ -57,6 +62,10 @@ object PushDeepLink {
                 if (teacher) Routes.HIFZ_KITAB else Routes.STUDENT_ACADEMIC
             "home", "portal", "dashboard" -> homeRoute
             else -> homeRoute
+        }.let { target ->
+            // Final role filter for type-mapped targets too (e.g. a
+            // teacher fee push, a guardian gate-duty push).
+            if (RoleRouter.canAccess(role, target)) target else homeRoute
         }
     }
 }

@@ -3,6 +3,7 @@ package com.qawmierp.apk.ui.messaging
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qawmierp.apk.R
+import com.qawmierp.apk.core.auth.RoleRouter
 import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.MessagingApiService
@@ -74,8 +75,7 @@ class MessagingViewModel @Inject constructor(
 
     fun load() {
         val user = sessionManager.getUser()
-        val role = user?.role?.lowercase().orEmpty()
-        val isTeacher = role in setOf("teacher", "ustad")
+        val isTeacher = RoleRouter.isTeacher(user?.role)
         _state.value = _state.value.copy(isTeacher = isTeacher, myUserId = user?.id)
         viewModelScope.launch {
             if (!isTeacher) {

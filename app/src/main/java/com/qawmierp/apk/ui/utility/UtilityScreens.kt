@@ -19,6 +19,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qawmierp.apk.R
+import com.qawmierp.apk.core.auth.RoleRouter
 import com.qawmierp.apk.ui.components.ListSkeleton
 import com.qawmierp.apk.ui.components.QawmiTopBar
 import com.qawmierp.apk.core.i18n.AppStrings
@@ -89,8 +90,10 @@ class UtilityViewModel @Inject constructor(
     fun loadFees() {
         viewModelScope.launch {
             _feesState.value = _feesState.value.copy(isLoading = true, error = null)
-            val role = sessionManager.getUser()?.role?.lowercase()
-            if (role in setOf("student", "parent", "guardian")) {
+            val role = sessionManager.getUser()?.role
+            if (!RoleRouter.isAdmin(role) && !RoleRouter.isTeacher(role)) {
+                // Student/guardian/unknown: portal snapshot only, never
+                // the generic student-fees endpoint (server 403).
                 // Guardian fees come from the portal snapshot (selected child),
                 // never the generic student-fees endpoint (portal read closed).
                 when (val res = safeApiCall(json) {
@@ -101,11 +104,16 @@ class UtilityViewModel @Inject constructor(
                         invoices = res.data.fee_invoices,
                         totalPaid = res.data.total_paid,
                         totalDue = res.data.total_due,
-                        studentName = res.data.active_student?.full_name
+                        studentName = res.data.active_student?.displayName
                     )
                     is ApiResult.Error -> _feesState.value =
                         _feesState.value.copy(isLoading = false, error = res.message)
                 }
+            } else if (RoleRouter.isTeacher(role)) {
+                // Teachers have no fee screen; never the generic endpoint.
+                _feesState.value = _feesState.value.copy(
+                    isLoading = false, error = AppStrings.get(R.string.misc_portal_scope_only)
+                )
             } else {
                 when (val res = safeApiCall(json) { apiService.getStudentFees(limit = 100) }) {
                     is ApiResult.Success -> {
@@ -462,8 +470,10 @@ fun SettingsScreen(
                 Text(if (changePasswordState.isLoading) stringResource(R.string.misc_changing) else stringResource(R.string.misc_change_password_action))
             }
 
+            // Server config / API key: admin & staff only. Guardians and
+            // teachers never see developer options.
+            if (RoleRouter.canSeeDeveloperOptions(session.getUser()?.role)) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            // Server config is a developer option, hidden from normal users.
             TextButton(onClick = { showDeveloperOptions = !showDeveloperOptions }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(if (showDeveloperOptions) stringResource(R.string.misc_hide_developer_options) else stringResource(R.string.misc_developer_options))
             }
@@ -472,7 +482,7 @@ fun SettingsScreen(
                 OutlinedTextField(
                     value = baseUrl,
                     onValueChange = { baseUrl = it },
-                    label = { Text("Base URL") },
+                    label = { Text(stringResource(R.string.misc_base_url)) },
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
@@ -480,7 +490,7 @@ fun SettingsScreen(
                 OutlinedTextField(
                     value = apiKey,
                     onValueChange = { apiKey = it },
-                    label = { Text("x-api-key") },
+                    label = { Text(stringResource(R.string.misc_api_key_label)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     shape = MaterialTheme.shapes.small,
@@ -500,6 +510,7 @@ fun SettingsScreen(
                 if (savedBanner) {
                     Text(stringResource(R.string.misc_saved), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
                 }
+            }
             }
 
             OutlinedButton(

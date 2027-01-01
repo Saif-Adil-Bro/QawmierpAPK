@@ -73,7 +73,6 @@ fun LoginScreen(
     var identifier by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    var showServerDialog by remember { mutableStateOf(false) }
 
     var tab by rememberSaveable {
         mutableIntStateOf(if (selected?.loginKind == LoginKind.GUARDIAN) 1 else 0)
@@ -95,18 +94,9 @@ fun LoginScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.End
-            ) {
-                IconButton(onClick = { showServerDialog = true }) {
-                    Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.server_settings))
-                }
-            }
-        }
-    ) { padding ->
+    // No developer/server options before login: the API-key field is
+    // admin/staff-only (Settings, after sign-in).
+    Scaffold { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -191,43 +181,6 @@ fun LoginScreen(
                 Text(stringResource(R.string.register_link))
             }
         }
-    }
-
-    if (showServerDialog) {
-        var baseUrl by remember { mutableStateOf(viewModel.getServerUrl()) }
-        var apiKey by remember { mutableStateOf(viewModel.getApiKey()) }
-        AlertDialog(
-            onDismissRequest = { showServerDialog = false },
-            title = { Text(stringResource(R.string.core_developer_options_prefix) + stringResource(R.string.server_settings)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = baseUrl,
-                        onValueChange = { baseUrl = it },
-                        label = { Text("Base URL (https://.../api/mobile/)") },
-                        singleLine = true,
-                        shape = MaterialTheme.shapes.small
-                    )
-                    OutlinedTextField(
-                        value = apiKey,
-                        onValueChange = { apiKey = it },
-                        label = { Text("x-api-key") },
-                        singleLine = true,
-                        shape = MaterialTheme.shapes.small,
-                        visualTransformation = PasswordVisualTransformation()
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
-                    viewModel.saveServerConfig(baseUrl, apiKey)
-                    showServerDialog = false
-                }) { Text("Save") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showServerDialog = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancel") }
-            }
-        )
     }
 
     if (state.showDefaultPasswordWarning) {

@@ -19,9 +19,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil.compose.AsyncImage
 import com.qawmierp.apk.R
 import com.qawmierp.apk.ui.components.ListSkeleton
+import com.qawmierp.apk.ui.components.PersonAvatar
 import com.qawmierp.apk.ui.components.QawmiTopBar
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,16 +76,15 @@ fun StudentsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            AsyncImage(
-                                model = student.photo_url,
-                                contentDescription = student.full_name,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(48.dp).clip(CircleShape)
+                            PersonAvatar(
+                                name = student.displayName,
+                                photoUrl = student.photo_url,
+                                size = 48.dp
                             )
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(student.full_name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Text(student.displayName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                 Text(
-                                    stringResource(R.string.misc_roll_class, student.roll_number ?: "-", student.classes?.name ?: "-"),
+                                    stringResource(R.string.misc_roll_class, student.roll_number ?: "-", student.displayClassName ?: "-"),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

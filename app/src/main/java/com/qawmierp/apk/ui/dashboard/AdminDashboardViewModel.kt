@@ -28,8 +28,9 @@ data class DashboardUiState(
     val searchResults: UniversalSearchDto? = null,
     val error: String? = null,
     val madrasaName: String = AppStrings.get(R.string.dash_your_madrasa),
+    val madrasaLogoUrl: String? = null,
     val userFullName: String = AppStrings.get(R.string.dash_muhtamim),
-    val userRole: String = "super_admin"
+    val userRole: String = ""
 )
 
 @HiltViewModel
@@ -43,8 +44,9 @@ class AdminDashboardViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(
         DashboardUiState(
             madrasaName = sessionManager.getMadrasa()?.name ?: AppStrings.get(R.string.dash_your_madrasa),
+            madrasaLogoUrl = sessionManager.getMadrasa()?.logo_url,
             userFullName = sessionManager.getUser()?.full_name?.takeIf { it.isNotBlank() } ?: AppStrings.get(R.string.dash_muhtamim),
-            userRole = sessionManager.getUser()?.role ?: "super_admin"
+            userRole = sessionManager.getUser()?.role ?: ""
         )
     )
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()

@@ -23,6 +23,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.qawmierp.apk.R
+import com.qawmierp.apk.core.auth.RoleRouter
+import com.qawmierp.apk.core.storage.SessionManager
 import com.qawmierp.apk.core.push.PushDeepLink
 import com.qawmierp.apk.core.push.PushManager
 import com.qawmierp.apk.ui.academic.AttendanceScreen
@@ -71,13 +73,56 @@ private data class BottomNavTab(
     val badge: Int = 0
 )
 
+/**
+ * Bottom tabs for a role — pure and unit-tested. The tab SET comes only
+ * from [RoleRouter] (never from the current route, never an admin
+ * default): a `guardian_student` keeps student tabs on every route.
+ */
+fun bottomTabsFor(role: String?, currentRoute: String? = null): List<String> =
+    RoleRouter.bottomTabRoutes(role, currentRoute)
+
+private fun bottomNavTab(
+    route: String,
+    unreadCount: Int,
+    messagingUnread: Int
+): BottomNavTab = when (route) {
+    Routes.TEACHER_PORTAL, Routes.STUDENT_PORTAL ->
+        BottomNavTab(route, R.string.dash_portal, Icons.Default.Home, unreadCount)
+    Routes.ADMIN_DASHBOARD ->
+        BottomNavTab(route, R.string.dash_home, Icons.Default.Home)
+    Routes.STUDENTS ->
+        BottomNavTab(route, R.string.dash_students_short, Icons.Default.People)
+    Routes.ATTENDANCE ->
+        BottomNavTab(route, R.string.dash_attendance, Icons.Default.FactCheck)
+    Routes.HIFZ_KITAB ->
+        BottomNavTab(route, R.string.dash_sabak, Icons.Default.MenuBook)
+    Routes.FEES ->
+        BottomNavTab(route, R.string.dash_fees, Icons.Default.Payments)
+    Routes.STUDENT_EXAMS ->
+        BottomNavTab(route, R.string.dash_exams, Icons.Default.Assignment)
+    Routes.FINANCE ->
+        BottomNavTab(route, R.string.dash_accounts, Icons.Default.AccountBalance)
+    Routes.MESSAGES ->
+        BottomNavTab(route, R.string.portal_messages, Icons.Default.Chat, messagingUnread)
+    else ->
+        BottomNavTab(route, R.string.dash_settings, Icons.Default.Settings)
+}
+
 @Composable
-fun AppNavGraph(sessionExpired: Boolean, pushManager: PushManager, userRole: String? = null) {
+fun AppNavGraph(
+    sessionExpired: Boolean,
+    pushManager: PushManager,
+    sessionManager: SessionManager
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    var activeRole by remember(userRole) { mutableStateOf(userRole) }
+    // Role is DERIVED from the persisted session (login, getMe refresh,
+    // logout and expiry all update it) — never a remembered synthetic
+    // role that process death could reset into the admin tabs.
+    val sessionUser by sessionManager.userFlow.collectAsStateWithLifecycle()
+    val activeRole = sessionUser?.role
 
     // Batch 27 A/B: activity-scoped so the outer nav badges read the same
     // PortalViewModel the portal screens load (no extra API calls), and the
@@ -115,21 +160,13 @@ fun AppNavGraph(sessionExpired: Boolean, pushManager: PushManager, userRole: Str
     // Batch B (FCM push): a tapped notification leaves a pending deep link;
     // honour it once past splash/login so it also works from a cold start.
     val pendingDeepLink by pushManager.pendingDeepLink.collectAsStateWithLifecycle()
-    LaunchedEffect(pendingDeepLink, currentRoute) {
+    LaunchedEffect(pendingDeepLink, currentRoute, activeRole) {
         val pending = pendingDeepLink ?: return@LaunchedEffect
         val route = currentRoute ?: return@LaunchedEffect
         if (route in setOf(Routes.SPLASH, Routes.LOGIN, Routes.REGISTER)) return@LaunchedEffect
-        val role = activeRole ?: when (route) {
-            Routes.TEACHER_PORTAL -> "teacher"
-            Routes.STUDENT_PORTAL -> "student"
-            else -> null
-        }
-        val home = when (role?.lowercase()) {
-            "teacher", "ustad" -> Routes.TEACHER_PORTAL
-            "student", "parent", "guardian" -> Routes.STUDENT_PORTAL
-            else -> if (route == Routes.TEACHER_PORTAL || route == Routes.STUDENT_PORTAL) route
-                    else Routes.ADMIN_DASHBOARD
-        }
+        // Wait for the real session role; never guess one from the route.
+        val role = activeRole ?: return@LaunchedEffect
+        val home = RoleRouter.homeRoute(role)
         val target = PushDeepLink.resolve(pending.first, pending.second, role, home)
         pushManager.clearPendingDeepLink()
         if (target != route) {
@@ -146,35 +183,26 @@ fun AppNavGraph(sessionExpired: Boolean, pushManager: PushManager, userRole: Str
         }
     }
 
-    val showBottomBar = shouldShowBottomNav(currentRoute, messagingThreadOpen)
-
-    val bottomTabs = run {
-        val role = activeRole?.lowercase()
-        when {
-            role in setOf("teacher", "ustad") || currentRoute == Routes.TEACHER_PORTAL -> listOf(
-                BottomNavTab(Routes.TEACHER_PORTAL, R.string.dash_portal, Icons.Default.Home, unreadCount),
-                BottomNavTab(Routes.ATTENDANCE, R.string.dash_attendance, Icons.Default.FactCheck),
-                BottomNavTab(Routes.HIFZ_KITAB, R.string.dash_sabak, Icons.Default.MenuBook),
-                BottomNavTab(Routes.MESSAGES, R.string.dash_messages, Icons.Default.Chat, messagingUnread),
-                BottomNavTab(Routes.SETTINGS, R.string.dash_settings, Icons.Default.Settings)
-            )
-            role in setOf("student", "parent", "guardian") || currentRoute == Routes.STUDENT_PORTAL -> listOf(
-                BottomNavTab(Routes.STUDENT_PORTAL, R.string.dash_portal, Icons.Default.Home, unreadCount),
-                BottomNavTab(Routes.FEES, R.string.dash_fees, Icons.Default.Payments),
-                BottomNavTab(Routes.STUDENT_EXAMS, R.string.dash_exams, Icons.Default.Assignment),
-                BottomNavTab(Routes.MESSAGES, R.string.portal_messages, Icons.Default.Chat, messagingUnread),
-                BottomNavTab(Routes.SETTINGS, R.string.dash_settings, Icons.Default.Settings)
-            )
-            else -> listOf(
-                BottomNavTab(Routes.ADMIN_DASHBOARD, R.string.dash_home, Icons.Default.Home),
-                BottomNavTab(Routes.STUDENTS, R.string.dash_students_short, Icons.Default.People),
-                BottomNavTab(Routes.ATTENDANCE, R.string.dash_attendance, Icons.Default.FactCheck),
-                BottomNavTab(Routes.FINANCE, R.string.dash_accounts, Icons.Default.AccountBalance),
-                BottomNavTab(Routes.SETTINGS, R.string.dash_settings, Icons.Default.Settings)
-            )
+    // Route guard: a portal role that somehow lands on an admin/teacher
+    // route (stale back stack, push, old tab set) goes to its own home
+    // instead of firing admin APIs and collecting 403s.
+    LaunchedEffect(activeRole, currentRoute) {
+        val route = currentRoute ?: return@LaunchedEffect
+        if (activeRole == null) return@LaunchedEffect
+        val redirect = RoleRouter.guardRedirect(activeRole, route)
+        if (redirect != null && redirect != route) {
+            navController.navigate(redirect) {
+                launchSingleTop = true
+                popUpTo(route) { inclusive = true }
+            }
         }
     }
 
+    val showBottomBar = shouldShowBottomNav(currentRoute, messagingThreadOpen)
+
+    val bottomTabs = bottomTabsFor(activeRole, currentRoute).map { route ->
+        bottomNavTab(route, unreadCount, messagingUnread)
+    }
     AppVersionGate()
 
     Scaffold(
@@ -224,7 +252,6 @@ fun AppNavGraph(sessionExpired: Boolean, pushManager: PushManager, userRole: Str
                 }
                 LaunchedEffect(state.targetRoute) {
                     state.targetRoute?.let { route ->
-                        activeRole = state.currentUser?.role
                         authViewModel.clearTargetRoute()
                         navController.navigate(route) {
                             popUpTo(Routes.SPLASH) { inclusive = true }
@@ -240,11 +267,6 @@ fun AppNavGraph(sessionExpired: Boolean, pushManager: PushManager, userRole: Str
                     onNavigateToRoute = { route ->
                         authViewModel.clearTargetRoute()
                         portalViewModel.reset()
-                        activeRole = when (route) {
-                            Routes.TEACHER_PORTAL -> "teacher"
-                            Routes.STUDENT_PORTAL -> "student"
-                            else -> "super_admin"
-                        }
                         navController.navigate(route) {
                             popUpTo(Routes.LOGIN) { inclusive = true }
                         }
@@ -259,7 +281,6 @@ fun AppNavGraph(sessionExpired: Boolean, pushManager: PushManager, userRole: Str
                     onNavigateToRoute = { route ->
                         authViewModel.clearTargetRoute()
                         portalViewModel.reset()
-                        activeRole = "super_admin"
                         navController.navigate(route) {
                             popUpTo(Routes.LOGIN) { inclusive = true }
                         }
