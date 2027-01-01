@@ -132,8 +132,10 @@ object RoutineClock {
     ): RoutineSlotStatus {
         val live = liveIndex(routines, nowMinutes)
         val focus = focusIndex(routines, nowMinutes)
+        val end = parseMinutes(routines[index].end_time)
         return when {
             index == live -> RoutineSlotStatus.Live
+            end != null && end <= nowMinutes -> RoutineSlotStatus.Past
             live >= 0 && index == live + 1 -> RoutineSlotStatus.Next
             live < 0 && index == focus &&
                 (parseMinutes(routines[index].start_time) ?: 0) > nowMinutes ->
