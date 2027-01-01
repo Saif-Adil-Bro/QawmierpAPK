@@ -2,7 +2,14 @@ package com.qawmierp.apk.ui.navigation
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -16,6 +23,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.qawmierp.apk.R
+import com.qawmierp.apk.core.push.PushDeepLink
+import com.qawmierp.apk.core.push.PushManager
 import com.qawmierp.apk.ui.academic.AttendanceScreen
 import com.qawmierp.apk.ui.academic.HifzKitabScreen
 import com.qawmierp.apk.ui.academic.StudentsScreen
@@ -63,7 +72,7 @@ private data class BottomNavTab(
 )
 
 @Composable
-fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
+fun AppNavGraph(sessionExpired: Boolean, pushManager: PushManager, userRole: String? = null) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -82,6 +91,50 @@ fun AppNavGraph(sessionExpired: Boolean, userRole: String? = null) {
     var messagingThreadOpen by remember { mutableStateOf(false) }
     LaunchedEffect(currentRoute) {
         if (currentRoute != Routes.MESSAGES) messagingThreadOpen = false
+    }
+
+    // Batch B (FCM push): ask for notification permission once the user is
+    // inside the app (Android 13+), not on the login screen.
+    val context = LocalContext.current
+    var permissionAsked by remember { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* granted or not, push registration proceeds either way */ }
+    LaunchedEffect(currentRoute) {
+        val insideApp = currentRoute != null &&
+            currentRoute !in setOf(Routes.SPLASH, Routes.LOGIN, Routes.REGISTER)
+        if (insideApp && !permissionAsked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            permissionAsked = true
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    // Batch B (FCM push): a tapped notification leaves a pending deep link;
+    // honour it once past splash/login so it also works from a cold start.
+    val pendingDeepLink by pushManager.pendingDeepLink.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingDeepLink, currentRoute) {
+        val pending = pendingDeepLink ?: return@LaunchedEffect
+        val route = currentRoute ?: return@LaunchedEffect
+        if (route in setOf(Routes.SPLASH, Routes.LOGIN, Routes.REGISTER)) return@LaunchedEffect
+        val role = activeRole ?: when (route) {
+            Routes.TEACHER_PORTAL -> "teacher"
+            Routes.STUDENT_PORTAL -> "student"
+            else -> null
+        }
+        val home = when (role?.lowercase()) {
+            "teacher", "ustad" -> Routes.TEACHER_PORTAL
+            "student", "parent", "guardian" -> Routes.STUDENT_PORTAL
+            else -> if (route == Routes.TEACHER_PORTAL || route == Routes.STUDENT_PORTAL) route
+                    else Routes.ADMIN_DASHBOARD
+        }
+        val target = PushDeepLink.resolve(pending.first, pending.second, role, home)
+        pushManager.clearPendingDeepLink()
+        if (target != route) {
+            navController.navigate(target) { launchSingleTop = true }
+        }
     }
 
     LaunchedEffect(sessionExpired) {

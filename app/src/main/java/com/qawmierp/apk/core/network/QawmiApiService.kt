@@ -24,6 +24,13 @@ interface QawmiApiService {
     @POST("auth/logout")
     suspend fun logout(): Response<ApiResponse<LogoutDataDto>>
 
+    // Batch B (FCM push): register this device's FCM token.
+    // AuthInterceptor adds x-api-key + Bearer JWT, as for every other call.
+    @POST("push-tokens")
+    suspend fun registerPushToken(
+        @Body request: PushTokenRequest
+    ): Response<ApiResponse<PushTokenDataDto>>
+
     @POST("auth/change-password")
     suspend fun changePassword(
         @Body request: ChangePasswordRequest

@@ -1,0 +1,62 @@
+package com.qawmierp.apk.core.push
+
+import com.qawmierp.apk.ui.navigation.Routes
+
+/**
+ * Batch B (FCM push): maps a push data payload (`type` / `screen` / `route`)
+ * to an existing in-app route. Unknown values fall back to the caller's home
+ * route so a tap never dead-ends. Role decides teacher vs guardian screens
+ * where both exist (result, attendance, assignment, routine).
+ */
+object PushDeepLink {
+
+    /** Intent-extra keys written by QawmiMessagingService / read by MainActivity. */
+    const val EXTRA_TYPE = "push_type"
+    const val EXTRA_SCREEN = "push_screen"
+
+    private val knownRoutes = setOf(
+        Routes.ADMIN_DASHBOARD, Routes.TEACHER_PORTAL, Routes.STUDENT_PORTAL,
+        Routes.STUDENTS, Routes.ATTENDANCE, Routes.HIFZ_KITAB, Routes.FEES,
+        Routes.EXAMS, Routes.FINANCE, Routes.OPERATIONS, Routes.NOTIFICATIONS,
+        Routes.SETTINGS, Routes.STUDENT_ATTENDANCE, Routes.STUDENT_ACADEMIC,
+        Routes.STUDENT_EXAMS, Routes.TEACHER_LEAVE, Routes.TEACHER_ROUTINE,
+        Routes.STUDENT_ROUTINE, Routes.STUDENT_ASSIGNMENTS, Routes.STUDENT_HOLIDAYS,
+        Routes.TEACHER_ASSIGNMENTS, Routes.TEACHER_SYLLABUS, Routes.TEACHER_MARKS,
+        Routes.NOORANI_PROGRESS, Routes.GUARDIAN_FEEDBACK, Routes.GUARDIAN_DOCUMENTS,
+        Routes.TEACHER_GATE_DUTY, Routes.MESSAGES
+    )
+
+    fun resolve(type: String?, screen: String?, role: String?, homeRoute: String): String {
+        val teacher = role?.lowercase() in setOf("teacher", "ustad")
+        // An explicit screen naming a real route wins (server may send e.g.
+        // screen=student_exams). Auth routes are never a push target.
+        val explicit = screen?.trim()?.lowercase()?.replace('-', '_')
+        if (explicit != null && explicit in knownRoutes) return explicit
+
+        val key = (type ?: screen)?.trim()?.lowercase()?.replace('-', '_') ?: return homeRoute
+        return when (key) {
+            // No dedicated notice screen yet; the in-app notifications list
+            // is where notices are read.
+            "notice", "notices", "announcement", "notification", "notifications",
+            "early_warning", "health", "health_alert", "subscription" -> Routes.NOTIFICATIONS
+            "message", "messages", "messaging", "chat", "conversation" -> Routes.MESSAGES
+            "fee", "fees", "fee_due", "due", "payment", "invoice" -> Routes.FEES
+            "result", "results", "exam", "exams", "marks", "result_publish" ->
+                if (teacher) Routes.TEACHER_MARKS else Routes.STUDENT_EXAMS
+            "attendance", "absent", "absence" ->
+                if (teacher) Routes.ATTENDANCE else Routes.STUDENT_ATTENDANCE
+            "assignment", "assignments", "homework" ->
+                if (teacher) Routes.TEACHER_ASSIGNMENTS else Routes.STUDENT_ASSIGNMENTS
+            "routine" -> if (teacher) Routes.TEACHER_ROUTINE else Routes.STUDENT_ROUTINE
+            "leave" -> if (teacher) Routes.TEACHER_LEAVE else homeRoute
+            "gate", "gate_pass", "gate_duty" -> if (teacher) Routes.TEACHER_GATE_DUTY else homeRoute
+            "holiday", "holidays" -> Routes.STUDENT_HOLIDAYS
+            "document", "documents", "certificate" -> Routes.GUARDIAN_DOCUMENTS
+            "feedback" -> Routes.GUARDIAN_FEEDBACK
+            "hifz", "kitab", "sabak", "noorani" ->
+                if (teacher) Routes.HIFZ_KITAB else Routes.STUDENT_ACADEMIC
+            "home", "portal", "dashboard" -> homeRoute
+            else -> homeRoute
+        }
+    }
+}

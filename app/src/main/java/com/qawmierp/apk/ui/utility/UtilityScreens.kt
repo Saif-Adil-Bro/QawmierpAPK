@@ -33,6 +33,7 @@ import com.qawmierp.apk.core.storage.PendingAttendanceDao
 import com.qawmierp.apk.core.storage.PendingHifzDao
 import com.qawmierp.apk.core.storage.PendingKitabDao
 import com.qawmierp.apk.core.storage.PortalCacheDao
+import com.qawmierp.apk.core.push.PushManager
 import com.qawmierp.apk.core.storage.SessionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,6 +73,7 @@ class UtilityViewModel @Inject constructor(
     private val pendingAttendanceDao: PendingAttendanceDao,
     private val pendingHifzDao: PendingHifzDao,
     private val pendingKitabDao: PendingKitabDao,
+    private val pushManager: PushManager,
     private val json: Json
 ) : ViewModel() {
 
@@ -196,6 +198,8 @@ class UtilityViewModel @Inject constructor(
             runCatching { pendingAttendanceDao.deleteAll() }
             runCatching { pendingHifzDao.deleteAll() }
             runCatching { pendingKitabDao.deleteAll() }
+            // No server token-removal route yet: clear + delete FCM token locally.
+            runCatching { pushManager.onLogout() }
             sessionManager.clearSession()
             onDone()
         }

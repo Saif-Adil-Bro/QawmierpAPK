@@ -149,6 +149,23 @@ class SessionManager @Inject constructor(
         return "${user?.madrasa_id ?: "no-tenant"}_${user?.id ?: "no-user"}"
     }
 
+    /** FCM device token last seen on this phone (Batch B push). */
+    fun getFcmToken(): String? = prefs.getString(KEY_FCM_TOKEN, null)
+    fun setFcmToken(token: String?) {
+        prefs.edit().apply {
+            if (token.isNullOrBlank()) remove(KEY_FCM_TOKEN) else putString(KEY_FCM_TOKEN, token)
+        }.apply()
+    }
+
+    /** User id the current FCM token was last registered for on the server. */
+    fun getFcmRegisteredUserId(): String? = prefs.getString(KEY_FCM_REGISTERED_USER, null)
+    fun setFcmRegisteredUserId(userId: String?) {
+        prefs.edit().apply {
+            if (userId.isNullOrBlank()) remove(KEY_FCM_REGISTERED_USER)
+            else putString(KEY_FCM_REGISTERED_USER, userId)
+        }.apply()
+    }
+
     fun clearSession(expired: Boolean = false) {
         prefs.edit()
             .remove(KEY_ACCESS_TOKEN)
@@ -157,6 +174,7 @@ class SessionManager @Inject constructor(
             .remove(KEY_MADRASA)
             .remove(KEY_SELECTED_STUDENT)
             .remove(KEY_LAST_SYNC_ERROR)
+            .remove(KEY_FCM_REGISTERED_USER)
             .apply()
         if (expired) _sessionExpiredFlow.value = true
     }
@@ -175,5 +193,7 @@ class SessionManager @Inject constructor(
         private const val KEY_APP_UPDATE_URL = "app_update_url"
         private const val KEY_APP_UPDATE_MESSAGE = "app_update_message"
         private const val KEY_LAST_SYNC_ERROR = "last_sync_error"
+        private const val KEY_FCM_TOKEN = "fcm_token"
+        private const val KEY_FCM_REGISTERED_USER = "fcm_registered_user_id"
     }
 }

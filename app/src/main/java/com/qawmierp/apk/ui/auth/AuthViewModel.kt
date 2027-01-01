@@ -10,6 +10,7 @@ import com.qawmierp.apk.core.network.dto.LoginRequest
 import com.qawmierp.apk.core.network.dto.RegisterRequest
 import com.qawmierp.apk.core.network.dto.UserDto
 import com.qawmierp.apk.core.network.safeApiCall
+import com.qawmierp.apk.core.push.PushManager
 import com.qawmierp.apk.core.storage.SessionManager
 import com.qawmierp.apk.ui.navigation.Routes
 import com.qawmierp.apk.ui.navigation.resolveHomeRouteForUser
@@ -33,6 +34,7 @@ data class AuthUiState(
 class AuthViewModel @Inject constructor(
     private val apiService: QawmiApiService,
     private val sessionManager: SessionManager,
+    private val pushManager: PushManager,
     private val json: Json
 ) : ViewModel() {
 
@@ -62,6 +64,7 @@ class AuthViewModel @Inject constructor(
         // Batch 27 B2: cached user goes home immediately; getMe verifies in
         // the background. The guard is unchanged — an invalid session is
         // cleared and sessionExpiredFlow sends the user back to login.
+        pushManager.registerCurrentToken()
         _uiState.value = AuthUiState(
             currentUser = cachedUser,
             targetRoute = resolveHomeRouteForUser(cachedUser)
@@ -106,6 +109,7 @@ class AuthViewModel @Inject constructor(
                         user = auth.user,
                         madrasa = auth.madrasa
                     )
+                    pushManager.registerCurrentToken(force = true)
                     _uiState.value = AuthUiState(
                         currentUser = auth.user,
                         showDefaultPasswordWarning = auth.user.is_default_password,
@@ -139,6 +143,7 @@ class AuthViewModel @Inject constructor(
                         user = auth.user,
                         madrasa = auth.madrasa
                     )
+                    pushManager.registerCurrentToken(force = true)
                     _uiState.value = AuthUiState(
                         currentUser = auth.user,
                         targetRoute = resolveHomeRouteForUser(auth.user)
