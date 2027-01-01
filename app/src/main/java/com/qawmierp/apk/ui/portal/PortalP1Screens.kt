@@ -31,6 +31,9 @@ import com.qawmierp.apk.core.network.dto.CreateLeaveRequest
 import com.qawmierp.apk.core.network.dto.LeaveDto
 import com.qawmierp.apk.core.network.dto.RoutineDto
 import com.qawmierp.apk.core.network.safeApiCall
+import com.qawmierp.apk.ui.components.QawmiBadge
+import com.qawmierp.apk.ui.components.QawmiTint
+import com.qawmierp.apk.ui.components.QawmiTopBar
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -144,17 +147,10 @@ fun TeacherLeaveScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
-                Row(
-                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = MaterialTheme.colorScheme.onSurface)
-                    }
-                    Text(stringResource(R.string.portal_my_leave_applications), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
+            QawmiTopBar(
+                title = stringResource(R.string.portal_my_leave_applications),
+                onBack = onBack
+            )
         }
     ) { padding ->
         LazyColumn(
@@ -294,8 +290,8 @@ fun TeacherLeaveScreen(
 
 @Composable
 private fun RoutineRow(r: RoutineDto) {
-    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shadowElevation = 1.dp) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 "${r.start_time ?: ""} - ${r.end_time ?: ""}",
                 style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary
@@ -332,12 +328,9 @@ fun WeeklyRoutineContent(routines: List<RoutineDto>) {
                 )
                 if (isToday) {
                     Spacer(Modifier.width(8.dp))
-                    Text(
-                        stringResource(R.string.portal_today),
-                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.primary)
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    QawmiBadge(
+                        text = stringResource(R.string.portal_today),
+                        tint = QawmiTint.Emerald
                     )
                 }
             }
@@ -358,19 +351,7 @@ private fun RoutineFrame(
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
-                Row(
-                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = MaterialTheme.colorScheme.onSurface)
-                    }
-                    Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
-        }
+        topBar = { QawmiTopBar(title = title, onBack = onBack) }
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),

@@ -22,11 +22,13 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.network.dto.HifzLogDto
+import com.qawmierp.apk.ui.theme.QawmiPalette
 
 /**
  * Madrasa logo with a letter placeholder behind it: while the image
  * loads (or when the madrasa has no logo / it fails) the first letter
- * of the name shows instead of an empty box.
+ * of the name shows on the template emerald logo gradient (radius 12)
+ * instead of an empty box.
  */
 @Composable
 fun MadrasaLogoImage(
@@ -34,11 +36,13 @@ fun MadrasaLogoImage(
     logoUrl: String?,
     size: Dp = 40.dp,
     shape: Shape = RoundedCornerShape(12.dp),
-    containerColor: Color = MaterialTheme.colorScheme.primary,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimary
+    containerColor: Color = Color.Unspecified,
+    contentColor: Color = Color.White
 ) {
     Box(
-        modifier = Modifier.size(size).clip(shape).background(containerColor),
+        modifier = Modifier.size(size).clip(shape)
+            .background(QawmiPalette.LogoGradient)
+            .background(containerColor.copy(alpha = if (containerColor == Color.Unspecified) 0f else 1f)),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -64,14 +68,15 @@ fun PersonAvatar(
     name: String?,
     photoUrl: String?,
     size: Dp = 52.dp,
-    containerColor: Color = MaterialTheme.colorScheme.primary,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimary
+    shape: Shape = CircleShape,
+    containerColor: Color = Color.Unspecified,
+    contentColor: Color = Color.White
 ) {
     MadrasaLogoImage(
         name = name,
         logoUrl = photoUrl,
         size = size,
-        shape = CircleShape,
+        shape = shape,
         containerColor = containerColor,
         contentColor = contentColor
     )

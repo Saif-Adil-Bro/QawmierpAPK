@@ -3,7 +3,20 @@ package com.qawmierp.apk.ui.utility
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -21,7 +34,14 @@ import androidx.lifecycle.viewModelScope
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.auth.RoleRouter
 import com.qawmierp.apk.ui.components.ListSkeleton
+import com.qawmierp.apk.ui.components.QawmiBadge
+import com.qawmierp.apk.ui.components.QawmiCard
+import com.qawmierp.apk.ui.components.QawmiHeroCard
+import com.qawmierp.apk.ui.components.QawmiIconTile
+import com.qawmierp.apk.ui.components.QawmiSectionHeader
+import com.qawmierp.apk.ui.components.QawmiTint
 import com.qawmierp.apk.ui.components.QawmiTopBar
+import com.qawmierp.apk.ui.theme.QawmiPalette
 import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.QawmiApiService
@@ -256,23 +276,66 @@ fun FeesScreen(
             state.error?.let { err -> item { ErrorRetry(err) { viewModel.loadFees() } } }
             if (!state.isLoading && state.error == null) {
                 item {
-                    OutlinedCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = MaterialTheme.shapes.medium,
-                        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            state.studentName?.let { Text(it, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-                            Text(stringResource(R.string.misc_total_paid, state.totalPaid.toInt()))
+                    // Template fees hero: gradient due card with status pill.
+                    QawmiHeroCard {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    stringResource(R.string.portal_current_due_label),
+                                    fontSize = 12.sp,
+                                    color = QawmiPalette.Brand100
+                                )
+                                Text(
+                                    text = if (state.totalDue > 0) {
+                                        stringResource(R.string.portal_due_badge)
+                                    } else {
+                                        stringResource(R.string.portal_fully_paid) + " ✓"
+                                    },
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White,
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(Color.White.copy(alpha = 0.15f))
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
                             Text(
-                                if (state.totalDue > 0) stringResource(R.string.misc_current_due, state.totalDue.toInt())
-                                else stringResource(R.string.misc_no_due),
+                                stringResource(
+                                    R.string.portal_taka_amount,
+                                    state.totalDue.toInt().toString()
+                                ),
+                                fontSize = 30.sp,
+                                lineHeight = 36.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (state.totalDue > 0) MaterialTheme.colorScheme.error
-                                        else MaterialTheme.colorScheme.primary
+                                color = Color.White
+                            )
+                            state.studentName?.let {
+                                Text(
+                                    it,
+                                    fontSize = 11.5.sp,
+                                    color = QawmiPalette.Brand100
+                                )
+                            }
+                            Text(
+                                stringResource(R.string.misc_total_paid, state.totalPaid.toInt()),
+                                fontSize = 11.5.sp,
+                                color = QawmiPalette.Brand100.copy(alpha = 0.9f)
                             )
                         }
+                    }
+                }
+                if (state.invoices.isNotEmpty()) {
+                    item {
+                        QawmiSectionHeader(
+                            title = stringResource(R.string.portal_payment_history),
+                            icon = Icons.Default.AccountBalanceWallet,
+                            iconTint = QawmiTint.Sky
+                        )
                     }
                 }
                 if (state.invoices.isEmpty()) {
@@ -280,28 +343,53 @@ fun FeesScreen(
                 }
             }
             items(state.invoices) { fee ->
-                OutlinedCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Row(modifier = Modifier.padding(16.dp)) {
-                        Column(modifier = Modifier.weight(1f)) {
+                QawmiCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
                             Text(
-                                fee.title ?: fee.fee_type ?: fee.billing_period ?: stringResource(R.string.misc_monthly_fee),
-                                fontWeight = FontWeight.Bold
+                                fee.title ?: fee.fee_type ?: fee.billing_period
+                                    ?: stringResource(R.string.misc_monthly_fee),
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                stringResource(R.string.misc_paid_due, fee.paid_amount.toInt(), fee.due_amount.toInt()),
+                                stringResource(
+                                    R.string.misc_paid_due,
+                                    fee.paid_amount.toInt(), fee.due_amount.toInt()
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             fee.status?.let {
-                                Text(AppStrings.get(R.string.misc_status_value, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    AppStrings.get(R.string.misc_status_value, it),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
-                        Text(stringResource(R.string.misc_taka_amount, fee.payable_amount.toInt()), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                stringResource(
+                                    R.string.misc_taka_amount, fee.payable_amount.toInt()
+                                ),
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            QawmiBadge(
+                                text = stringResource(
+                                    if (fee.due_amount > 0) R.string.portal_due_badge
+                                    else R.string.portal_paid_badge
+                                ),
+                                tint = if (fee.due_amount > 0) QawmiTint.Rose
+                                else QawmiTint.Emerald
+                            )
+                        }
                     }
                 }
             }
@@ -344,30 +432,51 @@ fun NotificationsScreen(
                 item { Text(stringResource(R.string.misc_no_notifications)) }
             }
             items(state.items) { n ->
-                OutlinedCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                QawmiCard {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.Top
                     ) {
-                        Text(
-                            n.title,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (n.is_read) FontWeight.Normal else FontWeight.Bold
+                        QawmiIconTile(
+                            Icons.Default.Notifications,
+                            if (n.is_read) QawmiTint.Sky else QawmiTint.Amber
                         )
-                        if (n.displayText.isNotBlank()) {
-                            Text(n.displayText, style = MaterialTheme.typography.bodyMedium)
-                        }
-                        n.displayTime?.let {
-                            Text(
-                                it.take(10),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    n.title,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (n.is_read) FontWeight.Medium
+                                    else FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                if (!n.is_read) {
+                                    Box(
+                                        Modifier
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(QawmiPalette.Amber500)
+                                    )
+                                }
+                            }
+                            if (n.displayText.isNotBlank()) {
+                                Text(
+                                    n.displayText,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            n.displayTime?.let {
+                                Text(
+                                    it.take(10),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
@@ -408,9 +517,15 @@ fun SettingsScreen(
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("${stringResource(R.string.language)}:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            // Template settings: grouped cards with tinted icon tiles.
+            QawmiCard {
+            QawmiSectionHeader(
+                title = stringResource(R.string.language),
+                icon = Icons.Default.Language,
+                iconTint = QawmiTint.Emerald
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     modifier = Modifier.heightIn(min = 48.dp),
@@ -425,9 +540,14 @@ fun SettingsScreen(
                     label = { Text("English") }
                 )
             }
+            }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Text(stringResource(R.string.misc_change_password), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            QawmiCard {
+            QawmiSectionHeader(
+                title = stringResource(R.string.misc_change_password),
+                icon = Icons.Default.Lock,
+                iconTint = QawmiTint.Amber
+            )
             OutlinedTextField(
                 value = currentPassword,
                 onValueChange = { currentPassword = it },
@@ -465,15 +585,20 @@ fun SettingsScreen(
                 onClick = { viewModel.changePassword(currentPassword, newPassword, confirmPassword) },
                 enabled = !changePasswordState.isLoading,
                 shape = MaterialTheme.shapes.small,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = QawmiPalette.Brand600,
+                    contentColor = Color.White
+                ),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Text(if (changePasswordState.isLoading) stringResource(R.string.misc_changing) else stringResource(R.string.misc_change_password_action))
+            }
             }
 
             // Server config / API key: admin & staff only. Guardians and
             // teachers never see developer options.
             if (RoleRouter.canSeeDeveloperOptions(session.getUser()?.role)) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            QawmiCard {
             TextButton(onClick = { showDeveloperOptions = !showDeveloperOptions }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(if (showDeveloperOptions) stringResource(R.string.misc_hide_developer_options) else stringResource(R.string.misc_developer_options))
             }
@@ -510,6 +635,7 @@ fun SettingsScreen(
                 if (savedBanner) {
                     Text(stringResource(R.string.misc_saved), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
                 }
+            }
             }
             }
 

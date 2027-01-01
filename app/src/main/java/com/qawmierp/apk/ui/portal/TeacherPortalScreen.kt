@@ -2,14 +2,15 @@ package com.qawmierp.apk.ui.portal
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -21,13 +22,27 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
+import com.qawmierp.apk.ui.components.HeroAmberPill
+import com.qawmierp.apk.ui.components.HeroChip
 import com.qawmierp.apk.ui.components.MadrasaLogoImage
 import com.qawmierp.apk.ui.components.PersonAvatar
 import com.qawmierp.apk.ui.components.PortalSkeleton
+import com.qawmierp.apk.ui.components.QawmiCard
+import com.qawmierp.apk.ui.components.QawmiDrawerItem
+import com.qawmierp.apk.ui.components.QawmiHeaderIconButton
+import com.qawmierp.apk.ui.components.QawmiHeroCard
+import com.qawmierp.apk.ui.components.QawmiIconTile
+import com.qawmierp.apk.ui.components.QawmiPrimaryButton
+import com.qawmierp.apk.ui.components.QawmiSectionHeader
+import com.qawmierp.apk.ui.components.QawmiTint
+import com.qawmierp.apk.ui.components.RoutineCarousel
 import com.qawmierp.apk.ui.navigation.Routes
+import com.qawmierp.apk.ui.theme.QawmiPalette
 import kotlinx.coroutines.launch
 
 private data class NavItem(val labelRes: Int, val icon: ImageVector, val route: String?)
@@ -71,7 +86,23 @@ private val modules = listOf(
     Module(R.string.dash_notice_board, R.string.dash_notice_board_desc, Icons.Default.Notifications, Routes.NOTIFICATIONS)
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+
+private val moduleTints = listOf(
+    QawmiTint.Emerald, QawmiTint.Teal, QawmiTint.Indigo, QawmiTint.Sky,
+    QawmiTint.Violet, QawmiTint.Rose, QawmiTint.Cyan, QawmiTint.Orange,
+    QawmiTint.Amber, QawmiTint.Emerald, QawmiTint.Teal, QawmiTint.Sky,
+    QawmiTint.Amber
+)
+
+private fun bnNum(n: Int): String =
+    n.toString().map { if (it in '0'..'9') ('০' + (it - '0')) else it }.joinToString("")
+
+/**
+ * Teacher home in the template design system (2027-01-01): gradient
+ * hero, running-routine carousel, KPI bento and 2-column tinted module
+ * menu — same system as the guardian portal. Data/routes unchanged.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TeacherPortalScreen(
     onNavigate: (String) -> Unit,
@@ -82,7 +113,8 @@ fun TeacherPortalScreen(
     val messagingUnread by viewModel.messagingUnread.collectAsStateWithLifecycle()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val teacherName = state.data?.teacher?.displayName ?: stringResource(R.string.dash_respected_ustad)
+    val teacherName = state.data?.teacher?.displayName
+        ?: stringResource(R.string.dash_respected_ustad)
 
     LaunchedEffect(Unit) { viewModel.loadTeacherPortal() }
 
@@ -94,15 +126,12 @@ fun TeacherPortalScreen(
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet(
+                modifier = Modifier.fillMaxWidth(0.8f).widthIn(max = 300.dp),
                 drawerContainerColor = MaterialTheme.colorScheme.inverseSurface,
                 drawerShape = RoundedCornerShape(0.dp)
             ) {
-                // Brand header
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.inverseSurface)
-                        .padding(16.dp),
+                    Modifier.fillMaxWidth().padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     MadrasaLogoImage(
@@ -110,63 +139,56 @@ fun TeacherPortalScreen(
                         logoUrl = state.data?.madrasa?.logo_url,
                         size = 40.dp
                     )
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(stringResource(R.string.dash_app_name), color = MaterialTheme.colorScheme.inverseOnSurface, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.dash_teacher_portal), color = MaterialTheme.colorScheme.primaryContainer, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.dash_app_name),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            stringResource(R.string.dash_teacher_portal),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
+                    QawmiHeaderIconButton(
+                        icon = Icons.Default.Close,
+                        contentDescription = null,
+                        onClick = { scope.launch { drawerState.close() } }
+                    )
                 }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(
-                    modifier = Modifier.weight(1f).padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     drawerItems.forEachIndexed { index, item ->
-                        val active = index == 0
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent)
-                                .clickable(enabled = item.route != null) {
-                                    scope.launch { drawerState.close() }
-                                    item.route?.takeIf { it != Routes.TEACHER_PORTAL }?.let(onNavigate)
-                                }
-                                .heightIn(min = 48.dp)
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(item.icon, null, modifier = Modifier.size(20.dp), tint = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f))
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                stringResource(item.labelRes),
-                                modifier = Modifier.weight(1f),
-                                color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            if (item.route == Routes.MESSAGES && messagingUnread > 0) {
-                                Text(
-                                    if (messagingUnread > 99) "99+" else messagingUnread.toString(),
-                                    color = MaterialTheme.colorScheme.onError, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.error)
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
+                        QawmiDrawerItem(
+                            icon = item.icon,
+                            label = stringResource(item.labelRes),
+                            active = index == 0,
+                            badgeCount = when (item.route) {
+                                Routes.MESSAGES -> messagingUnread
+                                Routes.NOTIFICATIONS -> unreadCount
+                                else -> 0
+                            },
+                            onClick = {
+                                scope.launch { drawerState.close() }
+                                item.route?.takeIf { it != Routes.TEACHER_PORTAL }
+                                    ?.let(onNavigate)
                             }
-                            if (item.route == Routes.NOTIFICATIONS && unreadCount > 0) {
-                                Text(
-                                    if (unreadCount > 99) "99+" else unreadCount.toString(),
-                                    color = MaterialTheme.colorScheme.onError, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.error)
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                            if (active) Box(Modifier.size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onPrimary))
-                        }
+                        )
                     }
                 }
-                // Profile footer
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(
-                    modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.inverseSurface).padding(16.dp),
+                    Modifier.fillMaxWidth().padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     PersonAvatar(
@@ -176,8 +198,20 @@ fun TeacherPortalScreen(
                     )
                     Spacer(Modifier.width(12.dp))
                     Column {
-                    Text(teacherName, color = MaterialTheme.colorScheme.inverseOnSurface, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                    Text(state.data?.teacher?.designation ?: stringResource(R.string.dash_ustad), color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+                        Text(
+                            teacherName,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            state.data?.teacher?.designation
+                                ?: stringResource(R.string.dash_ustad),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall
+                        )
                     }
                 }
             }
@@ -186,128 +220,307 @@ fun TeacherPortalScreen(
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                Surface(color = MaterialTheme.colorScheme.surface) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Default.Menu, null, tint = MaterialTheme.colorScheme.onSurface)
-                        }
-                        MadrasaLogoImage(name = state.data?.madrasa?.name, logoUrl = state.data?.madrasa?.logo_url, size = 36.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(stringResource(R.string.dash_assalamu_alaikum), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(teacherName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-                        }
-                        PersonAvatar(name = teacherName, photoUrl = state.data?.teacher?.photo_url, size = 36.dp)
-                        IconButton(onClick = { viewModel.loadTeacherPortal(forceRefresh = true) }) {
-                            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.portal_refresh), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        IconButton(onClick = { onNavigate(Routes.NOTIFICATIONS) }) {
-                            BadgedBox(badge = {
-                                if (unreadCount > 0) {
-                                    Badge { Text(if (unreadCount > 99) "99+" else unreadCount.toString()) }
-                                }
-                            }) {
-                                Icon(Icons.Default.Notifications, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest) {
+                    Column {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .heightIn(min = 56.dp)
+                                .padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            QawmiHeaderIconButton(
+                                icon = Icons.Default.Menu,
+                                contentDescription = stringResource(R.string.portal_open_menu),
+                                onClick = { scope.launch { drawerState.open() } }
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            MadrasaLogoImage(
+                                name = state.data?.madrasa?.name,
+                                logoUrl = state.data?.madrasa?.logo_url,
+                                size = 36.dp
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    stringResource(R.string.dash_teacher_portal),
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    teacherName,
+                                    fontSize = 11.sp,
+                                    lineHeight = 15.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
+                            QawmiHeaderIconButton(
+                                icon = Icons.Default.Notifications,
+                                contentDescription = stringResource(R.string.portal_notifications),
+                                onClick = { onNavigate(Routes.NOTIFICATIONS) },
+                                badgeCount = unreadCount
+                            )
+                            QawmiHeaderIconButton(
+                                icon = Icons.Default.Refresh,
+                                contentDescription = stringResource(R.string.portal_refresh),
+                                onClick = { viewModel.loadTeacherPortal(forceRefresh = true) }
+                            )
                         }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             }
         ) { padding ->
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(
+                    start = 16.dp, end = 16.dp, top = 14.dp, bottom = 24.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 if (state.isOfflineCache) {
                     item {
                         Box(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.secondaryContainer)
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.secondaryContainer)
                                 .padding(12.dp)
-                        ) { Text(stringResource(R.string.dash_offline_cache), color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) }
+                        ) {
+                            Text(
+                                stringResource(R.string.dash_offline_cache),
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
                 if (state.isLoading && state.data == null) {
                     item { PortalSkeleton() }
                 } else if (state.isLoading) {
-                    item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary) }
+                    item {
+                        LinearProgressIndicator(
+                            Modifier.fillMaxWidth(),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
                 state.error?.let { err ->
                     item {
-                        Column(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.errorContainer).padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        QawmiCard(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
                         ) {
-                            Text(err, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                            Button(onClick = { viewModel.loadTeacherPortal(forceRefresh = true) }) {
-                                Text(stringResource(R.string.portal_retry))
-                            }
+                            Text(
+                                err,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            QawmiPrimaryButton(
+                                text = stringResource(R.string.portal_retry),
+                                onClick = { viewModel.loadTeacherPortal(forceRefresh = true) }
+                            )
                         }
                     }
                 }
 
                 val data = state.data
-                // KPI cards (2 columns, as grid-cols-2 on mobile)
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            KpiCard(stringResource(R.string.dash_assigned_books), (data?.assigned_subjects?.size ?: 0).toString(), Icons.Default.MenuBook, Modifier.weight(1f))
-                            KpiCard(stringResource(R.string.dash_todays_classes), todayRoutines.size.toString(), Icons.Default.Schedule, Modifier.weight(1f))
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            KpiCard(stringResource(R.string.dash_my_classes), (data?.classes?.size ?: 0).toString(), Icons.Default.CalendarMonth, Modifier.weight(1f))
-                            KpiCard(stringResource(R.string.dash_notices), (data?.notices?.size ?: 0).toString(), Icons.Default.Assignment, Modifier.weight(1f))
-                        }
-                    }
-                }
 
-                // Module grid header
+                // ---- Teacher hero (template gradient + pattern) ----
                 item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.TrendingUp, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.dash_quick_modules), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    }
-                }
-                items(modules) { m -> ModuleCard(m, onNavigate) }
-
-                // Notice board (actual text, not just a count)
-                if (!data?.notices.isNullOrEmpty()) {
-                    item {
-                        Text(stringResource(R.string.dash_notice_board), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    }
-                    items(data!!.notices.take(5)) { n ->
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(n.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                                n.content?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3) }
+                    QawmiHeroCard {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                Modifier
+                                    .size(66.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(
+                                        androidx.compose.ui.graphics.Brush.linearGradient(
+                                            listOf(QawmiPalette.Brand100, Color.White)
+                                        )
+                                    )
+                                    .padding(2.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                PersonAvatar(
+                                    name = teacherName,
+                                    photoUrl = data?.teacher?.photo_url,
+                                    size = 62.dp,
+                                    shape = RoundedCornerShape(14.dp),
+                                    containerColor = QawmiPalette.Brand50,
+                                    contentColor = QawmiPalette.Brand800
+                                )
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                HeroAmberPill(
+                                    data?.teacher?.designation
+                                        ?: stringResource(R.string.dash_ustad)
+                                )
+                                Spacer(Modifier.height(5.dp))
+                                Text(
+                                    teacherName,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 19.sp,
+                                    lineHeight = 25.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    HeroChip(
+                                        stringResource(R.string.dash_my_classes) +
+                                            ": " + bnNum(data?.classes?.size ?: 0)
+                                    )
+                                    HeroChip(
+                                        stringResource(R.string.dash_assigned_books) +
+                                            ": " + bnNum(data?.assigned_subjects?.size ?: 0)
+                                    )
+                                    HeroChip(
+                                        stringResource(R.string.dash_todays_classes) +
+                                            ": " + bnNum(todayRoutines.size)
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
-                // Today's routine (filtered to today only; weekly view is its own screen)
+                // ---- Running routine carousel ----
                 if (todayRoutines.isNotEmpty()) {
                     item {
-                        Text(stringResource(R.string.dash_todays_class_routine), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        RoutineCarousel(
+                            routines = todayRoutines,
+                            onViewAll = { onNavigate(Routes.TEACHER_ROUTINE) }
+                        )
                     }
-                    items(todayRoutines) { r ->
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("${r.start_time ?: ""} - ${r.end_time ?: ""}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
-                                Text(r.title, fontWeight = FontWeight.Black, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                                Text(r.class_name ?: "-", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+
+                // ---- KPI bento 2x2 ----
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        QawmiSectionHeader(
+                            title = stringResource(R.string.portal_overview_progress)
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TeacherKpi(
+                                label = stringResource(R.string.dash_assigned_books),
+                                value = bnNum(data?.assigned_subjects?.size ?: 0),
+                                icon = Icons.Default.MenuBook,
+                                tint = QawmiTint.Teal,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TeacherKpi(
+                                label = stringResource(R.string.dash_todays_classes),
+                                value = bnNum(todayRoutines.size),
+                                icon = Icons.Default.Schedule,
+                                tint = QawmiTint.Emerald,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TeacherKpi(
+                                label = stringResource(R.string.dash_my_classes),
+                                value = bnNum(data?.classes?.size ?: 0),
+                                icon = Icons.Default.CalendarMonth,
+                                tint = QawmiTint.Indigo,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TeacherKpi(
+                                label = stringResource(R.string.dash_notices),
+                                value = bnNum(data?.notices?.size ?: 0),
+                                icon = Icons.Default.Assignment,
+                                tint = QawmiTint.Amber,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                // ---- Module quick menu 2-col tinted ----
+                item {
+                    QawmiSectionHeader(
+                        title = stringResource(R.string.dash_quick_modules),
+                        icon = Icons.Default.TrendingUp,
+                        action = {
+                            Text(
+                                stringResource(
+                                    R.string.portal_services_count,
+                                    bnNum(modules.size)
+                                ),
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    )
+                }
+                items(modules.chunked(2)) { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        row.forEach { m ->
+                            val tint = moduleTints[
+                                modules.indexOf(m) % moduleTints.size
+                            ]
+                            QawmiCard(
+                                modifier = Modifier.weight(1f),
+                                onClick = m.route?.let { route -> { onNavigate(route) } }
+                            ) {
+                                QawmiIconTile(m.icon, tint)
+                                Text(
+                                    stringResource(m.titleRes),
+                                    fontSize = 13.5.sp,
+                                    lineHeight = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    stringResource(m.descRes),
+                                    fontSize = 11.sp,
+                                    lineHeight = 15.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+
+                if (!data?.notices.isNullOrEmpty()) {
+                    item {
+                        QawmiSectionHeader(
+                            title = stringResource(R.string.dash_notice_board),
+                            icon = Icons.Default.Notifications,
+                            iconTint = QawmiTint.Amber
+                        )
+                    }
+                    items(data!!.notices.take(5)) { n ->
+                        QawmiCard {
+                            Text(
+                                n.title,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            n.content?.let {
+                                Text(
+                                    it,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 3
+                                )
                             }
                         }
                     }
@@ -318,45 +531,30 @@ fun TeacherPortalScreen(
 }
 
 @Composable
-private fun KpiCard(label: String, value: String, icon: ImageVector, modifier: Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp)) {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
-            }
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ModuleCard(m: Module, onNavigate: (String) -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().clickable(enabled = m.route != null) { onNavigate(m.route!!) },
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp)) {
-                    Icon(m.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(24.dp))
-                }
-                Icon(Icons.Default.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-            }
-            Spacer(Modifier.height(12.dp))
-            Text(stringResource(m.titleRes), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-            Spacer(Modifier.height(4.dp))
-            Text(stringResource(m.descRes), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+private fun TeacherKpi(
+    label: String,
+    value: String,
+    icon: ImageVector,
+    tint: QawmiTint,
+    modifier: Modifier = Modifier
+) {
+    QawmiCard(modifier = modifier) {
+        QawmiIconTile(icon, tint)
+        Text(
+            label,
+            fontSize = 11.5.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            value,
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }

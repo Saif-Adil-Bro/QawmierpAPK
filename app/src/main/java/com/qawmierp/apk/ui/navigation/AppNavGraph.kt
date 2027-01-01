@@ -7,7 +7,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.compose.material.icons.Icons
@@ -15,6 +17,8 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -208,32 +212,67 @@ fun AppNavGraph(
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                // Same surface as the Attendance/Hifz save bar above it, so
-                // the two read as one continuous bottom surface (Batch 27 A2).
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                    bottomTabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentRoute == tab.route,
-                            onClick = {
-                                if (currentRoute != tab.route) {
-                                    navController.navigate(tab.route) {
-                                        launchSingleTop = true
-                                    }
-                                }
-                            },
-                            icon = {
-                                BadgedBox(badge = {
-                                    if (tab.badge > 0) {
-                                        Badge {
-                                            Text(if (tab.badge > 99) "99+" else tab.badge.toString())
+                // Template bottom nav: header surface, hairline top border,
+                // emerald-500/18 pill behind the active icon, 10.5sp label.
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        tonalElevation = 0.dp
+                    ) {
+                        bottomTabs.forEach { tab ->
+                            val selected = currentRoute == tab.route
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    if (currentRoute != tab.route) {
+                                        navController.navigate(tab.route) {
+                                            launchSingleTop = true
                                         }
                                     }
-                                }) {
-                                    Icon(tab.icon, contentDescription = stringResource(tab.labelRes))
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = com.qawmierp.apk.ui.theme.QawmiPalette
+                                        .Brand500.copy(alpha = 0.18f),
+                                    unselectedIconColor =
+                                        MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor =
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
+                                icon = {
+                                    BadgedBox(badge = {
+                                        if (tab.badge > 0) {
+                                            Badge {
+                                                Text(
+                                                    if (tab.badge > 99) "99+"
+                                                    else tab.badge.toString()
+                                                )
+                                            }
+                                        }
+                                    }) {
+                                        Icon(
+                                            tab.icon,
+                                            contentDescription = stringResource(tab.labelRes),
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                },
+                                label = {
+                                    Text(
+                                        stringResource(tab.labelRes),
+                                        fontSize = 10.5.sp,
+                                        lineHeight = 14.sp,
+                                        fontWeight = if (selected) {
+                                            androidx.compose.ui.text.font.FontWeight.Bold
+                                        } else {
+                                            androidx.compose.ui.text.font.FontWeight.Medium
+                                        }
+                                    )
                                 }
-                            },
-                            label = { Text(stringResource(tab.labelRes), style = MaterialTheme.typography.labelMedium) }
-                        )
+                            )
+                        }
                     }
                 }
             }

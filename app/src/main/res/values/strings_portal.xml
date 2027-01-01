@@ -152,4 +152,31 @@
     <string name="portal_exams_and_marks_entry">Exams &amp; Marks Entry</string>
     <string name="portal_teacher_portal">Teacher Portal</string>
     <string name="portal_teacher_initial">T</string>
+    <!-- UI template redesign (2027-01-01) -->
+    <string name="portal_running_routine">Today\'s Running Routine</string>
+    <string name="portal_running_routine_hint">Slide left for previous, right for next class</string>
+    <string name="portal_now_running">Now Running</string>
+    <string name="portal_next_class">Next Class</string>
+    <string name="portal_completed_class">Completed</string>
+    <string name="portal_upcoming_class">Upcoming</string>
+    <string name="portal_jump_to_live">Live</string>
+    <string name="portal_view_all">All</string>
+    <string name="portal_minutes_left">%1$s minutes left</string>
+    <string name="portal_starts_in_minutes">Starts in about %1$s min</string>
+    <string name="portal_class_running_pct">Class running (%1$s%%)</string>
+    <string name="portal_today_present">Present Today</string>
+    <string name="portal_overview_progress">Progress at a Glance</string>
+    <string name="portal_services_count">%1$s services</string>
+    <string name="portal_due_fee">Due Fees</string>
+    <string name="portal_paid_badge">Paid</string>
+    <string name="portal_due_badge">Due</string>
+    <string name="portal_roll_chip">Roll: %1$s</string>
+    <string name="portal_jamaat_chip">Jamaat: %1$s</string>
+    <string name="portal_current_due_label">Current Due</string>
+    <string name="portal_fully_paid">Fully Paid</string>
+    <string name="portal_class_details">Class Details</string>
+    <string name="portal_room_label">Room</string>
+    <string name="portal_time_label">Time</string>
+    <string name="portal_previous_class">Previous class</string>
+    <string name="portal_view_details">View details</string>
 </resources>
