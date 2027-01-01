@@ -186,6 +186,7 @@ object StudentListSerializer : KSerializer<List<StudentDto>> by TolerantListSeri
 object AttendanceListSerializer : KSerializer<List<AttendanceDto>> by TolerantListSerializer(AttendanceDto.serializer())
 object StudentFeeListSerializer : KSerializer<List<StudentFeeDto>> by TolerantListSerializer(StudentFeeDto.serializer())
 object FeeInvoiceListSerializer : KSerializer<List<FeeInvoiceDto>> by TolerantListSerializer(FeeInvoiceDto.serializer())
+object ExamSummaryListSerializer : KSerializer<List<ExamSummaryDto>> by TolerantListSerializer(ExamSummaryDto.serializer())
 object ExamResultSummaryListSerializer : KSerializer<List<ExamResultSummaryDto>> by TolerantListSerializer(ExamResultSummaryDto.serializer())
 object HifzLogListSerializer : KSerializer<List<HifzLogDto>> by TolerantListSerializer(HifzLogDto.serializer())
 object KitabLogListSerializer : KSerializer<List<KitabLogDto>> by TolerantListSerializer(KitabLogDto.serializer())

@@ -104,6 +104,7 @@ fun AdminDashboardScreen(
             AdminPanelHeader(
                 madrasaName = state.madrasaName,
                 madrasaLogoUrl = state.madrasaLogoUrl,
+                madrasaAddress = state.madrasaAddress,
                 userFullName = state.userFullName,
                 userRole = state.userRole,
                 onRefresh = { viewModel.loadDashboard(forceRefresh = true) },

@@ -30,11 +30,12 @@ class MessagingContractTest {
     }
 
     @Test
-    fun `create conversation carries only student and teacher ids`() {
+    fun `teacher conversation sends exact GUARDIAN_TEACHER type`() {
         val request = json.encodeToString(
-            CreateConversationRequest(student_id = "stu-1", teacher_user_id = "usr-t1")
+            CreateConversationRequest.of(studentId = "stu-1", teacherUserId = "usr-t1")
         )
         assertTrue(request.contains("\"student_id\":\"stu-1\""))
+        assertTrue(request.contains("\"type\":\"GUARDIAN_TEACHER\""))
         assertTrue(request.contains("\"teacher_user_id\":\"usr-t1\""))
         for (key in listOf(
             "phone", "email", "sender_id", "madrasa_id", "role",
@@ -45,12 +46,19 @@ class MessagingContractTest {
     }
 
     @Test
-    fun `office thread request omits teacher`() {
-        // Absent teacher_user_id = office thread on the server.
+    fun `office conversation sends exact GUARDIAN_OFFICE type and omits teacher`() {
+        // Server rejects a missing type ("কথোপকথনের ধরন সঠিক নয়").
         val request = json.encodeToString(
-            CreateConversationRequest(student_id = "stu-1", teacher_user_id = null)
+            CreateConversationRequest.of(studentId = "stu-1", teacherUserId = null)
         )
+        assertTrue(request.contains("\"type\":\"GUARDIAN_OFFICE\""))
         assertFalse(request.contains("teacher_user_id"))
+        // Blank teacher id is office too, never an empty-string teacher.
+        val blank = json.encodeToString(
+            CreateConversationRequest.of(studentId = "stu-1", teacherUserId = "  ")
+        )
+        assertTrue(blank.contains("\"type\":\"GUARDIAN_OFFICE\""))
+        assertFalse(blank.contains("teacher_user_id"))
     }
 
     @Test

@@ -30,10 +30,11 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.attendanceStats
+import com.qawmierp.apk.core.network.dto.StudentDto
 import com.qawmierp.apk.ui.components.AttendanceRing
 import com.qawmierp.apk.ui.components.HeroAmberPill
 import com.qawmierp.apk.ui.components.HeroChip
-import com.qawmierp.apk.ui.components.MadrasaLogoImage
+import com.qawmierp.apk.ui.components.MadrasaIdentityBlock
 import com.qawmierp.apk.ui.components.PersonAvatar
 import com.qawmierp.apk.ui.components.PortalSkeleton
 import com.qawmierp.apk.ui.components.QawmiBadge
@@ -118,6 +119,7 @@ fun StudentPortalScreen(
     val scope = rememberCoroutineScope()
     val portal = state.data
     val student = portal?.active_student
+    var showAdmissionDetails by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { viewModel.loadStudentPortal() }
 
@@ -150,26 +152,18 @@ fun StudentPortalScreen(
                     Modifier.fillMaxWidth().padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    MadrasaLogoImage(
-                        name = portal?.madrasa?.name,
-                        logoUrl = portal?.madrasa?.logo_url,
-                        size = 40.dp
+                    MadrasaIdentityBlock(
+                        madrasaName = portal?.madrasa?.name,
+                        madrasaAddress = portal?.madrasa?.address,
+                        madrasaLogoUrl = portal?.madrasa?.logo_url,
+                        fallbackTitle = stringResource(R.string.portal_qawmi_erp),
+                        fallbackSubtitle = stringResource(
+                            R.string.portal_guardian_student_portal
+                        ),
+                        logoSize = 40.dp,
+                        subtitleColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
                     )
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.portal_qawmi_erp),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Text(
-                            stringResource(R.string.portal_guardian_student_portal),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
                     QawmiHeaderIconButton(
                         icon = Icons.Default.Close,
                         contentDescription = null,
@@ -224,37 +218,25 @@ fun StudentPortalScreen(
                                 onClick = { scope.launch { drawerState.open() } }
                             )
                             Spacer(Modifier.width(4.dp))
-                            MadrasaLogoImage(
-                                name = portal?.madrasa?.name,
-                                logoUrl = portal?.madrasa?.logo_url,
-                                size = 36.dp
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    stringResource(R.string.portal_guardian_student_portal),
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                val subtitle = listOfNotNull(
-                                    student?.displayName?.takeIf { it.isNotBlank() },
-                                    student?.displayClassName?.takeIf { it.isNotBlank() }
-                                ).joinToString(" • ")
-                                if (subtitle.isNotBlank()) {
-                                    Text(
-                                        subtitle,
-                                        fontSize = 11.sp,
-                                        lineHeight = 15.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                            val studentLine = listOfNotNull(
+                                student?.displayName?.takeIf { it.isNotBlank() },
+                                student?.displayClassName?.takeIf { it.isNotBlank() }
+                            ).joinToString(" • ")
+                            MadrasaIdentityBlock(
+                                madrasaName = portal?.madrasa?.name,
+                                madrasaAddress = portal?.madrasa?.address,
+                                madrasaLogoUrl = portal?.madrasa?.logo_url,
+                                fallbackTitle = stringResource(
+                                    R.string.portal_guardian_student_portal
+                                ),
+                                fallbackSubtitle = studentLine.ifBlank {
+                                    stringResource(
+                                        R.string.portal_guardian_student_portal
                                     )
-                                }
-                            }
+                                },
+                                logoSize = 36.dp,
+                                modifier = Modifier.weight(1f)
+                            )
                             QawmiHeaderIconButton(
                                 icon = Icons.Default.Notifications,
                                 contentDescription = stringResource(R.string.portal_notifications),
@@ -373,7 +355,11 @@ fun StudentPortalScreen(
                     // ---- Student hero (template gradient + pattern) ----
                     student?.let { st ->
                         item {
-                            QawmiHeroCard {
+                            QawmiHeroCard(
+                                modifier = Modifier.clickable {
+                                    showAdmissionDetails = true
+                                }
+                            ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box {
                                         Box(
@@ -472,9 +458,82 @@ fun StudentPortalScreen(
                                         }
                                     }
                                 }
+                                Spacer(Modifier.height(10.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Color.White.copy(alpha = 0.12f))
+                                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Info,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        stringResource(
+                                            R.string.portal_view_admission_details
+                                        ),
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White
+                                    )
+                                    Icon(
+                                        Icons.Default.ChevronRight,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
                             }
                         }
                     }
+
+                    // ---- Nigran / jimmadar ustad (when assigned) ----
+                    portal.class_teacher?.name?.takeIf { it.isNotBlank() }
+                        ?.let { teacherName ->
+                            item {
+                                QawmiCard {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        QawmiIconTile(
+                                            Icons.Default.School, QawmiTint.Emerald
+                                        )
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                stringResource(
+                                                    R.string.portal_class_teacher
+                                                ),
+                                                fontSize = 11.5.sp,
+                                                lineHeight = 15.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = MaterialTheme
+                                                    .colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                teacherName,
+                                                fontSize = 15.sp,
+                                                lineHeight = 20.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme
+                                                    .colorScheme.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        portal.class_teacher?.designation
+                                            ?.takeIf { it.isNotBlank() }?.let {
+                                                QawmiBadge(it, tint = QawmiTint.Emerald)
+                                            }
+                                    }
+                                }
+                            }
+                        }
 
                     // ---- Running routine carousel (existing routine data) ----
                     if (todayRoutines.isNotEmpty()) {
@@ -738,6 +797,12 @@ fun StudentPortalScreen(
             }
         }
     }
+    if (showAdmissionDetails && student != null) {
+        AdmissionDetailsSheet(
+            student = student,
+            onDismiss = { showAdmissionDetails = false }
+        )
+    }
 }
 
 @Composable
@@ -776,4 +841,135 @@ private fun KpiSub(text: String) {
         maxLines = 2,
         overflow = TextOverflow.Ellipsis
     )
+}
+
+/**
+ * Admission details for the active student (hero tap). Only fields the
+ * server actually sent are shown; when nothing beyond the identity
+ * header exists, a clear "no information" line shows instead of blanks.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AdmissionDetailsSheet(student: StudentDto, onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(),
+        shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                stringResource(R.string.portal_admission_details),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                PersonAvatar(
+                    name = student.displayName,
+                    photoUrl = student.photo_url,
+                    size = 56.dp,
+                    shape = RoundedCornerShape(14.dp)
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        student.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    val identityLine = listOfNotNull(
+                        student.displayId?.let {
+                            stringResource(R.string.portal_student_id) + ": " + bn(it)
+                        },
+                        student.roll_number?.takeIf { it.isNotBlank() }?.let {
+                            stringResource(R.string.portal_roll) + ": " + bn(it)
+                        },
+                        student.displayClassName?.let {
+                            stringResource(R.string.portal_jamaat) + ": " + it
+                        }
+                    ).joinToString(" • ")
+                    if (identityLine.isNotBlank()) {
+                        Text(
+                            identityLine,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            val guardianLine = listOfNotNull(
+                student.guardian_name?.takeIf { it.isNotBlank() },
+                student.guardian_relation?.takeIf { it.isNotBlank() }
+                    ?.let { "($it)" }
+            ).joinToString(" ").ifBlank { null }
+            val rows = listOfNotNull(
+                student.admission_date?.takeIf { it.isNotBlank() }?.let {
+                    R.string.portal_admission_date to bn(it)
+                },
+                student.session_name?.takeIf { it.isNotBlank() }?.let {
+                    R.string.portal_session to it
+                },
+                student.father_name?.takeIf { it.isNotBlank() }?.let {
+                    R.string.portal_father_name to it
+                },
+                student.mother_name?.takeIf { it.isNotBlank() }?.let {
+                    R.string.portal_mother_name to it
+                },
+                guardianLine?.let { R.string.portal_guardian to it },
+                student.parent_phone?.takeIf { it.isNotBlank() }?.let {
+                    R.string.portal_guardian_phone to bn(it)
+                },
+                student.address?.takeIf { it.isNotBlank() }?.let {
+                    R.string.portal_address to it
+                },
+                student.residential_status?.takeIf { it.isNotBlank() }?.let {
+                    R.string.portal_residential_status to it
+                },
+                student.previous_madrasa?.takeIf { it.isNotBlank() }?.let {
+                    R.string.portal_previous_madrasa to it
+                }
+            )
+            if (rows.isEmpty()) {
+                Text(
+                    stringResource(R.string.portal_no_info),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                rows.forEach { (labelRes, value) ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Text(
+                            stringResource(labelRes),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(0.42f)
+                        )
+                        Text(
+                            value,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(0.58f)
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

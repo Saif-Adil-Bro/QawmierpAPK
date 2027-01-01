@@ -29,6 +29,7 @@ data class DashboardUiState(
     val error: String? = null,
     val madrasaName: String = AppStrings.get(R.string.dash_your_madrasa),
     val madrasaLogoUrl: String? = null,
+    val madrasaAddress: String? = null,
     val userFullName: String = AppStrings.get(R.string.dash_muhtamim),
     val userRole: String = ""
 )
@@ -45,6 +46,7 @@ class AdminDashboardViewModel @Inject constructor(
         DashboardUiState(
             madrasaName = sessionManager.getMadrasa()?.name ?: AppStrings.get(R.string.dash_your_madrasa),
             madrasaLogoUrl = sessionManager.getMadrasa()?.logo_url,
+            madrasaAddress = sessionManager.getMadrasa()?.address,
             userFullName = sessionManager.getUser()?.full_name?.takeIf { it.isNotBlank() } ?: AppStrings.get(R.string.dash_muhtamim),
             userRole = sessionManager.getUser()?.role ?: ""
         )

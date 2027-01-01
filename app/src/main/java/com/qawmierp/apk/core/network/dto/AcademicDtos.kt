@@ -26,7 +26,17 @@ data class StudentDto(
     val status: String? = null,
     val gender: String? = null,
     val classes: ClassDto? = null,
-    val class_name: String? = null
+    val class_name: String? = null,
+    // Admission details (guardian hero bottom sheet). All nullable:
+    // older server payloads simply omit them.
+    val admission_date: String? = null,
+    val session_name: String? = null,
+    val father_name: String? = null,
+    val mother_name: String? = null,
+    val guardian_relation: String? = null,
+    val address: String? = null,
+    val residential_status: String? = null,
+    val previous_madrasa: String? = null
 ) {
     /** Portal rows carry full_name; generic students rows first/last name. */
     val displayName: String

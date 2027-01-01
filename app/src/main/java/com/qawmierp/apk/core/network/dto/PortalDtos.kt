@@ -8,6 +8,8 @@ data class StudentPortalDto(
     val madrasa: MadrasaDto? = null,
     val students: @Serializable(with = StudentListSerializer::class) List<StudentDto> = emptyList(),
     val active_student: StudentDto? = null,
+    /** Nigran/jimmadar ustad of the active student's class, if assigned. */
+    val class_teacher: ClassTeacherDto? = null,
     val attendance: @Serializable(with = AttendanceListSerializer::class) List<AttendanceDto> = emptyList(),
     /** Payment rows (amount = total_amount_received) — NOT invoices. */
     val fees: @Serializable(with = StudentFeeListSerializer::class) List<StudentFeeDto> = emptyList(),
@@ -15,12 +17,20 @@ data class StudentPortalDto(
     val total_paid: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
     val total_due: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
     val exam_results: @Serializable(with = ExamResultSummaryListSerializer::class) List<ExamResultSummaryDto> = emptyList(),
+    /** Per-exam totals / grade / merit position from the server. */
+    val exam_summaries: @Serializable(with = ExamSummaryListSerializer::class) List<ExamSummaryDto> = emptyList(),
     val hifz_logs: @Serializable(with = HifzLogListSerializer::class) List<HifzLogDto> = emptyList(),
     val kitab_logs: @Serializable(with = KitabLogListSerializer::class) List<KitabLogDto> = emptyList(),
     val routines: @Serializable(with = RoutineListSerializer::class) List<RoutineDto> = emptyList(),
     val assignments: @Serializable(with = AssignmentListSerializer::class) List<AssignmentDto> = emptyList(),
     val holidays: @Serializable(with = AcademicHolidayListSerializer::class) List<AcademicHolidayDto> = emptyList(),
     val notices: @Serializable(with = NoticeListSerializer::class) List<NoticeDto> = emptyList()
+)
+
+@Serializable
+data class ClassTeacherDto(
+    val name: String? = null,
+    val designation: String? = null
 )
 
 @Serializable
@@ -48,12 +58,43 @@ data class TeacherPortalDto(
 @Serializable
 data class ExamResultSummaryDto(
     val id: String = "",
+    val exam_id: String? = null,
     val exam_name: String? = null,
     val subject_name: String? = null,
+    /** Routine serial of the subject; null on older payloads. */
+    val subject_serial: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
     val marks_obtained: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
     val total_marks: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
     val grade: String? = null
 )
+
+/**
+ * One exam's summary (server exam_summaries): totals, percentage,
+ * overall grade and merit position. Every field nullable/tolerant —
+ * position is shown only when the server actually sends it.
+ */
+@Serializable
+data class ExamSummaryDto(
+    val id: String = "",
+    val exam_id: String? = null,
+    val exam_title: String? = null,
+    val exam_name: String? = null,
+    val exam_year: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val session_name: String? = null,
+    val has_marks: Boolean? = null,
+    val total_obtained: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
+    val total_max: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
+    val percentage: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
+    val gpa: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
+    val grade_label: String? = null,
+    val position: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
+    val merit_position: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
+    val total_candidates: @Serializable(with = FlexibleIntSerializer::class) Int? = null
+) {
+    val displayTitle: String? get() = exam_title?.takeIf { it.isNotBlank() }
+        ?: exam_name?.takeIf { it.isNotBlank() }
+    val displayPosition: Int? get() = position ?: merit_position
+}
 
 @Serializable
 data class SubjectSummaryDto(
@@ -74,7 +115,9 @@ data class RoutineDto(
     val display_title: String? = null,
     val display_subtitle: String? = null,
     val room_number: String? = null,
-    val clean_room: String? = null
+    val clean_room: String? = null,
+    /** Subject/class teacher for this slot; absent on older payloads. */
+    val teacher_name: String? = null
 ) {
     val title: String get() = subject_name ?: display_title ?: "-"
 }

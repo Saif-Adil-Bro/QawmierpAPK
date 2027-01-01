@@ -74,12 +74,39 @@ data class MessageDto(
     val created_at: String = ""
 )
 
-/** Create/find thread: student_id + optional teacher (absent = office). */
+/**
+ * Create/find thread. The server requires the exact conversation type:
+ * GUARDIAN_TEACHER when a teacher is chosen, GUARDIAN_OFFICE for the
+ * office (teacher_user_id absent). Sending no type was rejected with
+ * "কথোপকথনের ধরন সঠিক নয়" (2027-01-02).
+ */
 @Serializable
 data class CreateConversationRequest(
     val student_id: String,
+    /** GUARDIAN_TEACHER | GUARDIAN_OFFICE */
+    val type: String,
     val teacher_user_id: String? = null
-)
+) {
+    companion object {
+        const val TYPE_GUARDIAN_TEACHER = "GUARDIAN_TEACHER"
+        const val TYPE_GUARDIAN_OFFICE = "GUARDIAN_OFFICE"
+
+        fun of(studentId: String, teacherUserId: String?): CreateConversationRequest =
+            if (teacherUserId.isNullOrBlank()) {
+                CreateConversationRequest(
+                    student_id = studentId,
+                    type = TYPE_GUARDIAN_OFFICE,
+                    teacher_user_id = null
+                )
+            } else {
+                CreateConversationRequest(
+                    student_id = studentId,
+                    type = TYPE_GUARDIAN_TEACHER,
+                    teacher_user_id = teacherUserId
+                )
+            }
+    }
+}
 
 /** Send: body + client uuid for server idempotency. Nothing else. */
 @Serializable
