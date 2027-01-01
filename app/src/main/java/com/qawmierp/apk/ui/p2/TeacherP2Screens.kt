@@ -1,14 +1,18 @@
 package com.qawmierp.apk.ui.p2
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.AssignmentDto
 import com.qawmierp.apk.core.network.dto.AssignmentRequest
 import com.qawmierp.apk.core.network.dto.CreateExamResultRequest
@@ -16,23 +20,22 @@ import com.qawmierp.apk.core.network.dto.ExamResultDto
 import com.qawmierp.apk.core.network.dto.NooraniProgressRequest
 import com.qawmierp.apk.core.network.dto.SyllabusDto
 import com.qawmierp.apk.core.network.dto.SyllabusRequest
-import com.qawmierp.apk.ui.portal.WebColors
 
-private val assignmentTypes = listOf(
-    "HOMEWORK" to "হোমওয়ার্ক",
-    "TODAY_LESSON" to "আজকের পড়া",
-    "TOMORROW_LESSON" to "আগামীকালের পড়া",
-    "MEMORIZATION" to "হিফজ সবক ও মুখস্থ",
-    "EXAM_REVISION" to "পরীক্ষার প্রস্তুতি ও রিভিশন",
-    "KIDS_DIARY" to "ছোটদের দৈনিক ডায়েরি",
-    "OTHER" to "অন্যান্য"
+private val assignmentTypes get() = listOf(
+    "HOMEWORK" to AppStrings.get(R.string.p2_assignment_type_homework),
+    "TODAY_LESSON" to AppStrings.get(R.string.p2_assignment_type_today_lesson),
+    "TOMORROW_LESSON" to AppStrings.get(R.string.p2_assignment_type_tomorrow_lesson),
+    "MEMORIZATION" to AppStrings.get(R.string.p2_assignment_type_memorization),
+    "EXAM_REVISION" to AppStrings.get(R.string.p2_assignment_type_exam_revision),
+    "KIDS_DIARY" to AppStrings.get(R.string.p2_assignment_type_kids_diary),
+    "OTHER" to AppStrings.get(R.string.p2_assignment_type_other)
 )
 
 private fun statusBn(status: String?): String = when (status?.uppercase()) {
-    "ACTIVE" -> "চলমান"
-    "COMPLETED" -> "সম্পন্ন"
-    "ARCHIVED" -> "সংরক্ষিত"
-    "DRAFT" -> "খসড়া"
+    "ACTIVE" -> AppStrings.get(R.string.p2_status_active)
+    "COMPLETED" -> AppStrings.get(R.string.p2_status_completed)
+    "ARCHIVED" -> AppStrings.get(R.string.p2_status_archived)
+    "DRAFT" -> AppStrings.get(R.string.p2_status_draft)
     else -> status ?: "-"
 }
 
@@ -43,7 +46,7 @@ fun TeacherAssignmentsScreen(
     onBack: () -> Unit,
     viewModel: AssignmentsViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<AssignmentDto?>(null) }
     var showForm by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
@@ -75,7 +78,7 @@ fun TeacherAssignmentsScreen(
     }
 
     P2Frame(
-        title = "অ্যাসাইনমেন্ট",
+        title = stringResource(R.string.p2_assignments),
         onBack = onBack,
         isLoading = state.isLoading || state.isSaving,
         error = state.error,
@@ -85,7 +88,7 @@ fun TeacherAssignmentsScreen(
     ) {
         item {
             P2SaveButton(
-                text = if (showForm) "ফর্ম বন্ধ করুন" else "নতুন অ্যাসাইনমেন্ট",
+                text = if (showForm) stringResource(R.string.p2_close_form) else stringResource(R.string.p2_new_assignment),
                 enabled = true
             ) { if (showForm) showForm = false else openForm(null) }
         }
@@ -93,32 +96,34 @@ fun TeacherAssignmentsScreen(
             item {
                 P2Card {
                     P2SectionTitle(
-                        if (editing == null) "নতুন অ্যাসাইনমেন্ট" else "অ্যাসাইনমেন্ট সম্পাদনা"
+                        if (editing == null) stringResource(R.string.p2_new_assignment) else stringResource(R.string.p2_edit_assignment)
                     )
-                    P2TextField("শিরোনাম", title, { title = it })
-                    P2TextField("বিবরণ", description, { description = it }, singleLine = false)
-                    P2Dropdown("ধরন", assignmentTypes, type, { type = it })
+                    P2TextField(stringResource(R.string.p2_title), title, { title = it })
+                    P2TextField(stringResource(R.string.p2_description), description, { description = it }, singleLine = false)
+                    P2Dropdown(stringResource(R.string.p2_type), assignmentTypes, type, { type = it })
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
+                            modifier = Modifier.heightIn(min = 48.dp),
                             selected = targetType == "CLASS",
                             onClick = { targetType = "CLASS" },
-                            label = { Text("পুরো জামাত", fontSize = 11.sp) }
+                            label = { Text(stringResource(R.string.p2_whole_class), style = MaterialTheme.typography.labelMedium) }
                         )
                         FilterChip(
+                            modifier = Modifier.heightIn(min = 48.dp),
                             selected = targetType == "STUDENT",
                             onClick = { targetType = "STUDENT" },
-                            label = { Text("একজন শিক্ষার্থী", fontSize = 11.sp) }
+                            label = { Text(stringResource(R.string.p2_one_student), style = MaterialTheme.typography.labelMedium) }
                         )
                     }
                     P2Dropdown(
-                        "জামাত",
+                        stringResource(R.string.p2_class),
                         state.classes.map { it.id to it.name },
                         classId,
                         { classId = it; studentId = null }
                     )
                     if (targetType == "STUDENT") {
                         P2Dropdown(
-                            "শিক্ষার্থী",
+                            stringResource(R.string.p2_student),
                             state.students
                                 .filter { classId == null || it.class_id == classId }
                                 .map { it.id to it.displayName },
@@ -128,25 +133,25 @@ fun TeacherAssignmentsScreen(
                     }
                     if (state.subjectNames.isNotEmpty()) {
                         P2Dropdown(
-                            "বিষয়",
+                            stringResource(R.string.p2_subject),
                             state.subjectNames.map { it to it },
                             subjectName.ifBlank { null },
                             { subjectName = it }
                         )
                     } else {
-                        P2TextField("বিষয়", subjectName, { subjectName = it })
+                        P2TextField(stringResource(R.string.p2_subject), subjectName, { subjectName = it })
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        P2DateField("শুরুর তারিখ", assignedDate, { assignedDate = it }, Modifier.weight(1f))
-                        P2DateField("জমার তারিখ", dueDate, { dueDate = it }, Modifier.weight(1f))
+                        P2DateField(stringResource(R.string.p2_start_date), assignedDate, { assignedDate = it }, Modifier.weight(1f))
+                        P2DateField(stringResource(R.string.p2_due_date), dueDate, { dueDate = it }, Modifier.weight(1f))
                     }
                     P2Dropdown(
-                        "অবস্থা",
+                        stringResource(R.string.p2_status),
                         listOf("ACTIVE", "COMPLETED", "ARCHIVED").map { it to statusBn(it) },
                         status, { status = it }
                     )
                     P2SaveButton(
-                        text = if (editing == null) "তৈরি করুন" else "হালনাগাদ করুন",
+                        text = if (editing == null) stringResource(R.string.p2_create) else stringResource(R.string.p2_update),
                         enabled = !state.isSaving
                     ) {
                         viewModel.save(
@@ -168,16 +173,16 @@ fun TeacherAssignmentsScreen(
                 }
             }
         }
-        item { P2SectionTitle("অ্যাসাইনমেন্ট তালিকা") }
+        item { P2SectionTitle(stringResource(R.string.p2_assignment_list)) }
         if (!state.isLoading && state.error == null && state.items.isEmpty()) {
-            p2Empty("কোনো অ্যাসাইনমেন্ট নেই।")
+            p2Empty(AppStrings.get(R.string.p2_no_assignments))
         }
         items(state.items, key = { it.id }) { item ->
             P2Card {
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         item.title, Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
                     P2Pill(statusBn(item.status))
                 }
@@ -186,13 +191,13 @@ fun TeacherAssignmentsScreen(
                     item.class_name,
                     item.subject_name,
                     item.student_name,
-                    item.due_date?.let { "জমা: ${bnDigits(it)}" }
+                    item.due_date?.let { stringResource(R.string.p2_due_value, bnDigits(it)) }
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 item.description?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, fontSize = 12.sp, color = WebColors.Slate800)
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
-                TextButton(onClick = { openForm(item) }) { Text("সম্পাদনা করুন") }
+                TextButton(onClick = { openForm(item) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.p2_edit)) }
             }
         }
     }
@@ -205,7 +210,7 @@ fun TeacherSyllabusScreen(
     onBack: () -> Unit,
     viewModel: SyllabusViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<SyllabusDto?>(null) }
     var showForm by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
@@ -235,7 +240,7 @@ fun TeacherSyllabusScreen(
     }
 
     P2Frame(
-        title = "সিলেবাস",
+        title = stringResource(R.string.p2_syllabus),
         onBack = onBack,
         isLoading = state.isLoading || state.isSaving,
         error = state.error,
@@ -244,39 +249,39 @@ fun TeacherSyllabusScreen(
     ) {
         item {
             P2SaveButton(
-                text = if (showForm) "ফর্ম বন্ধ করুন" else "নতুন সিলেবাস",
+                text = if (showForm) stringResource(R.string.p2_close_form) else stringResource(R.string.p2_new_syllabus),
                 enabled = true
             ) { if (showForm) showForm = false else openForm(null) }
         }
         if (showForm) {
             item {
                 P2Card {
-                    P2SectionTitle(if (editing == null) "নতুন সিলেবাস" else "সিলেবাস সম্পাদনা")
-                    P2TextField("শিরোনাম", title, { title = it })
-                    P2TextField("কিতাব / বইয়ের নাম", bookName, { bookName = it })
+                    P2SectionTitle(if (editing == null) stringResource(R.string.p2_new_syllabus) else stringResource(R.string.p2_edit_syllabus))
+                    P2TextField(stringResource(R.string.p2_title), title, { title = it })
+                    P2TextField(stringResource(R.string.p2_book_name), bookName, { bookName = it })
                     P2Dropdown(
-                        "জামাত",
+                        stringResource(R.string.p2_class),
                         state.classes.map { it.id to it.name },
                         classId, { classId = it }
                     )
                     P2Dropdown(
-                        "বিষয়",
+                        stringResource(R.string.p2_subject),
                         state.subjects.map { it.id to it.name },
                         subjectId, { subjectId = it }
                     )
-                    P2TextField("মোট পৃষ্ঠা", totalPages, { totalPages = it.filter { c -> c.isDigit() } })
-                    P2TextField("বিবরণ", description, { description = it }, singleLine = false)
+                    P2TextField(stringResource(R.string.p2_total_pages), totalPages, { totalPages = it.filter { c -> c.isDigit() } })
+                    P2TextField(stringResource(R.string.p2_description), description, { description = it }, singleLine = false)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        P2DateField("শুরুর তারিখ", startDate, { startDate = it }, Modifier.weight(1f))
-                        P2DateField("শেষের তারিখ", endDate, { endDate = it }, Modifier.weight(1f))
+                        P2DateField(stringResource(R.string.p2_start_date), startDate, { startDate = it }, Modifier.weight(1f))
+                        P2DateField(stringResource(R.string.p2_end_date), endDate, { endDate = it }, Modifier.weight(1f))
                     }
                     P2Dropdown(
-                        "অবস্থা",
+                        stringResource(R.string.p2_status),
                         listOf("ACTIVE", "COMPLETED", "ARCHIVED", "DRAFT").map { it to statusBn(it) },
                         status, { status = it }
                     )
                     P2SaveButton(
-                        text = if (editing == null) "তৈরি করুন" else "হালনাগাদ করুন",
+                        text = if (editing == null) stringResource(R.string.p2_create) else stringResource(R.string.p2_update),
                         enabled = !state.isSaving
                     ) {
                         viewModel.save(
@@ -299,16 +304,16 @@ fun TeacherSyllabusScreen(
                 }
             }
         }
-        item { P2SectionTitle("সিলেবাস তালিকা") }
+        item { P2SectionTitle(stringResource(R.string.p2_syllabus_list)) }
         if (!state.isLoading && state.error == null && state.items.isEmpty()) {
-            p2Empty("কোনো সিলেবাস নেই।")
+            p2Empty(AppStrings.get(R.string.p2_no_syllabus))
         }
         items(state.items, key = { it.id }) { item ->
             P2Card {
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         item.displayTitle, Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
                     P2Pill(statusBn(item.status))
                 }
@@ -316,15 +321,15 @@ fun TeacherSyllabusScreen(
                     item.book_name,
                     item.class_name,
                     item.subject_name,
-                    item.total_pages?.let { "পৃষ্ঠা: ${bnDigits(it.toString())}" },
+                    item.total_pages?.let { stringResource(R.string.p2_pages_value, bnDigits(it.toString())) },
                     if (item.chapters.isNotEmpty())
-                        "অধ্যায়: ${bnDigits(item.chapters.size.toString())}" else null
+                        stringResource(R.string.p2_chapters_value, bnDigits(item.chapters.size.toString())) else null
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 item.description?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, fontSize = 12.sp, color = WebColors.Slate800)
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
-                TextButton(onClick = { openForm(item) }) { Text("সম্পাদনা করুন") }
+                TextButton(onClick = { openForm(item) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.p2_edit)) }
             }
         }
     }
@@ -337,7 +342,7 @@ fun TeacherMarksScreen(
     onBack: () -> Unit,
     viewModel: MarksViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<ExamResultDto?>(null) }
     var examId by remember { mutableStateOf<String?>(null) }
     var studentId by remember { mutableStateOf<String?>(null) }
@@ -349,14 +354,18 @@ fun TeacherMarksScreen(
     LaunchedEffect(Unit) { viewModel.load() }
 
     // Subjects configured for the chosen exam (and the student's class when known).
-    val studentClassId = state.students.firstOrNull { it.id == studentId }?.class_id
-    val subjectOptions = state.examSubjects
-        .filter { examId == null || it.exam_id == null || it.exam_id == examId }
-        .filter { studentClassId == null || it.class_id == null || it.class_id == studentClassId }
-        .distinctBy { it.subject_name }
+    val studentClassId = remember(state.students, studentId) {
+        state.students.firstOrNull { it.id == studentId }?.class_id
+    }
+    val subjectOptions = remember(state.examSubjects, examId, studentClassId) {
+        state.examSubjects
+            .filter { examId == null || it.exam_id == null || it.exam_id == examId }
+            .filter { studentClassId == null || it.class_id == null || it.class_id == studentClassId }
+            .distinctBy { it.subject_name }
+    }
 
     P2Frame(
-        title = "নম্বর এন্ট্রি",
+        title = stringResource(R.string.p2_marks_entry),
         onBack = onBack,
         isLoading = state.isLoading || state.isSaving,
         error = state.error,
@@ -366,20 +375,20 @@ fun TeacherMarksScreen(
     ) {
         item {
             P2Card {
-                P2SectionTitle(if (editing == null) "নতুন নম্বর এন্ট্রি" else "নম্বর সম্পাদনা")
+                P2SectionTitle(if (editing == null) stringResource(R.string.p2_new_marks_entry) else stringResource(R.string.p2_edit_marks))
                 P2Dropdown(
-                    "পরীক্ষা",
+                    stringResource(R.string.p2_exam),
                     state.exams.map { it.id to it.displayName },
                     examId, { examId = it }
                 )
                 P2Dropdown(
-                    "শিক্ষার্থী",
+                    stringResource(R.string.p2_student),
                     state.students.map { it.id to it.displayName },
                     studentId, { studentId = it }
                 )
                 if (subjectOptions.isNotEmpty()) {
                     P2Dropdown(
-                        "বিষয়",
+                        stringResource(R.string.p2_subject),
                         subjectOptions.map { it.subject_name to it.subject_name },
                         subjectName.ifBlank { null },
                         { name ->
@@ -389,23 +398,23 @@ fun TeacherMarksScreen(
                         }
                     )
                 } else {
-                    P2TextField("বিষয়ের নাম", subjectName, { subjectName = it })
+                    P2TextField(stringResource(R.string.p2_subject_name), subjectName, { subjectName = it })
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     P2TextField(
-                        "প্রাপ্ত নম্বর", marks,
+                        stringResource(R.string.p2_marks_obtained), marks,
                         { marks = it.filter { c -> c.isDigit() || c == '.' } },
                         Modifier.weight(1f)
                     )
                     P2TextField(
-                        "মোট নম্বর", totalMarks,
+                        stringResource(R.string.p2_total_marks), totalMarks,
                         { totalMarks = it.filter { c -> c.isDigit() || c == '.' } },
                         Modifier.weight(1f)
                     )
                 }
-                P2TextField("মন্তব্য", remarks, { remarks = it })
+                P2TextField(stringResource(R.string.p2_remarks), remarks, { remarks = it })
                 P2SaveButton(
-                    text = if (editing == null) "নম্বর জমা দিন" else "হালনাগাদ করুন",
+                    text = if (editing == null) stringResource(R.string.p2_submit_marks) else stringResource(R.string.p2_update),
                     enabled = !state.isSaving
                 ) {
                     viewModel.save(
@@ -421,31 +430,31 @@ fun TeacherMarksScreen(
                     )
                 }
                 if (editing != null) {
-                    TextButton(onClick = { editing = null }) { Text("সম্পাদনা বাতিল করুন") }
+                    TextButton(onClick = { editing = null }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.p2_cancel_editing)) }
                 }
             }
         }
-        item { P2SectionTitle("এন্ট্রি করা নম্বর") }
+        item { P2SectionTitle(stringResource(R.string.p2_entered_marks)) }
         if (!state.isLoading && state.error == null && state.results.isEmpty()) {
-            p2Empty("কোনো নম্বর এন্ট্রি নেই।")
+            p2Empty(AppStrings.get(R.string.p2_no_marks_entries))
         }
         items(state.results, key = { it.id }) { result ->
             P2Card {
                 Row(Modifier.fillMaxWidth()) {
                     Text(
                         result.displayStudentName, Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
                     P2Pill("${fmtNum(result.marks_obtained)} / ${fmtNum(result.total_marks)}")
                 }
                 val sub = listOfNotNull(
                     result.displayExamTitle,
                     result.subject_name,
-                    result.students?.rollText?.let { "রোল: ${bnDigits(it)}" },
+                    result.students?.rollText?.let { stringResource(R.string.p2_roll_value, bnDigits(it)) },
                     result.remarks
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
-                TextButton(onClick = {
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
                     editing = result
                     examId = result.exam_id
                     studentId = result.student_id
@@ -453,7 +462,7 @@ fun TeacherMarksScreen(
                     marks = fmtPlain(result.marks_obtained)
                     totalMarks = fmtPlain(result.total_marks)
                     remarks = result.remarks ?: ""
-                }) { Text("সম্পাদনা করুন") }
+                }) { Text(stringResource(R.string.p2_edit)) }
             }
         }
     }
@@ -465,11 +474,11 @@ private fun fmtPlain(v: Double): String =
 // --------------------------------------------------------------------- noorani
 
 private fun evaluationBn(status: String?): String = when (status?.uppercase()) {
-    "BEGINNER" -> "শুরু পর্যায়"
-    "IN_PROGRESS" -> "চলমান"
-    "READY_FOR_NAZERA" -> "নাজেরার জন্য প্রস্তুত"
-    "COMPLETED" -> "সম্পন্ন"
-    else -> status ?: "মূল্যায়ন হয়নি"
+    "BEGINNER" -> AppStrings.get(R.string.p2_evaluation_beginner)
+    "IN_PROGRESS" -> AppStrings.get(R.string.p2_status_active)
+    "READY_FOR_NAZERA" -> AppStrings.get(R.string.p2_evaluation_ready_for_nazera)
+    "COMPLETED" -> AppStrings.get(R.string.p2_status_completed)
+    else -> status ?: AppStrings.get(R.string.p2_evaluation_none)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -478,7 +487,7 @@ fun NooraniProgressScreen(
     onBack: () -> Unit,
     viewModel: NooraniViewModel = hiltViewModel()
 ) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.load() }
 
     val selectedId = state.selectedStudentId
@@ -500,7 +509,7 @@ fun NooraniProgressScreen(
     }
 
     P2Frame(
-        title = "নূরানী অগ্রগতি",
+        title = stringResource(R.string.p2_noorani_progress),
         onBack = onBack,
         isLoading = state.isLoading || state.isSaving,
         error = state.error,
@@ -510,23 +519,29 @@ fun NooraniProgressScreen(
         item {
             P2Card {
                 P2Dropdown(
-                    "শিক্ষার্থী",
+                    stringResource(R.string.p2_student),
                     state.students.map { it.id to it.displayName },
                     selectedId,
                     { viewModel.selectStudent(it) }
                 )
                 if (selectedId != null && progress == null && !state.isLoading) {
                     Text(
-                        "এই শিক্ষার্থীর নূরানী অগ্রগতি এখনো রেকর্ড হয়নি।",
-                        fontSize = 12.sp, color = WebColors.Slate500
+                        stringResource(R.string.p2_noorani_not_recorded),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 progress?.let {
                     Text(
-                        "বর্তমান তখতি: ${bnDigits((it.currentTakhtiId ?: 0).toString())} • " +
-                            "সম্পন্ন: ${bnDigits(it.completedTakhtis.size.toString())}টি • " +
+                        stringResource(
+                            R.string.p2_noorani_current_takhti_fragment,
+                            bnDigits((it.currentTakhtiId ?: 0).toString())
+                        ) +
+                            stringResource(
+                                R.string.p2_noorani_completed_fragment,
+                                bnDigits(it.completedTakhtis.size.toString())
+                            ) +
                             evaluationBn(it.evaluationStatus),
-                        fontSize = 12.sp, color = WebColors.Slate800
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -534,9 +549,9 @@ fun NooraniProgressScreen(
         if (selectedId != null) {
             item {
                 P2Card {
-                    P2SectionTitle("অগ্রগতি হালনাগাদ")
+                    P2SectionTitle(stringResource(R.string.p2_update_progress))
                     P2Dropdown(
-                        "বর্তমান তখতি",
+                        stringResource(R.string.p2_current_takhti),
                         state.curriculum.takhtis.map {
                             it.id.toString() to
                                 "${it.numberBangla ?: bnDigits(it.id.toString())}. ${it.title}"
@@ -545,15 +560,16 @@ fun NooraniProgressScreen(
                         { currentTakhti = it }
                     )
                     P2Dropdown(
-                        "মূল্যায়ন",
+                        stringResource(R.string.p2_evaluation),
                         listOf("BEGINNER", "IN_PROGRESS", "READY_FOR_NAZERA", "COMPLETED")
                             .map { it to evaluationBn(it) },
                         evaluation, { evaluation = it }
                     )
-                    Text("সম্পন্ন তখতি (ছুঁয়ে বেছে নিন)", fontSize = 12.sp, color = WebColors.Slate500)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.p2_completed_takhtis_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         state.curriculum.takhtis.forEach { takhti ->
                             FilterChip(
+                                modifier = Modifier.heightIn(min = 48.dp),
                                 selected = takhti.id in completed,
                                 onClick = {
                                     completed = if (takhti.id in completed)
@@ -562,27 +578,28 @@ fun NooraniProgressScreen(
                                 label = {
                                     Text(
                                         takhti.numberBangla ?: bnDigits(takhti.id.toString()),
-                                        fontSize = 11.sp
+                                        style = MaterialTheme.typography.labelMedium
                                     )
                                 }
                             )
                         }
                     }
-                    Text("মাখরাজ দুর্বলতা (ছুঁয়ে বেছে নিন)", fontSize = 12.sp, color = WebColors.Slate500)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.p2_makhraj_weakness_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         state.curriculum.makharij.forEach { makhraj ->
                             FilterChip(
+                                modifier = Modifier.heightIn(min = 48.dp),
                                 selected = makhraj.id in weaknesses,
                                 onClick = {
                                     weaknesses = if (makhraj.id in weaknesses)
                                         weaknesses - makhraj.id else weaknesses + makhraj.id
                                 },
-                                label = { Text(makhraj.name, fontSize = 11.sp) }
+                                label = { Text(makhraj.name, style = MaterialTheme.typography.labelMedium) }
                             )
                         }
                     }
-                    P2TextField("শিক্ষকের মন্তব্য", notes, { notes = it }, singleLine = false)
-                    P2SaveButton("সংরক্ষণ করুন", enabled = !state.isSaving) {
+                    P2TextField(stringResource(R.string.p2_teacher_remarks), notes, { notes = it }, singleLine = false)
+                    P2SaveButton(stringResource(R.string.p2_save), enabled = !state.isSaving) {
                         viewModel.save(
                             NooraniProgressRequest(
                                 student_id = selectedId,
@@ -597,9 +614,9 @@ fun NooraniProgressScreen(
                 }
             }
         }
-        item { P2SectionTitle("তখতি তালিকা") }
+        item { P2SectionTitle(stringResource(R.string.p2_takhti_list)) }
         if (!state.isLoading && state.error == null && state.curriculum.takhtis.isEmpty()) {
-            p2Empty("কোনো তখতি পাওয়া যায়নি।")
+            p2Empty(AppStrings.get(R.string.p2_no_takhtis))
         }
         items(state.curriculum.takhtis, key = { it.id }) { takhti ->
             P2Card {
@@ -607,31 +624,31 @@ fun NooraniProgressScreen(
                     Text(
                         "${takhti.numberBangla ?: bnDigits(takhti.id.toString())}. ${takhti.title}",
                         Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                     )
-                    if (takhti.id in completed) P2Pill("সম্পন্ন")
+                    if (takhti.id in completed) P2Pill(stringResource(R.string.p2_status_completed))
                 }
                 takhti.arabicExample?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, fontSize = 14.sp, color = WebColors.Slate800)
+                    Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                 }
                 takhti.description?.takeIf { it.isNotBlank() }?.let {
-                    Text(it, fontSize = 11.sp, color = WebColors.Slate500)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-        item { P2SectionTitle("মাখরাজ তালিকা") }
+        item { P2SectionTitle(stringResource(R.string.p2_makhraj_list)) }
         items(state.curriculum.makharij, key = { it.id }) { makhraj ->
             P2Card {
                 Text(
                     makhraj.name,
-                    fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900
+                    style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
                 )
                 val sub = listOfNotNull(
                     makhraj.lettersArabic,
                     makhraj.organ,
                     makhraj.description
                 ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

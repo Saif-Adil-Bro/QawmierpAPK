@@ -51,7 +51,8 @@ object NetworkModule {
         tokenAuthenticator: TokenAuthenticator
     ): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
-            // BODY logs passwords/tokens — debug builds only, never release.
+            // BODY logs passwords/tokens — debuggable debug builds only.
+            // internal/release are not debuggable, so BODY stays off there.
             level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
                     else HttpLoggingInterceptor.Level.NONE
         }

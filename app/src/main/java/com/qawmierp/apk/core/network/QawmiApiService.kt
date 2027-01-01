@@ -1,5 +1,7 @@
 package com.qawmierp.apk.core.network
 
+import com.qawmierp.apk.core.auth.MadrasaLookupContract
+import com.qawmierp.apk.core.auth.MadrasaLookupDto
 import com.qawmierp.apk.core.network.dto.*
 import retrofit2.Response
 import retrofit2.http.*
@@ -23,6 +25,26 @@ interface QawmiApiService {
 
     @POST("auth/logout")
     suspend fun logout(): Response<ApiResponse<LogoutDataDto>>
+
+    // Batch B (FCM push): register this device's FCM token.
+    // AuthInterceptor adds x-api-key + Bearer JWT, as for every other call.
+    @POST("push-tokens")
+    suspend fun registerPushToken(
+        @Body request: PushTokenRequest
+    ): Response<ApiResponse<PushTokenDataDto>>
+
+    // Login redesign: madrasa pick before login (display only — the slug
+    // never selects the tenant; see MadrasaLookupContract for the assumed
+    // shape). Public like auth/login: x-api-key only, no JWT.
+    @GET(MadrasaLookupContract.PATH)
+    suspend fun lookupMadrasaBySlug(
+        @Query("slug") slug: String
+    ): Response<ApiResponse<MadrasaLookupDto>>
+
+    @GET(MadrasaLookupContract.PATH)
+    suspend fun searchMadrasas(
+        @Query("search") query: String
+    ): Response<ApiResponse<List<MadrasaLookupDto>>>
 
     @POST("auth/change-password")
     suspend fun changePassword(

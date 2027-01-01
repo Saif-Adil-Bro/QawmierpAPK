@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,7 +39,10 @@ fun BrandedSplashScreen() {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xFF0F766E), Color(0xFF134E4A))
+                    colors = listOf(
+                        MaterialTheme.colorScheme.primaryContainer,
+                        MaterialTheme.colorScheme.background
+                    )
                 )
             ),
         contentAlignment = Alignment.Center
@@ -56,22 +58,22 @@ fun BrandedSplashScreen() {
                 modifier = Modifier
                     .size(104.dp)
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Color(0xFF115E59))
+                    .background(MaterialTheme.colorScheme.primary)
             )
             Text(
                 text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "মাদ্রাসা ম্যানেজমেন্ট সিস্টেম",
+                text = stringResource(R.string.core_madrasa_management_system),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFFCCFBF1)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(16.dp))
             CircularProgressIndicator(
-                color = Color(0xFFF59E0B),
+                color = MaterialTheme.colorScheme.secondary,
                 strokeWidth = 3.dp,
                 modifier = Modifier.size(28.dp)
             )

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Batch B (FCM push) -->
+    <string name="push_channel_name">মাদরাসার নোটিফিকেশন</string>
+    <string name="push_channel_description">আপনার মাদরাসার নোটিশ, বার্তা, ফি ও ফলাফলের খবর</string>
+    <string name="push_default_title">কওমী ইআরপি</string>
+    <string name="push_default_body">আপনার মাদরাসা থেকে নতুন খবর এসেছে।</string>
+</resources>

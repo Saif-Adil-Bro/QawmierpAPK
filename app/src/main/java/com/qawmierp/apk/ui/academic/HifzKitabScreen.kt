@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.academic
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -7,9 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
@@ -18,13 +18,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.CreateKitabLogRequest
-import com.qawmierp.apk.ui.portal.WebColors
+import com.qawmierp.apk.ui.components.ListSkeleton
+import com.qawmierp.apk.ui.components.QawmiTopBar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -35,7 +37,7 @@ fun HifzKitabScreen(
     onBack: () -> Unit,
     viewModel: AcademicViewModel = hiltViewModel()
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
     var tab by remember { mutableIntStateOf(0) }
     var query by remember { mutableStateOf("") }
@@ -56,41 +58,66 @@ fun HifzKitabScreen(
         viewModel.refreshPendingCounts()
     }
 
-    val students = state.students.filter {
-        query.isBlank() || it.full_name.contains(query, true) || (it.roll_number ?: "").contains(query, true)
+    val students = remember(state.students, query) {
+        state.students.filter {
+            query.isBlank() || it.full_name.contains(query, true) || (it.roll_number ?: "").contains(query, true)
+        }
     }
 
     Scaffold(
-        containerColor = WebColors.Slate50,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(color = Color.White, shadowElevation = 1.dp) {
-                Column(Modifier.statusBarsPadding()) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = WebColors.Slate800) }
-                        Column(Modifier.weight(1f)) {
-                            Text(if (tab == 0) "হিফজ সবক ও আমুখতা" else "কিতাবাত ও দরস পাঠ ডায়েরি", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WebColors.Slate900)
-                            Text(today, fontSize = 11.sp, color = WebColors.Slate500)
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("হিফজ সবক", "কিতাবাত").forEachIndexed { i, label ->
-                            val sel = tab == i
-                            Box(
-                                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                                    .background(if (sel) WebColors.Emerald600 else WebColors.Slate100)
-                                    .clickable { tab = i }.padding(vertical = 10.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (sel) Color.White else Color(0xFF475569))
+            Column {
+                QawmiTopBar(
+                    title = if (tab == 0) stringResource(R.string.misc_hifz_sabak_amukhta)
+                    else stringResource(R.string.misc_kitabat_dars_diary),
+                    subtitle = today,
+                    onBack = onBack
+                )
+                Surface(color = MaterialTheme.colorScheme.surface) {
+                    Column {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(
+                                stringResource(R.string.misc_hifz_sabak),
+                                stringResource(R.string.misc_kitabat)
+                            ).forEachIndexed { i, label ->
+                                val sel = tab == i
+                                Box(
+                                    Modifier.weight(1f).clip(MaterialTheme.shapes.small)
+                                        .background(
+                                            if (sel) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.surfaceVariant
+                                        )
+                                        .clickable { tab = i }
+                                        .heightIn(min = 48.dp)
+                                        .padding(horizontal = 8.dp, vertical = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        label,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (sel) MaterialTheme.colorScheme.onPrimary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     }
                 }
             }
         },
         bottomBar = {
-            Surface(color = Color.White, shadowElevation = 8.dp) {
-                Button(
+            // Batch 27 A2: same surface as the outer NavigationBar below it
+            // (divider on top only) so save bar + nav read as one surface.
+            Surface(color = MaterialTheme.colorScheme.surface) {
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Button(
                     onClick = {
                         if (tab == 0) {
                             viewModel.submitHifzEntries(today, state.students.filter { !sabak[it.id].isNullOrBlank() }.map {
@@ -114,60 +141,70 @@ fun HifzKitabScreen(
                         }
                     },
                     enabled = !state.isLoading && state.students.isNotEmpty(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = WebColors.Emerald600),
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp).heightIn(min = 48.dp)
-                ) {
-                    Icon(Icons.Default.Save, null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        if (state.isLoading) "সংরক্ষণ হচ্ছে..." else if (tab == 0) "দৈনিক এন্ট্রি সংরক্ষণ করুন" else "কিতাব পাঠ সংরক্ষণ করুন",
-                        fontWeight = FontWeight.Bold, fontSize = 13.sp
-                    )
+                    shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 48.dp)
+                    ) {
+                        Icon(Icons.Default.Save, null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (state.isLoading) stringResource(R.string.misc_saving) else if (tab == 0) stringResource(R.string.misc_save_daily_entry) else stringResource(R.string.misc_save_kitab_lesson),
+                            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             state.statusMessage?.let { msg ->
                 item {
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFECFDF5)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.CheckCircle, null, tint = WebColors.Emerald700, modifier = Modifier.size(16.dp))
+                    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.primaryContainer).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(msg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF065F46))
+                        Text(msg, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                 }
             }
             val pendingTotal = state.pendingHifzCount + state.pendingKitabCount
             if (pendingTotal > 0) {
                 item {
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFFBEB)).padding(12.dp)) {
+                    Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.secondaryContainer).padding(16.dp)) {
                         Text(
-                            "অফলাইনে জমা এন্ট্রি: হিফজ ${state.pendingHifzCount} টি, কিতাব ${state.pendingKitabCount} টি — ইন্টারনেট পেলে সিঙ্ক হবে।",
-                            fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF78350F)
+                            stringResource(R.string.misc_offline_pending_entries, state.pendingHifzCount, state.pendingKitabCount),
+                            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
                 }
             }
             state.syncError?.let { err ->
                 item {
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF1F2)).padding(12.dp)) {
-                        Text(err, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF9F1239))
+                    Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.errorContainer).padding(16.dp)) {
+                        Text(err, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                 }
             }
             state.error?.let { err ->
                 item {
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF1F2)).padding(12.dp)) {
-                        Text(err, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF9F1239))
+                    Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.errorContainer).padding(16.dp)) {
+                        Text(err, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                 }
             }
-            if (state.isLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600) }
+            if (state.isLoading && state.students.isEmpty()) {
+                item { ListSkeleton() }
+            } else if (state.isLoading) {
+                item {
+                    LinearProgressIndicator(
+                        Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.primaryContainer
+                    )
+                }
+            }
 
             if (state.classes.isNotEmpty()) {
                 item {
@@ -176,14 +213,16 @@ fun HifzKitabScreen(
                             FilterChip(
                                 selected = state.selectedClassId == null,
                                 onClick = { viewModel.selectClass(null) },
-                                label = { Text("সব জামাত") }
+                                label = { Text(stringResource(R.string.misc_all_jamaats)) },
+                                modifier = Modifier.heightIn(min = 48.dp)
                             )
                         }
                         items(state.classes, key = { it.id }) { cls ->
                             FilterChip(
                                 selected = state.selectedClassId == cls.id,
                                 onClick = { viewModel.selectClass(cls.id) },
-                                label = { Text(cls.name) }
+                                label = { Text(cls.name) },
+                                modifier = Modifier.heightIn(min = 48.dp)
                             )
                         }
                     }
@@ -192,13 +231,13 @@ fun HifzKitabScreen(
 
             if (tab == 1) {
                 item {
-                    Surface(shape = RoundedCornerShape(16.dp), color = Color(0xFFEEF2FF), border = BorderStroke(1.dp, Color(0xFFC7D2FE))) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("একত্রে পুরো জামাতের পাঠ নির্ধারণ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF312E81))
+                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.tertiaryContainer, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(stringResource(R.string.misc_bulk_jamaat_lesson), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onTertiaryContainer)
                             OutlinedTextField(
                                 value = bulkKitab, onValueChange = { bulkKitab = it },
-                                placeholder = { Text("কিতাবের নাম (যেমন: হেদায়া)", fontSize = 12.sp) },
-                                singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()
+                                placeholder = { Text(stringResource(R.string.misc_kitab_name_example), style = MaterialTheme.typography.bodyMedium) },
+                                singleLine = true, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }
@@ -208,43 +247,43 @@ fun HifzKitabScreen(
             item {
                 OutlinedTextField(
                     value = query, onValueChange = { query = it },
-                    placeholder = { Text("শিক্ষার্থীর নাম বা রোল লিখে খুঁজুন...", fontSize = 12.sp) },
-                    leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(18.dp)) },
-                    singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()
+                    placeholder = { Text(stringResource(R.string.misc_search_student_name_roll), style = MaterialTheme.typography.bodyMedium) },
+                    leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(20.dp)) },
+                    singleLine = true, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()
                 )
             }
 
             if (students.isEmpty() && !state.isLoading) {
-                item { Text("কোন শিক্ষার্থী পাওয়া যায়নি।", color = WebColors.Slate400, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(24.dp)) }
+                item { Text(stringResource(R.string.misc_no_student_found), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().padding(24.dp)) }
             }
 
             items(students, key = { it.id }) { s ->
-                Surface(shape = RoundedCornerShape(16.dp), color = Color.White, border = BorderStroke(1.dp, WebColors.Slate200)) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(s.full_name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)
-                                Text(s.classes?.name ?: "", fontSize = 11.sp, color = WebColors.Slate500)
+                                Text(s.full_name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(s.classes?.name ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text("রোল: ${s.roll_number ?: "-"}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500)
+                            Text(stringResource(R.string.misc_roll_colon, s.roll_number ?: "-"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (tab == 0) {
-                            Field("সবক", sabak, s.id)
+                            Field(stringResource(R.string.misc_sabak), sabak, s.id)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Box(Modifier.weight(1f)) { Field("সবকী", sabqi, s.id) }
-                                Box(Modifier.weight(1f)) { Field("মনজিল", manzil, s.id) }
+                                Box(Modifier.weight(1f)) { Field(stringResource(R.string.misc_sabqi), sabqi, s.id) }
+                                Box(Modifier.weight(1f)) { Field(stringResource(R.string.misc_manzil), manzil, s.id) }
                             }
                         } else {
                             OutlinedTextField(
                                 value = kitab[s.id] ?: bulkKitab, onValueChange = { kitab[s.id] = it },
-                                label = { Text("কিতাবের নাম", fontSize = 11.sp) }, singleLine = true,
-                                shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()
+                                label = { Text(stringResource(R.string.misc_kitab_name), style = MaterialTheme.typography.labelMedium) }, singleLine = true,
+                                shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Box(Modifier.weight(1f)) { Field("পৃষ্ঠা থেকে", pageFrom, s.id) }
-                                Box(Modifier.weight(1f)) { Field("পৃষ্ঠা পর্যন্ত", pageTo, s.id) }
+                                Box(Modifier.weight(1f)) { Field(stringResource(R.string.misc_page_from), pageFrom, s.id) }
+                                Box(Modifier.weight(1f)) { Field(stringResource(R.string.misc_page_to), pageTo, s.id) }
                             }
-                            Field("মন্তব্য", remarks, s.id)
+                            Field(stringResource(R.string.misc_remarks), remarks, s.id)
                         }
                     }
                 }
@@ -253,15 +292,15 @@ fun HifzKitabScreen(
             // Recent logs
             val count = if (tab == 0) state.hifzLogs.size else state.kitabLogs.size
             item {
-                Text("সাম্প্রতিক রেকর্ড ($count)", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate800)
+                Text(stringResource(R.string.misc_recent_records_count, count), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             }
             if (tab == 0) {
                 items(state.hifzLogs.take(20)) { h ->
-                    LogCard("${h.displayDate} — সবক: ${h.sabak ?: h.sabak_page?.let { "পৃষ্ঠা $it" } ?: "-"}", "সবকী: ${h.sabqi ?: h.saboki_para?.let { "পারা $it" } ?: "-"} | মনজিল: ${h.manzil ?: h.amukhta_para?.let { "পারা $it" } ?: "-"}")
+                    LogCard(stringResource(R.string.misc_date_sabak, h.displayDate, h.sabak ?: h.sabak_page?.let { AppStrings.get(R.string.misc_page_value, it) } ?: "-"), stringResource(R.string.misc_sabqi_manzil, h.sabqi ?: h.saboki_para?.let { AppStrings.get(R.string.misc_para_value, it) } ?: "-", h.manzil ?: h.amukhta_para?.let { AppStrings.get(R.string.misc_para_value, it) } ?: "-"))
                 }
             } else {
                 items(state.kitabLogs.take(20)) { k ->
-                    LogCard("${k.displayDate} — ${k.kitab_name ?: "কিতাব"}", "পৃষ্ঠা: ${k.page_from ?: "-"} থেকে ${k.page_to ?: "-"}")
+                    LogCard("${k.displayDate} — ${k.kitab_name ?: stringResource(R.string.misc_kitab)}", stringResource(R.string.misc_page_range, k.page_from ?: "-", k.page_to ?: "-"))
                 }
             }
         }
@@ -272,17 +311,24 @@ fun HifzKitabScreen(
 private fun Field(label: String, map: MutableMap<String, String>, id: String) {
     OutlinedTextField(
         value = map[id] ?: "", onValueChange = { map[id] = it },
-        label = { Text(label, fontSize = 11.sp) }, singleLine = true,
-        shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()
+        label = { Text(label, style = MaterialTheme.typography.labelMedium) }, singleLine = true,
+        shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()
     )
 }
 
 @Composable
 private fun LogCard(title: String, sub: String) {
-    Surface(shape = RoundedCornerShape(12.dp), color = WebColors.Slate50, border = BorderStroke(1.dp, WebColors.Slate200)) {
-        Column(Modifier.fillMaxWidth().padding(12.dp)) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = WebColors.Slate900)
-            Text(sub, fontSize = 11.sp, color = WebColors.Slate500)
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

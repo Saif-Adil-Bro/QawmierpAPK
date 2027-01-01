@@ -1,5 +1,10 @@
 package com.qawmierp.apk.ui.auth
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+import com.qawmierp.apk.R
+import com.qawmierp.apk.ui.components.QawmiTopBar
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -17,7 +22,7 @@ fun RegisterScreen(
     onBack: () -> Unit,
     viewModel: AuthViewModel = hiltViewModel()
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     var madrasaName by remember { mutableStateOf("") }
     var fullName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -31,46 +36,43 @@ fun RegisterScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("নতুন মাদ্রাসা নিবন্ধন") },
-                navigationIcon = {
-                    TextButton(onClick = onBack) { Text("Back") }
-                }
-            )
+            QawmiTopBar(title = stringResource(R.string.core_register_title), onBack = onBack)
         }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(20.dp)
+                .padding(24.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedTextField(value = madrasaName, onValueChange = { madrasaName = it }, label = { Text("মাদ্রাসার নাম") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = fullName, onValueChange = { fullName = it }, label = { Text("মুহতামিম / অ্যাডমিনের নাম") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("ইমেইল") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("মোবাইল নম্বর") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = address, onValueChange = { address = it }, label = { Text("ঠিকানা") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = madrasaName, onValueChange = { madrasaName = it }, label = { Text(stringResource(R.string.core_madrasa_name)) }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = fullName, onValueChange = { fullName = it }, label = { Text(stringResource(R.string.core_muhtamim_admin_name)) }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text(stringResource(R.string.core_email)) }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text(stringResource(R.string.core_mobile_number)) }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = address, onValueChange = { address = it }, label = { Text(stringResource(R.string.core_address)) }, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("পাসওয়ার্ড") },
+                label = { Text(stringResource(R.string.core_password)) },
                 visualTransformation = PasswordVisualTransformation(),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth()
             )
 
             state.error?.let {
-                Text(text = it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                Text(text = it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
 
             Button(
                 onClick = { viewModel.register(madrasaName, fullName, email, password, phone, address) },
                 enabled = !state.isLoading,
-                modifier = Modifier.fillMaxWidth().height(50.dp)
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
-                if (state.isLoading) CircularProgressIndicator(modifier = Modifier.size(22.dp))
-                else Text("নিবন্ধন সম্পন্ন করুন")
+                if (state.isLoading) CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
+                else Text(stringResource(R.string.core_complete_registration))
             }
         }
     }

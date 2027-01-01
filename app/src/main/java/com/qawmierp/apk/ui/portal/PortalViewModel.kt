@@ -2,6 +2,9 @@ package com.qawmierp.apk.ui.portal
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
+import com.qawmierp.apk.core.isWithinLoadTtl
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.MessagingApiService
 import com.qawmierp.apk.core.network.QawmiApiService
@@ -25,7 +28,7 @@ data class StudentPortalUiState(
     val data: StudentPortalDto? = null,
     val isOfflineCache: Boolean = false,
     val error: String? = null,
-    val userFullName: String = "অভিভাবক"
+    val userFullName: String = AppStrings.get(R.string.portal_guardian)
 )
 
 data class TeacherPortalUiState(
@@ -33,7 +36,7 @@ data class TeacherPortalUiState(
     val data: TeacherPortalDto? = null,
     val isOfflineCache: Boolean = false,
     val error: String? = null,
-    val userFullName: String = "মুহতারাম উস্তাদ"
+    val userFullName: String = AppStrings.get(R.string.portal_respected_teacher)
 )
 
 @HiltViewModel
@@ -49,12 +52,12 @@ class PortalViewModel @Inject constructor(
         sessionManager.getUser()?.full_name?.takeIf { it.isNotBlank() } ?: ""
 
     private val _studentState = MutableStateFlow(
-        StudentPortalUiState(userFullName = initialUserName.ifBlank { "অভিভাবক" })
+        StudentPortalUiState(userFullName = initialUserName.ifBlank { AppStrings.get(R.string.portal_guardian) })
     )
     val studentState: StateFlow<StudentPortalUiState> = _studentState.asStateFlow()
 
     private val _teacherState = MutableStateFlow(
-        TeacherPortalUiState(userFullName = initialUserName.ifBlank { "মুহতারাম উস্তাদ" })
+        TeacherPortalUiState(userFullName = initialUserName.ifBlank { AppStrings.get(R.string.portal_respected_teacher) })
     )
     val teacherState: StateFlow<TeacherPortalUiState> = _teacherState.asStateFlow()
 
@@ -66,6 +69,28 @@ class PortalViewModel @Inject constructor(
     /** Messaging totalUnread for the বার্তা nav badge (Batch 25B-2). */
     private val _messagingUnread = MutableStateFlow(0)
     val messagingUnread: StateFlow<Int> = _messagingUnread.asStateFlow()
+
+    // Batch 27 B2: last successful network load per portal (60s TTL).
+    private var studentLoadedAtMs: Long = 0L
+    private var studentLoadedId: String? = null
+    private var teacherLoadedAtMs: Long = 0L
+
+    /** Logout / new user: drop the previous user's portal data and badges. */
+    fun reset() {
+        studentLoadedAtMs = 0L
+        studentLoadedId = null
+        teacherLoadedAtMs = 0L
+        _unreadCount.value = 0
+        _messagingUnread.value = 0
+        _studentState.value = StudentPortalUiState(
+            userFullName = sessionManager.getUser()?.full_name?.takeIf { it.isNotBlank() }
+                ?: AppStrings.get(R.string.portal_guardian)
+        )
+        _teacherState.value = TeacherPortalUiState(
+            userFullName = sessionManager.getUser()?.full_name?.takeIf { it.isNotBlank() }
+                ?: AppStrings.get(R.string.portal_respected_teacher)
+        )
+    }
 
     fun refreshMessagingUnread(studentId: String? = null) {
         viewModelScope.launch {
@@ -87,20 +112,48 @@ class PortalViewModel @Inject constructor(
         }
     }
 
-    fun loadStudentPortal(studentId: String? = null) {
+    fun loadStudentPortal(studentId: String? = null, forceRefresh: Boolean = false) {
         refreshUnreadCount()
         refreshMessagingUnread(studentId ?: sessionManager.getSelectedStudentId())
         // Selected child is remembered (SessionManager) so sub-pages and
         // Fees keep showing the same child the guardian picked.
         val effectiveId = studentId ?: sessionManager.getSelectedStudentId()
         if (studentId != null) sessionManager.setSelectedStudentId(studentId)
+        // TTL: same child, data already shown, loaded <60s ago -> no network.
+        if (!forceRefresh && _studentState.value.data != null &&
+            studentLoadedId == effectiveId &&
+            isWithinLoadTtl(studentLoadedAtMs, System.currentTimeMillis())
+        ) return
         viewModelScope.launch {
-            _studentState.value = _studentState.value.copy(isLoading = true, error = null)
             val cacheKey = "student_portal_${sessionManager.cacheScope()}_${effectiveId ?: "default"}"
+            val cachedEntity = portalCacheDao.get(cacheKey)
+            val cached = cachedEntity?.let {
+                runCatching { json.decodeFromString<StudentPortalDto>(it.payloadJson) }.getOrNull()
+            }
+            // Cache-first: show cached portal immediately, refresh behind it.
+            // The offline badge is set only if the refresh actually fails.
+            if (cached != null && (_studentState.value.data == null || studentLoadedId != effectiveId)) {
+                _studentState.value = _studentState.value.copy(
+                    isLoading = true, data = cached, isOfflineCache = false, error = null
+                )
+            } else {
+                _studentState.value = _studentState.value.copy(isLoading = true, error = null)
+            }
+            // Fresh cache (<60s) already on screen: skip the network round-trip.
+            if (!forceRefresh && cached != null && cachedEntity != null &&
+                isWithinLoadTtl(cachedEntity.updatedAt, System.currentTimeMillis())
+            ) {
+                studentLoadedAtMs = cachedEntity.updatedAt
+                studentLoadedId = effectiveId
+                _studentState.value = _studentState.value.copy(isLoading = false)
+                return@launch
+            }
             when (val result = safeApiCall(json) { apiService.getStudentPortal(effectiveId) }) {
                 is ApiResult.Success -> {
                     result.data.active_student?.id?.let { sessionManager.setSelectedStudentId(it) }
                     portalCacheDao.upsert(PortalCacheEntity(cacheKey, json.encodeToString(result.data)))
+                    studentLoadedAtMs = System.currentTimeMillis()
+                    studentLoadedId = effectiveId
                     _studentState.value = _studentState.value.copy(
                         isLoading = false,
                         data = result.data,
@@ -109,29 +162,49 @@ class PortalViewModel @Inject constructor(
                     )
                 }
                 is ApiResult.Error -> {
-                    val cached = portalCacheDao.get(cacheKey)?.let {
-                        runCatching { json.decodeFromString<StudentPortalDto>(it.payloadJson) }.getOrNull()
-                    }
+                    val shown = (if (studentLoadedId == effectiveId) _studentState.value.data else null) ?: cached
                     _studentState.value = _studentState.value.copy(
                         isLoading = false,
-                        data = cached,
-                        isOfflineCache = cached != null,
-                        error = if (cached == null) result.message else null
+                        data = shown,
+                        isOfflineCache = shown != null,
+                        error = if (shown == null) result.message else null
                     )
                 }
             }
         }
     }
 
-    fun loadTeacherPortal() {
+    fun loadTeacherPortal(forceRefresh: Boolean = false) {
         refreshUnreadCount()
         refreshMessagingUnread()
+        if (!forceRefresh && _teacherState.value.data != null &&
+            isWithinLoadTtl(teacherLoadedAtMs, System.currentTimeMillis())
+        ) return
         viewModelScope.launch {
-            _teacherState.value = _teacherState.value.copy(isLoading = true, error = null)
             val cacheKey = "teacher_portal_${sessionManager.cacheScope()}"
+            val cachedEntity = portalCacheDao.get(cacheKey)
+            val cached = cachedEntity?.let {
+                runCatching { json.decodeFromString<TeacherPortalDto>(it.payloadJson) }.getOrNull()
+            }
+            // Cache-first: show cached portal immediately, refresh behind it.
+            if (cached != null && _teacherState.value.data == null) {
+                _teacherState.value = _teacherState.value.copy(
+                    isLoading = true, data = cached, isOfflineCache = false, error = null
+                )
+            } else {
+                _teacherState.value = _teacherState.value.copy(isLoading = true, error = null)
+            }
+            if (!forceRefresh && cached != null && cachedEntity != null &&
+                isWithinLoadTtl(cachedEntity.updatedAt, System.currentTimeMillis())
+            ) {
+                teacherLoadedAtMs = cachedEntity.updatedAt
+                _teacherState.value = _teacherState.value.copy(isLoading = false)
+                return@launch
+            }
             when (val result = safeApiCall(json) { apiService.getTeacherPortal() }) {
                 is ApiResult.Success -> {
                     portalCacheDao.upsert(PortalCacheEntity(cacheKey, json.encodeToString(result.data)))
+                    teacherLoadedAtMs = System.currentTimeMillis()
                     _teacherState.value = _teacherState.value.copy(
                         isLoading = false,
                         data = result.data,
@@ -140,14 +213,12 @@ class PortalViewModel @Inject constructor(
                     )
                 }
                 is ApiResult.Error -> {
-                    val cached = portalCacheDao.get(cacheKey)?.let {
-                        runCatching { json.decodeFromString<TeacherPortalDto>(it.payloadJson) }.getOrNull()
-                    }
+                    val shown = _teacherState.value.data ?: cached
                     _teacherState.value = _teacherState.value.copy(
                         isLoading = false,
-                        data = cached,
-                        isOfflineCache = cached != null,
-                        error = if (cached == null) result.message else null
+                        data = shown,
+                        isOfflineCache = shown != null,
+                        error = if (shown == null) result.message else null
                     )
                 }
             }

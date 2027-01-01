@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.academic
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -7,9 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
@@ -19,28 +19,43 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.BulkAttendanceRecordDto
-import com.qawmierp.apk.ui.portal.WebColors
+import com.qawmierp.apk.ui.components.ListSkeleton
+import com.qawmierp.apk.ui.components.QawmiTopBar
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private data class StatusOpt(val key: String, val label: String, val active: Color)
+private data class StatusOpt(val key: String, val labelRes: Int)
 
-// Same keys/labels/colours as the web AttendanceForm (server expects capitalised keys).
+// Same keys/labels as the web AttendanceForm (server expects capitalised keys).
 private val statusOptions = listOf(
-    StatusOpt("Present", "উপস্থিত", Color(0xFF059669)),
-    StatusOpt("Absent", "অনুপস্থিত", Color(0xFFDC2626)),
-    StatusOpt("Late", "বিলম্ব", Color(0xFFD97706)),
-    StatusOpt("Leave", "ছুটি", Color(0xFF2563EB))
+    StatusOpt("Present", R.string.misc_present),
+    StatusOpt("Absent", R.string.misc_absent),
+    StatusOpt("Late", R.string.misc_late),
+    StatusOpt("Leave", R.string.misc_leave)
 )
 
+/** Status accent (container to on-container) from theme tokens, dark-safe. */
+@Composable
+private fun statusColors(key: String): Pair<Color, Color> {
+    val scheme = MaterialTheme.colorScheme
+    return when (key) {
+        "Absent" -> scheme.error to scheme.onError
+        "Late" -> scheme.secondary to scheme.onSecondary
+        "Leave" -> scheme.tertiary to scheme.onTertiary
+        else -> scheme.primary to scheme.onPrimary
+    }
+}
+
 private fun bn(n: Int): String =
-    n.toString().map { if (it in '0'..'9') ('০' + (it - '0')) else it }.joinToString("")
+    n.toString().map { if (it in '0'..'9') ('\u09E6' + (it - '0')) else it }.joinToString("")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,7 +63,7 @@ fun AttendanceScreen(
     onBack: () -> Unit,
     viewModel: AcademicViewModel = hiltViewModel()
 ) {
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
     val statusMap = remember { mutableStateMapOf<String, String>() }
     val notesMap = remember { mutableStateMapOf<String, String>() }
@@ -56,32 +71,39 @@ fun AttendanceScreen(
 
     LaunchedEffect(Unit) { viewModel.loadStudents() }
 
-    val students = state.students.filter {
-        query.isBlank() || it.full_name.contains(query, true) || (it.roll_number ?: "").contains(query, true)
+    // Filter/count remembered or derived, not recomputed per recomposition.
+    val students = remember(state.students, query) {
+        state.students.filter {
+            query.isBlank() || it.full_name.contains(query, true) || (it.roll_number ?: "").contains(query, true)
+        }
     }
     val all = state.students
-    fun count(k: String) = all.count { statusMap[it.id] == k }
-    val unmarked = all.count { statusMap[it.id] == null }
+    val statusCounts by remember(all) {
+        derivedStateOf {
+            statusOptions.associate { opt -> opt.key to all.count { statusMap[it.id] == opt.key } }
+        }
+    }
+    fun count(k: String) = statusCounts[k] ?: 0
+    val unmarked by remember(all) {
+        derivedStateOf { all.count { statusMap[it.id] == null } }
+    }
 
     Scaffold(
-        containerColor = WebColors.Slate50,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Surface(color = Color.White, shadowElevation = 1.dp) {
-                Row(
-                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = WebColors.Slate800) }
-                    Column(Modifier.weight(1f)) {
-                        Text("দৈনিক হাজিরা গ্রহণ", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = WebColors.Slate900)
-                        Text(today, fontSize = 11.sp, color = WebColors.Slate500)
-                    }
-                }
-            }
+            QawmiTopBar(
+                title = stringResource(R.string.misc_daily_attendance),
+                subtitle = today,
+                onBack = onBack
+            )
         },
         bottomBar = {
-            Surface(color = Color.White, shadowElevation = 8.dp) {
-                Button(
+            // Batch 27 A2: same surface as the outer NavigationBar below it
+            // (divider on top only) so save bar + nav read as one surface.
+            Surface(color = MaterialTheme.colorScheme.surface) {
+                Column {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Button(
                     onClick = {
                         val records = all.mapNotNull { s ->
                             statusMap[s.id]?.let {
@@ -91,43 +113,48 @@ fun AttendanceScreen(
                         viewModel.submitBulkAttendance(today, records)
                     },
                     enabled = all.size > unmarked && !state.isLoading,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = WebColors.Emerald600),
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp).heightIn(min = 48.dp)
-                ) {
-                    Icon(Icons.Default.Save, null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (state.isLoading) "সংরক্ষণ হচ্ছে..." else "হাজিরা সংরক্ষণ করুন", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).heightIn(min = 48.dp)
+                    ) {
+                        Icon(Icons.Default.Save, null, Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (state.isLoading) stringResource(R.string.misc_saving) else stringResource(R.string.misc_save_attendance), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             state.statusMessage?.let { msg ->
                 item {
                     Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFECFDF5))
-                            .padding(12.dp),
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.CheckCircle, null, tint = WebColors.Emerald700, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(msg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF065F46))
+                        Text(msg, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                 }
             }
             state.error?.let { err ->
                 item {
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF1F2)).padding(12.dp)) {
-                        Text(err, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF9F1239))
+                    Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.errorContainer).padding(16.dp)) {
+                        Text(err, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onErrorContainer)
                     }
                 }
             }
-            if (state.isLoading) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = WebColors.Emerald600) }
+            if (state.isLoading && state.students.isEmpty()) {
+                item { ListSkeleton() }
+            } else if (state.isLoading) {
+                item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.primaryContainer) }
+            }
 
             if (state.classes.isNotEmpty()) {
                 item {
@@ -136,14 +163,16 @@ fun AttendanceScreen(
                             FilterChip(
                                 selected = state.selectedClassId == null,
                                 onClick = { viewModel.selectClass(null) },
-                                label = { Text("সব জামাত") }
+                                label = { Text(stringResource(R.string.misc_all_jamaats)) },
+                                modifier = Modifier.heightIn(min = 48.dp)
                             )
                         }
                         items(state.classes, key = { it.id }) { cls ->
                             FilterChip(
                                 selected = state.selectedClassId == cls.id,
                                 onClick = { viewModel.selectClass(cls.id) },
-                                label = { Text(cls.name) }
+                                label = { Text(cls.name) },
+                                modifier = Modifier.heightIn(min = 48.dp)
                             )
                         }
                     }
@@ -152,10 +181,10 @@ fun AttendanceScreen(
 
             // Summary counters
             item {
-                Surface(shape = RoundedCornerShape(16.dp), color = Color.White, border = BorderStroke(1.dp, WebColors.Slate200)) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        statusOptions.forEach { Counter(it.label, count(it.key), it.active) }
-                        Counter("বাকি", unmarked, WebColors.Slate500)
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        statusOptions.forEach { Counter(AppStrings.get(it.labelRes), count(it.key), statusColors(it.key).first) }
+                        Counter(stringResource(R.string.misc_remaining), unmarked, MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -163,13 +192,13 @@ fun AttendanceScreen(
             // Bulk actions
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Present" to "সবাই উপস্থিত", "Absent" to "সবাই অনুপস্থিত", "Leave" to "সবাই ছুটি").forEach { (k, label) ->
+                    listOf("Present" to stringResource(R.string.misc_all_present), "Absent" to stringResource(R.string.misc_all_absent), "Leave" to stringResource(R.string.misc_all_leave)).forEach { (k, label) ->
                         OutlinedButton(
                             onClick = { all.forEach { statusMap[it.id] = k } },
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) { Text(label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate800, maxLines = 1) }
+                            shape = MaterialTheme.shapes.small,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        ) { Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1) }
                     }
                 }
             }
@@ -179,47 +208,55 @@ fun AttendanceScreen(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("শিক্ষার্থীর নাম বা রোল নম্বর দিয়ে খুঁজুন...", fontSize = 12.sp) },
-                    leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(18.dp)) },
+                    placeholder = { Text(stringResource(R.string.misc_search_student_name_roll_number), style = MaterialTheme.typography.bodyMedium) },
+                    leadingIcon = { Icon(Icons.Default.Search, null, Modifier.size(20.dp)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 )
             }
 
             if (students.isEmpty() && !state.isLoading) {
                 item {
-                    Text("কোন শিক্ষার্থী পাওয়া যায়নি।", color = WebColors.Slate400, fontSize = 12.sp,
+                    Text(stringResource(R.string.misc_no_student_found), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.fillMaxWidth().padding(24.dp))
                 }
             }
 
             items(students, key = { it.id }) { s ->
                 val current = statusMap[s.id]
-                Surface(shape = RoundedCornerShape(16.dp), color = Color.White, border = BorderStroke(1.dp, WebColors.Slate200)) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(s.full_name, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = WebColors.Slate900)
-                                Text(s.classes?.name ?: "", fontSize = 11.sp, color = WebColors.Slate500)
+                                Text(s.full_name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(s.classes?.name ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text("রোল: ${s.roll_number ?: "-"}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = WebColors.Slate500)
+                            Text(stringResource(R.string.misc_roll_colon, s.roll_number ?: "-"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             statusOptions.forEach { st ->
                                 val sel = current == st.key
+                                val colors = statusColors(st.key)
                                 Box(
                                     Modifier.weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(if (sel) st.active else WebColors.Slate100)
+                                        .clip(MaterialTheme.shapes.small)
+                                        .background(
+                                            if (sel) colors.first
+                                            else MaterialTheme.colorScheme.surfaceVariant
+                                        )
                                         .clickable { statusMap[s.id] = st.key }
-                                        .padding(vertical = 10.dp),
+                                        .heightIn(min = 48.dp)
+                                        .padding(horizontal = 4.dp, vertical = 12.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        st.label, fontSize = 12.sp,
+                                        AppStrings.get(st.labelRes),
+                                        style = MaterialTheme.typography.labelMedium,
                                         fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.Bold,
-                                        color = if (sel) Color.White else Color(0xFF475569), maxLines = 1
+                                        color = if (sel) colors.second
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1
                                     )
                                 }
                             }
@@ -228,9 +265,9 @@ fun AttendanceScreen(
                             OutlinedTextField(
                                 value = notesMap[s.id] ?: "",
                                 onValueChange = { notesMap[s.id] = it },
-                                placeholder = { Text("মন্তব্য বা কারণ লিখুন...", fontSize = 12.sp) },
+                                placeholder = { Text(stringResource(R.string.misc_enter_remarks_or_reason), style = MaterialTheme.typography.bodyMedium) },
                                 singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
+                                shape = MaterialTheme.shapes.small,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -243,8 +280,11 @@ fun AttendanceScreen(
 
 @Composable
 private fun Counter(label: String, value: Int, color: Color) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(bn(value), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = color)
-        Text(label, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = WebColors.Slate500)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(bn(value), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = color)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

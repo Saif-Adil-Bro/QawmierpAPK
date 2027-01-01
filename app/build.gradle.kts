@@ -5,7 +5,26 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.hilt)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.google.services)
 }
+
+// Production mobile API config comes from a Gradle property or environment
+// variable at build time (-PmobileApiKey=... / MOBILE_API_KEY, likewise
+// mobileBaseUrl / MOBILE_BASE_URL) so the real key is never committed.
+// Without them, internal/release fall back to the staging defaults below
+// (CI prints a warning) and dev builds keep working unchanged.
+fun buildConfigString(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+val prodMobileApiKey: String? =
+    (findProperty("mobileApiKey") as String? ?: System.getenv("MOBILE_API_KEY"))
+        ?.trim()?.takeIf { it.isNotEmpty() }
+val prodMobileBaseUrl: String =
+    (findProperty("mobileBaseUrl") as String? ?: System.getenv("MOBILE_BASE_URL"))
+        ?.trim()?.takeIf { it.isNotEmpty() }
+        // Neutral reserved host: /api/* is never host-guarded on it and the
+        // tenant is resolved from the login identifier, not the subdomain.
+        ?: "https://api.qawmierp.shop/api/mobile/"
 
 android {
     namespace = "com.qawmierp.apk"
@@ -28,6 +47,12 @@ android {
 
     buildTypes {
         release {
+            if (prodMobileApiKey != null) {
+                buildConfigField("String", "DEFAULT_BASE_URL", buildConfigString(prodMobileBaseUrl))
+                buildConfigField("String", "MOBILE_API_KEY", buildConfigString(prodMobileApiKey))
+            } else {
+                logger.warn("MOBILE_API_KEY not provided: release build uses STAGING mobile API defaults")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -37,6 +62,24 @@ android {
         }
         debug {
             isMinifyEnabled = false
+        }
+        // Batch 27 B1: release-mode build for on-device verification —
+        // minified + shrunk, not debuggable (so HttpLogging BODY stays off,
+        // see NetworkModule), signed with the debug key so it installs over
+        // the debug APK. Release signing is untouched.
+        create("internal") {
+            initWith(getByName("release"))
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            if (prodMobileApiKey != null) {
+                buildConfigField("String", "DEFAULT_BASE_URL", buildConfigString(prodMobileBaseUrl))
+                buildConfigField("String", "MOBILE_API_KEY", buildConfigString(prodMobileApiKey))
+            } else {
+                logger.warn("MOBILE_API_KEY not provided: internal build uses STAGING mobile API defaults")
+            }
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
         }
     }
 
@@ -64,6 +107,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
@@ -94,6 +138,10 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.security.crypto)
     implementation(libs.work.runtime.ktx)
+
+    // Firebase Cloud Messaging (Batch B push)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging.ktx)
 
     // Media & Coroutines
     implementation(libs.coil.compose)

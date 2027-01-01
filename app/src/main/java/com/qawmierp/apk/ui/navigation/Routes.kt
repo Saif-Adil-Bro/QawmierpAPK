@@ -52,3 +52,14 @@ fun resolveHomeRouteForUser(user: UserDto?): String {
         else -> Routes.STUDENT_PORTAL
     }
 }
+
+/**
+ * Batch 27 A: the AppNavGraph NavigationBar is the ONLY bottom nav.
+ * Hidden on splash/login/register, and while a messaging thread is open
+ * (Messenger-style: the composer is the bottom bar there); the message
+ * list keeps the nav. Pinned by NavVisibilityTest.
+ */
+fun shouldShowBottomNav(currentRoute: String?, messagingThreadOpen: Boolean = false): Boolean =
+    currentRoute != null &&
+        currentRoute !in setOf(Routes.SPLASH, Routes.LOGIN, Routes.REGISTER) &&
+        !(currentRoute == Routes.MESSAGES && messagingThreadOpen)

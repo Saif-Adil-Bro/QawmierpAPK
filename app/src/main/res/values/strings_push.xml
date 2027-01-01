@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Batch B (FCM push) -->
+    <string name="push_channel_name">Madrasa notifications</string>
+    <string name="push_channel_description">Notices, messages, fee and result updates from your madrasa</string>
+    <string name="push_default_title">QawmiERP</string>
+    <string name="push_default_body">You have a new update from your madrasa.</string>
+</resources>

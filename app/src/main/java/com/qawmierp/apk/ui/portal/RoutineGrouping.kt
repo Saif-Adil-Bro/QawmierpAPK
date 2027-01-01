@@ -1,5 +1,7 @@
 package com.qawmierp.apk.ui.portal
 
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.RoutineDto
 import java.util.Calendar
 
@@ -9,26 +11,38 @@ import java.util.Calendar
  * matching the madrasa week. Unknown days sort last under "অন্যান্য".
  */
 object RoutineDays {
-    val ORDER: List<Pair<String, String>> = listOf(
-        "Saturday" to "শনিবার",
-        "Sunday" to "রবিবার",
-        "Monday" to "সোমবার",
-        "Tuesday" to "মঙ্গলবার",
-        "Wednesday" to "বুধবার",
-        "Thursday" to "বৃহস্পতিবার",
-        "Friday" to "শুক্রবার"
+    // English server value to localized display label (Saturday-first).
+    val ORDER: List<Pair<String, Int>> = listOf(
+        "Saturday" to R.string.portal_day_saturday,
+        "Sunday" to R.string.portal_day_sunday,
+        "Monday" to R.string.portal_day_monday,
+        "Tuesday" to R.string.portal_day_tuesday,
+        "Wednesday" to R.string.portal_day_wednesday,
+        "Thursday" to R.string.portal_day_thursday,
+        "Friday" to R.string.portal_day_friday
+    )
+
+    // Bangla day names as the server may send them in day_of_week; these are
+    // matching keys (not display text), kept so Bangla values still resolve
+    // when the UI language is English. Also the fallback label when
+    // AppStrings is not initialized (unit tests).
+    private val SERVER_BN_DAYS = listOf(
+        "শনিবার", "রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার"
     )
 
     /** Saturday=0 .. Friday=6, unknown = -1. Accepts English or Bangla names. */
     fun dayIndex(day: String?): Int {
         val d = day?.trim() ?: return -1
-        return ORDER.indexOfFirst { (en, bn) ->
-            d.equals(en, ignoreCase = true) || d == bn
-        }
+        return ORDER.indices.firstOrNull { i ->
+            d.equals(ORDER[i].first, ignoreCase = true) || d == SERVER_BN_DAYS[i]
+        } ?: -1
     }
 
-    fun banglaLabel(index: Int): String =
-        ORDER.getOrNull(index)?.second ?: "অন্যান্য"
+    fun banglaLabel(index: Int): String {
+        val resId = ORDER.getOrNull(index)?.second ?: R.string.portal_other
+        return runCatching { AppStrings.get(resId) }
+            .getOrElse { SERVER_BN_DAYS.getOrNull(index) ?: "অন্যান্য" }
+    }
 
     /** Calendar.DAY_OF_WEEK (Sun=1..Sat=7) -> Saturday-first index. */
     fun todayIndex(calendarDayOfWeek: Int = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)): Int =

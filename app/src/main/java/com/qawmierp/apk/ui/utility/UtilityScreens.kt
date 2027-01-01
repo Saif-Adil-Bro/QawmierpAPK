@@ -1,12 +1,13 @@
 package com.qawmierp.apk.ui.utility
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -18,6 +19,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qawmierp.apk.R
+import com.qawmierp.apk.ui.components.ListSkeleton
+import com.qawmierp.apk.ui.components.QawmiTopBar
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.QawmiApiService
 import com.qawmierp.apk.core.network.dto.ChangePasswordRequest
@@ -29,6 +33,7 @@ import com.qawmierp.apk.core.storage.PendingAttendanceDao
 import com.qawmierp.apk.core.storage.PendingHifzDao
 import com.qawmierp.apk.core.storage.PendingKitabDao
 import com.qawmierp.apk.core.storage.PortalCacheDao
+import com.qawmierp.apk.core.push.PushManager
 import com.qawmierp.apk.core.storage.SessionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,6 +73,7 @@ class UtilityViewModel @Inject constructor(
     private val pendingAttendanceDao: PendingAttendanceDao,
     private val pendingHifzDao: PendingHifzDao,
     private val pendingKitabDao: PendingKitabDao,
+    private val pushManager: PushManager,
     private val json: Json
 ) : ViewModel() {
 
@@ -159,10 +165,10 @@ class UtilityViewModel @Inject constructor(
 
     fun changePassword(current: String, new: String, confirm: String) {
         val validationError = when {
-            current.isBlank() -> "বর্তমান পাসওয়ার্ড দিন।"
-            new.length < 8 -> "নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।"
-            new == current -> "নতুন পাসওয়ার্ড বর্তমান পাসওয়ার্ডের মতো হতে পারবে না।"
-            new != confirm -> "নতুন পাসওয়ার্ড দুইবার একই হয়নি।"
+            current.isBlank() -> AppStrings.get(R.string.misc_enter_current_password)
+            new.length < 8 -> AppStrings.get(R.string.misc_new_password_min_length)
+            new == current -> AppStrings.get(R.string.misc_new_password_same_as_current)
+            new != confirm -> AppStrings.get(R.string.misc_new_password_mismatch)
             else -> null
         }
         if (validationError != null) {
@@ -175,7 +181,7 @@ class UtilityViewModel @Inject constructor(
                 apiService.changePassword(ChangePasswordRequest(current, new))
             }) {
                 is ApiResult.Success -> _changePasswordState.value = ChangePasswordUiState(
-                    message = "পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।"
+                    message = AppStrings.get(R.string.misc_password_changed)
                 )
                 is ApiResult.Error -> _changePasswordState.value =
                     ChangePasswordUiState(error = res.message)
@@ -192,6 +198,8 @@ class UtilityViewModel @Inject constructor(
             runCatching { pendingAttendanceDao.deleteAll() }
             runCatching { pendingHifzDao.deleteAll() }
             runCatching { pendingKitabDao.deleteAll() }
+            // No server token-removal route yet: clear + delete FCM token locally.
+            runCatching { pushManager.onLogout() }
             sessionManager.clearSession()
             onDone()
         }
@@ -200,10 +208,15 @@ class UtilityViewModel @Inject constructor(
 
 @Composable
 private fun ErrorRetry(message: String, onRetry: () -> Unit) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(message, color = MaterialTheme.colorScheme.error)
-            OutlinedButton(onClick = onRetry) { Text("আবার চেষ্টা করুন") }
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            OutlinedButton(onClick = onRetry, shape = MaterialTheme.shapes.small, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.misc_try_again)) }
         }
     }
 }
@@ -214,37 +227,39 @@ fun FeesScreen(
     onBack: () -> Unit,
     viewModel: UtilityViewModel = hiltViewModel()
 ) {
-    val state by viewModel.feesState.collectAsState()
+    val state by viewModel.feesState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { viewModel.loadFees() }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.fees)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
-                }
-            )
+            QawmiTopBar(title = stringResource(R.string.fees), onBack = onBack)
         }
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (state.isLoading) item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
+            if (state.isLoading && state.invoices.isEmpty()) {
+                item { ListSkeleton() }
+            } else if (state.isLoading) {
+                item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.primaryContainer) }
+            }
             state.error?.let { err -> item { ErrorRetry(err) { viewModel.loadFees() } } }
             if (!state.isLoading && state.error == null) {
                 item {
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            state.studentName?.let { Text(it, fontWeight = FontWeight.Bold) }
-                            Text("মোট পরিশোধিত: ৳${state.totalPaid.toInt()}")
+                    OutlinedCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            state.studentName?.let { Text(it, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                            Text(stringResource(R.string.misc_total_paid, state.totalPaid.toInt()))
                             Text(
-                                if (state.totalDue > 0) "বর্তমান বকেয়া: ৳${state.totalDue.toInt()}"
-                                else "কোনো বকেয়া নেই",
+                                if (state.totalDue > 0) stringResource(R.string.misc_current_due, state.totalDue.toInt())
+                                else stringResource(R.string.misc_no_due),
                                 fontWeight = FontWeight.Bold,
                                 color = if (state.totalDue > 0) MaterialTheme.colorScheme.error
                                         else MaterialTheme.colorScheme.primary
@@ -253,26 +268,32 @@ fun FeesScreen(
                     }
                 }
                 if (state.invoices.isEmpty()) {
-                    item { Text("কোনো ফি ইনভয়েস তৈরি হয়নি।") }
+                    item { Text(stringResource(R.string.misc_no_fee_invoice)) }
                 }
             }
             items(state.invoices) { fee ->
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(modifier = Modifier.padding(14.dp)) {
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Row(modifier = Modifier.padding(16.dp)) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                fee.title ?: fee.fee_type ?: fee.billing_period ?: "মাসিক ফি",
+                                fee.title ?: fee.fee_type ?: fee.billing_period ?: stringResource(R.string.misc_monthly_fee),
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                "পরিশোধিত: ৳${fee.paid_amount.toInt()} • বকেয়া: ৳${fee.due_amount.toInt()}",
-                                style = MaterialTheme.typography.bodySmall
+                                stringResource(R.string.misc_paid_due, fee.paid_amount.toInt(), fee.due_amount.toInt()),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             fee.status?.let {
-                                Text("স্ট্যাটাস: $it", style = MaterialTheme.typography.bodySmall)
+                                Text(AppStrings.get(R.string.misc_status_value, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                        Text("৳${fee.payable_amount.toInt()}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.misc_taka_amount, fee.payable_amount.toInt()), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -286,43 +307,59 @@ fun NotificationsScreen(
     onBack: () -> Unit,
     viewModel: UtilityViewModel = hiltViewModel()
 ) {
-    val state by viewModel.notificationsState.collectAsState()
+    val state by viewModel.notificationsState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) { viewModel.loadNotifications() }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.notifications)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
-                },
+            QawmiTopBar(
+                title = stringResource(R.string.notifications),
+                onBack = onBack,
                 actions = {
-                    TextButton(onClick = { viewModel.markAllRead() }) { Text("সব পঠিত") }
+                    TextButton(onClick = { viewModel.markAllRead() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.misc_mark_all_read)) }
                 }
             )
         }
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (state.isLoading) item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
+            if (state.isLoading && state.items.isEmpty()) {
+                item { ListSkeleton() }
+            } else if (state.isLoading) {
+                item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.primaryContainer) }
+            }
             state.error?.let { err -> item { ErrorRetry(err) { viewModel.loadNotifications() } } }
             if (!state.isLoading && state.error == null && state.items.isEmpty()) {
-                item { Text("কোনো নোটিফিকেশন নেই।") }
+                item { Text(stringResource(R.string.misc_no_notifications)) }
             }
             items(state.items) { n ->
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(n.title, fontWeight = if (n.is_read) FontWeight.Normal else FontWeight.Bold)
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            n.title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (n.is_read) FontWeight.Normal else FontWeight.Bold
+                        )
                         if (n.displayText.isNotBlank()) {
-                            Text(n.displayText, style = MaterialTheme.typography.bodySmall)
+                            Text(n.displayText, style = MaterialTheme.typography.bodyMedium)
                         }
                         n.displayTime?.let {
-                            Text(it.take(10), style = MaterialTheme.typography.labelSmall)
+                            Text(
+                                it.take(10),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
@@ -339,8 +376,8 @@ fun SettingsScreen(
     viewModel: UtilityViewModel = hiltViewModel()
 ) {
     val session = viewModel.sessionManager
-    val currentLang by session.languageFlow.collectAsState()
-    val changePasswordState by viewModel.changePasswordState.collectAsState()
+    val currentLang by session.languageFlow.collectAsStateWithLifecycle()
+    val changePasswordState by viewModel.changePasswordState.collectAsStateWithLifecycle()
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -357,14 +394,7 @@ fun SettingsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                    }
-                }
-            )
+            QawmiTopBar(title = stringResource(R.string.settings), onBack = onBack)
         }
     ) { padding ->
         Column(
@@ -372,72 +402,79 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("${stringResource(R.string.language)}:", fontWeight = FontWeight.SemiBold)
+            Text("${stringResource(R.string.language)}:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
+                    modifier = Modifier.heightIn(min = 48.dp),
                     selected = currentLang == "bn",
                     onClick = { session.setLanguage("bn") },
-                    label = { Text("বাংলা (ডিফল্ট)") }
+                    label = { Text(stringResource(R.string.misc_bangla_default)) }
                 )
                 FilterChip(
+                    modifier = Modifier.heightIn(min = 48.dp),
                     selected = currentLang == "en",
                     onClick = { session.setLanguage("en") },
                     label = { Text("English") }
                 )
             }
 
-            HorizontalDivider()
-            Text("পাসওয়ার্ড পরিবর্তন", fontWeight = FontWeight.SemiBold)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text(stringResource(R.string.misc_change_password), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             OutlinedTextField(
                 value = currentPassword,
                 onValueChange = { currentPassword = it },
-                label = { Text("বর্তমান পাসওয়ার্ড") },
+                label = { Text(stringResource(R.string.misc_current_password)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = newPassword,
                 onValueChange = { newPassword = it },
-                label = { Text("নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)") },
+                label = { Text(stringResource(R.string.misc_new_password_min_hint)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = confirmPassword,
                 onValueChange = { confirmPassword = it },
-                label = { Text("নতুন পাসওয়ার্ড আবার লিখুন") },
+                label = { Text(stringResource(R.string.misc_reenter_new_password)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth()
             )
             changePasswordState.error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error)
+                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
             changePasswordState.message?.let {
-                Text(it, color = MaterialTheme.colorScheme.primary)
+                Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
             }
             Button(
                 onClick = { viewModel.changePassword(currentPassword, newPassword, confirmPassword) },
                 enabled = !changePasswordState.isLoading,
-                modifier = Modifier.fillMaxWidth()
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
-                Text(if (changePasswordState.isLoading) "পরিবর্তন হচ্ছে..." else "পাসওয়ার্ড পরিবর্তন করুন")
+                Text(if (changePasswordState.isLoading) stringResource(R.string.misc_changing) else stringResource(R.string.misc_change_password_action))
             }
 
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             // Server config is a developer option, hidden from normal users.
-            TextButton(onClick = { showDeveloperOptions = !showDeveloperOptions }) {
-                Text(if (showDeveloperOptions) "ডেভেলপার অপশন লুকান" else "ডেভেলপার অপশন")
+            TextButton(onClick = { showDeveloperOptions = !showDeveloperOptions }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(if (showDeveloperOptions) stringResource(R.string.misc_hide_developer_options) else stringResource(R.string.misc_developer_options))
             }
             if (showDeveloperOptions) {
-                Text(stringResource(R.string.server_settings), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.server_settings), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = baseUrl,
                     onValueChange = { baseUrl = it },
                     label = { Text("Base URL") },
                     singleLine = true,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -446,6 +483,7 @@ fun SettingsScreen(
                     label = { Text("x-api-key") },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Button(
@@ -454,19 +492,21 @@ fun SettingsScreen(
                         session.setApiKey(apiKey)
                         savedBanner = true
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 ) {
-                    Text("সার্ভার কনফিগারেশন সেভ করুন")
+                    Text(stringResource(R.string.misc_save_server_configuration))
                 }
                 if (savedBanner) {
-                    Text("সংরক্ষিত হয়েছে!", color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.misc_saved), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
                 }
             }
 
             OutlinedButton(
                 onClick = { viewModel.logout(onLoggedOut) },
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.fillMaxWidth()
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Text(stringResource(R.string.logout))
             }

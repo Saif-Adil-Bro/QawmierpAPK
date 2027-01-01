@@ -1,18 +1,23 @@
 package com.qawmierp.apk.ui.auth
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+import com.qawmierp.apk.R
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -111,7 +116,7 @@ class AppVersionViewModel @Inject constructor(
  */
 @Composable
 fun AppVersionGate(viewModel: AppVersionViewModel = hiltViewModel()) {
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     LaunchedEffect(Unit) { viewModel.check() }
@@ -127,7 +132,7 @@ fun AppVersionGate(viewModel: AppVersionViewModel = hiltViewModel()) {
         onDismissRequest = { if (!blocking) viewModel.dismissNotice() },
         title = {
             Text(
-                if (blocking) "আপডেট আবশ্যক" else "নতুন সংস্করণ এসেছে",
+                if (blocking) stringResource(R.string.core_update_required) else stringResource(R.string.core_new_version_available),
                 fontWeight = FontWeight.Bold
             )
         },
@@ -139,9 +144,9 @@ fun AppVersionGate(viewModel: AppVersionViewModel = hiltViewModel()) {
                 Text(
                     info.message_bn.ifBlank {
                         if (blocking) {
-                            "এই সংস্করণটি আর সমর্থিত নয়। অনুগ্রহ করে অ্যাপটি আপডেট করুন।"
+                            stringResource(R.string.core_version_unsupported)
                         } else {
-                            "অ্যাপের নতুন সংস্করণ পাওয়া যাচ্ছে। আপডেট করলে ভালো হবে।"
+                            stringResource(R.string.core_new_version_prompt)
                         }
                     }
                 )
@@ -152,14 +157,15 @@ fun AppVersionGate(viewModel: AppVersionViewModel = hiltViewModel()) {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                             }
                         },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("আপডেট করুন") }
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    ) { Text(stringResource(R.string.core_update_now)) }
                 }
             }
         },
         confirmButton = {
             if (!blocking) {
-                TextButton(onClick = { viewModel.dismissNotice() }) { Text("পরে") }
+                TextButton(onClick = { viewModel.dismissNotice() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.core_later)) }
             }
         }
     )

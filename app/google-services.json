@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "808749331478",
+    "project_id": "qawmierp-cf045",
+    "storage_bucket": "qawmierp-cf045.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:808749331478:android:ccfb52499c64786d1ef137",
+        "android_client_info": {
+          "package_name": "com.qawmierp.apk"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC35aiI22KqaNEYF5RWxUWhf5c_3l1wHcM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

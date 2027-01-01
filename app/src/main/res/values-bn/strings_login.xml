@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Login redesign: madrasa pick (teacher slug / guardian search) -->
+    <string name="login_tab_teacher">শিক্ষক</string>
+    <string name="login_tab_guardian">অভিভাবক</string>
+    <string name="login_pick_madrasa_subtitle">লগইন করতে আপনার মাদ্রাসা বেছে নিন</string>
+    <string name="login_teacher_slug_label">মাদ্রাসার ওয়েবসাইট ঠিকানা</string>
+    <string name="login_teacher_slug_help">মাদ্রাসার ওয়েবসাইট ঠিকানার প্রথম অংশটুকু লিখুন। যেমন: demo</string>
+    <string name="login_domain_suffix" translatable="false">.qawmierp.shop</string>
+    <string name="login_continue">এগিয়ে যান</string>
+    <string name="login_guardian_search_label">মাদ্রাসার নাম</string>
+    <string name="login_guardian_search_help">মাদ্রাসার নাম লিখে তালিকা থেকে বেছে নিন।</string>
+    <string name="login_no_madrasa_found">এই নামে কোনো মাদ্রাসা পাওয়া যায়নি। বানান ঠিক করে আবার চেষ্টা করুন।</string>
+    <string name="login_madrasa_not_found">এই ঠিকানায় কোনো মাদ্রাসা পাওয়া যায়নি। ঠিকানাটা ঠিক করে আবার চেষ্টা করুন।</string>
+    <string name="login_slug_invalid">ঠিকানাটা ইংরেজি অক্ষর, সংখ্যা বা হাইফেন দিয়ে লিখুন। যেমন: demo</string>
+    <string name="login_lookup_network_error">ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। সংযোগ দেখে আবার চেষ্টা করুন।</string>
+    <string name="login_lookup_unavailable">এখন মাদ্রাসা খোঁজা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন, অথবা নিচে সরাসরি লগইন করুন।</string>
+    <string name="login_change_madrasa">মাদ্রাসা বদলান</string>
+    <string name="login_back_to_pick">মাদ্রাসা বেছে নিন</string>
+    <string name="login_direct_teacher">ইমেইল দিয়ে সরাসরি লগইন করুন</string>
+    <string name="login_direct_guardian">prefixসহ ছাত্র ID দিয়ে সরাসরি লগইন করুন</string>
+    <string name="login_email_hint">ইমেইল</string>
+    <string name="login_student_id_hint">prefixসহ ছাত্র ID (যেমন MM-480001)</string>
+    <string name="login_teacher_welcome">শিক্ষক / অ্যাডমিন লগইন</string>
+    <string name="login_guardian_welcome">অভিভাবক লগইন</string>
+</resources>

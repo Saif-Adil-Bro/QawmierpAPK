@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Login redesign: madrasa pick (teacher slug / guardian search) -->
+    <string name="login_tab_teacher">Teacher</string>
+    <string name="login_tab_guardian">Guardian</string>
+    <string name="login_pick_madrasa_subtitle">Choose your madrasa to sign in</string>
+    <string name="login_teacher_slug_label">Madrasa website address</string>
+    <string name="login_teacher_slug_help">Type only the first part of your madrasa website address. Example: demo</string>
+    <string name="login_domain_suffix" translatable="false">.qawmierp.shop</string>
+    <string name="login_continue">Continue</string>
+    <string name="login_guardian_search_label">Madrasa name</string>
+    <string name="login_guardian_search_help">Type your madrasa name and choose it from the list.</string>
+    <string name="login_no_madrasa_found">No madrasa found with this name. Check the spelling and try again.</string>
+    <string name="login_madrasa_not_found">No madrasa found with this address. Check the address and try again.</string>
+    <string name="login_slug_invalid">Write the address in English letters, numbers or hyphens only. Example: demo</string>
+    <string name="login_lookup_network_error">No internet connection. Check your connection and try again.</string>
+    <string name="login_lookup_unavailable">Madrasa lookup is not available right now. Try again in a while, or sign in directly below.</string>
+    <string name="login_change_madrasa">Change madrasa</string>
+    <string name="login_back_to_pick">Choose a madrasa</string>
+    <string name="login_direct_teacher">Sign in directly with email</string>
+    <string name="login_direct_guardian">Sign in directly with student ID (with prefix)</string>
+    <string name="login_email_hint">Email</string>
+    <string name="login_student_id_hint">Student ID with prefix (e.g. MM-480001)</string>
+    <string name="login_teacher_welcome">Teacher / admin sign in</string>
+    <string name="login_guardian_welcome">Guardian sign in</string>
+</resources>

@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.qawmierp.apk.BuildConfig
+import com.qawmierp.apk.core.auth.SelectedMadrasa
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.MadrasaDto
 import com.qawmierp.apk.core.network.dto.UserDto
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -34,7 +36,7 @@ class SessionManager @Inject constructor(
         )
     }
 
-    private val _languageFlow = MutableStateFlow(getLanguage())
+    private val _languageFlow = MutableStateFlow(getLanguage().also { AppStrings.setLanguage(it) })
     val languageFlow: StateFlow<String> = _languageFlow.asStateFlow()
 
     private val _sessionExpiredFlow = MutableStateFlow(false)
@@ -79,11 +81,13 @@ class SessionManager @Inject constructor(
 
     fun getBaseUrl(): String {
         val custom = prefs.getString(KEY_BASE_URL, null)?.trim()
-        val url = if (!custom.isNullOrEmpty()) custom else BuildConfig.DEFAULT_BASE_URL
+        // Ignore any stored override that is not one of our own hosts.
+        val url = if (ServerUrlPolicy.isAllowed(custom)) custom!! else BuildConfig.DEFAULT_BASE_URL
         return if (url.endsWith("/")) url else "$url/"
     }
 
     fun setBaseUrl(url: String) {
+        if (!ServerUrlPolicy.isAllowed(url)) return
         prefs.edit().putString(KEY_BASE_URL, url.trim()).apply()
     }
 
@@ -100,6 +104,7 @@ class SessionManager @Inject constructor(
 
     fun setLanguage(lang: String) {
         prefs.edit().putString(KEY_LANGUAGE, lang).apply()
+        AppStrings.setLanguage(lang)
         _languageFlow.value = lang
     }
 
@@ -147,6 +152,41 @@ class SessionManager @Inject constructor(
         return "${user?.madrasa_id ?: "no-tenant"}_${user?.id ?: "no-user"}"
     }
 
+    /** FCM device token last seen on this phone (Batch B push). */
+    fun getFcmToken(): String? = prefs.getString(KEY_FCM_TOKEN, null)
+    fun setFcmToken(token: String?) {
+        prefs.edit().apply {
+            if (token.isNullOrBlank()) remove(KEY_FCM_TOKEN) else putString(KEY_FCM_TOKEN, token)
+        }.apply()
+    }
+
+    /** User id the current FCM token was last registered for on the server. */
+    fun getFcmRegisteredUserId(): String? = prefs.getString(KEY_FCM_REGISTERED_USER, null)
+    fun setFcmRegisteredUserId(userId: String?) {
+        prefs.edit().apply {
+            if (userId.isNullOrBlank()) remove(KEY_FCM_REGISTERED_USER)
+            else putString(KEY_FCM_REGISTERED_USER, userId)
+        }.apply()
+    }
+
+    /**
+     * Madrasa picked on the login screen (name/logo/slug + tab, no
+     * credentials). Deliberately NOT cleared by [clearSession]: after
+     * logout the login screen still opens on that madrasa, ছবক-style.
+     * Only the explicit "change madrasa" action clears it.
+     */
+    fun getSelectedMadrasa(): SelectedMadrasa? {
+        val raw = prefs.getString(KEY_SELECTED_MADRASA, null) ?: return null
+        return runCatching { json.decodeFromString<SelectedMadrasa>(raw) }.getOrNull()
+    }
+
+    fun setSelectedMadrasa(selected: SelectedMadrasa?) {
+        prefs.edit().apply {
+            if (selected == null) remove(KEY_SELECTED_MADRASA)
+            else putString(KEY_SELECTED_MADRASA, json.encodeToString(selected))
+        }.apply()
+    }
+
     fun clearSession(expired: Boolean = false) {
         prefs.edit()
             .remove(KEY_ACCESS_TOKEN)
@@ -155,6 +195,7 @@ class SessionManager @Inject constructor(
             .remove(KEY_MADRASA)
             .remove(KEY_SELECTED_STUDENT)
             .remove(KEY_LAST_SYNC_ERROR)
+            .remove(KEY_FCM_REGISTERED_USER)
             .apply()
         if (expired) _sessionExpiredFlow.value = true
     }
@@ -168,10 +209,13 @@ class SessionManager @Inject constructor(
         private const val KEY_API_KEY = "custom_api_key"
         private const val KEY_LANGUAGE = "app_language"
         private const val KEY_SELECTED_STUDENT = "selected_student_id"
+        private const val KEY_SELECTED_MADRASA = "selected_madrasa_json"
         private const val KEY_APP_MIN_VERSION = "app_min_version"
         private const val KEY_APP_LATEST_VERSION = "app_latest_version"
         private const val KEY_APP_UPDATE_URL = "app_update_url"
         private const val KEY_APP_UPDATE_MESSAGE = "app_update_message"
         private const val KEY_LAST_SYNC_ERROR = "last_sync_error"
+        private const val KEY_FCM_TOKEN = "fcm_token"
+        private const val KEY_FCM_REGISTERED_USER = "fcm_registered_user_id"
     }
 }

@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.*
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.QawmiApiService
 import com.qawmierp.apk.core.network.dto.*
@@ -172,7 +174,7 @@ class AcademicViewModel @Inject constructor(
                 is ApiResult.Success -> {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        statusMessage = "হাজিরা সফলভাবে সার্ভারে সংরক্ষিত হয়েছে (${res.data.savedCount} জন)।"
+                        statusMessage = AppStrings.get(R.string.misc_attendance_saved_server, res.data.savedCount)
                     )
                 }
                 is ApiResult.Error -> {
@@ -185,12 +187,12 @@ class AcademicViewModel @Inject constructor(
                         enqueueSync("sync_attendance", AttendanceSyncWorker::class.java)
                         _uiState.value = _uiState.value.copy(
                             isLoading = false,
-                            statusMessage = "অফলাইনে সংরক্ষিত হয়েছে। ইন্টারনেট পেলে স্বয়ংক্রিয়ভাবে সিঙ্ক হবে।"
+                            statusMessage = AppStrings.get(R.string.misc_saved_offline_sync)
                         )
                     } else {
                         _uiState.value = _uiState.value.copy(
                             isLoading = false,
-                            error = "হাজিরা সংরক্ষণ করা যায়নি: ${res.message}"
+                            error = AppStrings.get(R.string.misc_attendance_save_failed, res.message)
                         )
                     }
                 }
@@ -202,7 +204,7 @@ class AcademicViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, statusMessage = null, error = null)
             if (drafts.isEmpty()) {
-                _uiState.value = _uiState.value.copy(isLoading = false, error = "কোনো সবক এন্ট্রি দেওয়া হয়নি।")
+                _uiState.value = _uiState.value.copy(isLoading = false, error = AppStrings.get(R.string.misc_no_sabak_entry))
                 return@launch
             }
             if (!isTeacher) {
@@ -219,8 +221,8 @@ class AcademicViewModel @Inject constructor(
                 }
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    statusMessage = if (failed == 0) "হিফজ এন্ট্রি সফলভাবে সংরক্ষিত হয়েছে।" else null,
-                    error = if (failed > 0) "$failed টি এন্ট্রি সংরক্ষণ করা যায়নি। ${firstError ?: ""}" else null
+                    statusMessage = if (failed == 0) AppStrings.get(R.string.misc_hifz_entry_saved) else null,
+                    error = if (failed > 0) AppStrings.get(R.string.misc_entries_save_failed, failed, firstError ?: "") else null
                 )
                 loadHifzAndKitab()
                 return@launch
@@ -230,7 +232,7 @@ class AcademicViewModel @Inject constructor(
             if (byClass.keys.any { it.isNullOrBlank() }) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    error = "জামাত নির্বাচন করুন — কোন জামাতের সবক তা জানা যাচ্ছে না।"
+                    error = AppStrings.get(R.string.misc_select_jamaat_unknown_sabak)
                 )
                 return@launch
             }
@@ -269,12 +271,12 @@ class AcademicViewModel @Inject constructor(
                 isLoading = false,
                 statusMessage = when {
                     queued > 0 && saved > 0 ->
-                        "$saved টি এন্ট্রি সংরক্ষিত, $queued টি অফলাইনে জমা — ইন্টারনেট পেলে সিঙ্ক হবে।"
-                    queued > 0 -> "অফলাইনে সংরক্ষিত হয়েছে। ইন্টারনেট পেলে স্বয়ংক্রিয়ভাবে সিঙ্ক হবে।"
-                    firstError == null -> "হিফজ এন্ট্রি সফলভাবে সংরক্ষিত হয়েছে।"
+                        AppStrings.get(R.string.misc_entries_saved_queued, saved, queued)
+                    queued > 0 -> AppStrings.get(R.string.misc_saved_offline_sync)
+                    firstError == null -> AppStrings.get(R.string.misc_hifz_entry_saved)
                     else -> null
                 },
-                error = firstError?.let { "হিফজ এন্ট্রি সংরক্ষণ করা যায়নি: $it" }
+                error = firstError?.let { AppStrings.get(R.string.misc_hifz_entry_save_failed, it) }
             )
             refreshPendingCounts()
             loadHifzAndKitab()
@@ -308,11 +310,11 @@ class AcademicViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(
                 isLoading = false,
                 statusMessage = when {
-                    queued > 0 -> "অফলাইনে সংরক্ষিত হয়েছে ($queued টি)। ইন্টারনেট পেলে স্বয়ংক্রিয়ভাবে সিঙ্ক হবে।"
-                    failed == 0 -> "আজকের কিতাব পাঠ সফলভাবে সংরক্ষিত হয়েছে!"
+                    queued > 0 -> AppStrings.get(R.string.misc_saved_offline_count, queued)
+                    failed == 0 -> AppStrings.get(R.string.misc_todays_kitab_saved)
                     else -> null
                 },
-                error = if (failed > 0) "$failed টি এন্ট্রি সংরক্ষণ করা যায়নি। ${firstError ?: ""}" else null
+                error = if (failed > 0) AppStrings.get(R.string.misc_entries_save_failed, failed, firstError ?: "") else null
             )
             refreshPendingCounts()
             loadHifzAndKitab()
@@ -333,7 +335,7 @@ class AcademicViewModel @Inject constructor(
                 hifzLogs = (hifz as? ApiResult.Success)?.data ?: _uiState.value.hifzLogs,
                 kitabLogs = (kitab as? ApiResult.Success)?.data ?: _uiState.value.kitabLogs,
                 error = if (errors.isEmpty()) _uiState.value.error
-                        else "তথ্য লোড করা যায়নি: ${errors.first()}"
+                        else AppStrings.get(R.string.misc_data_load_failed, errors.first())
             )
         }
     }

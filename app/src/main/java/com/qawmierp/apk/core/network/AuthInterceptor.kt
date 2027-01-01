@@ -36,7 +36,9 @@ class AuthInterceptor @Inject constructor(
         val accessToken = sessionManager.getAccessToken()
         val isAuthPublicEndpoint = rewrittenUrl.encodedPath.endsWith("/auth/login") ||
             rewrittenUrl.encodedPath.endsWith("/auth/register") ||
-            rewrittenUrl.encodedPath.endsWith("/auth/refresh")
+            rewrittenUrl.encodedPath.endsWith("/auth/refresh") ||
+            // Madrasa lookup runs before login; never attach a stale JWT.
+            rewrittenUrl.encodedPath.endsWith("/madrasa-lookup")
 
         if (!accessToken.isNullOrBlank() && !isAuthPublicEndpoint) {
             requestBuilder.header("Authorization", "Bearer $accessToken")

@@ -1,5 +1,6 @@
 package com.qawmierp.apk.ui.dashboard
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -15,8 +16,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.qawmierp.apk.R
 import com.qawmierp.apk.core.network.dto.ExamPassRateDto
 import com.qawmierp.apk.core.network.dto.MonthlyIncomeExpenseDto
 
@@ -29,15 +32,20 @@ fun MonthlyIncomeExpenseChart(
     val displayItems = items.takeLast(6)
     val maxVal = displayItems.maxOf { maxOf(it.income, it.expense) }.coerceAtLeast(1.0)
     val incomeColor = MaterialTheme.colorScheme.primary
-    val expenseColor = Color(0xFFE11D48)
+    val expenseColor = MaterialTheme.colorScheme.error
 
-    ElevatedCard(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    OutlinedCard(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("মাসিক আয় ও ব্যয়", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    LegendDot(incomeColor, "আয়")
-                    LegendDot(expenseColor, "ব্যয়")
+                Text(stringResource(R.string.dash_monthly_income_expense), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LegendDot(incomeColor, stringResource(R.string.dash_income))
+                    LegendDot(expenseColor, stringResource(R.string.dash_expense))
                 }
             }
 
@@ -68,7 +76,7 @@ fun MonthlyIncomeExpenseChart(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                 displayItems.forEach {
-                    Text(it.month.take(3), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(it.month.take(3), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -85,11 +93,16 @@ fun AttendanceDonutChart(
     val presentAngle = (present.toFloat() / total.toFloat()) * 360f
     val presentPct = ((present.toFloat() / total.toFloat()) * 100).toInt()
     val primaryColor = MaterialTheme.colorScheme.primary
-    val absentColor = Color(0xFFF59E0B)
+    val absentColor = MaterialTheme.colorScheme.secondary
 
-    ElevatedCard(modifier = modifier.fillMaxWidth()) {
+    OutlinedCard(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -113,10 +126,10 @@ fun AttendanceDonutChart(
                 Text("$presentPct%", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("আজকের হাজিরা অনুপাত", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                LegendDot(primaryColor, "উপস্থিত: $present জন")
-                LegendDot(absentColor, "অনুপস্থিত: $absent জন")
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.dash_attendance_ratio), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                LegendDot(primaryColor, stringResource(R.string.dash_present_count, present))
+                LegendDot(absentColor, stringResource(R.string.dash_absent_count, absent))
             }
         }
     }
@@ -125,18 +138,23 @@ fun AttendanceDonutChart(
 @Composable
 fun ExamPassRateSection(rates: List<ExamPassRateDto>) {
     if (rates.isEmpty()) return
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("পরীক্ষার পাসের হার", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.dash_exam_pass_rate), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             rates.take(4).forEach { item ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(item.exam_name, style = MaterialTheme.typography.bodySmall)
-                        Text("${item.pass_rate.toInt()}%", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                        Text(item.exam_name, style = MaterialTheme.typography.bodyMedium)
+                        Text("${item.pass_rate.toInt()}%", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                     }
                     LinearProgressIndicator(
                         progress = { (item.pass_rate / 100.0).toFloat().coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth().height(6.dp)
+                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(MaterialTheme.shapes.extraSmall)
                     )
                 }
             }
@@ -146,7 +164,7 @@ fun ExamPassRateSection(rates: List<ExamPassRateDto>) {
 
 @Composable
 private fun LegendDot(color: Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(color))
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

@@ -2,6 +2,8 @@ package com.qawmierp.apk.ui.operations
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.Phase3ApiService
 import com.qawmierp.apk.core.network.dto.*
@@ -76,7 +78,7 @@ class OperationsViewModel @Inject constructor(
             val loadErrors = listOfNotNull(mealsRes, bazarRes, booksRes, issuesRes, inventoryRes, transportRes, noticesRes, smsLogsRes, badgesRes, safetyRes, biometricRes, auditRes).filterIsInstance<ApiResult.Error>()
             _uiState.value = OperationsUiState(
                 isLoading = false,
-                error = if (loadErrors.isEmpty()) null else "কিছু তথ্য লোড করা যায়নি: ${loadErrors.first().message}",
+                error = if (loadErrors.isEmpty()) null else AppStrings.get(R.string.misc_some_data_load_failed, loadErrors.first().message),
                 meals = meals,
                 bazar = bazar,
                 books = books,
@@ -98,7 +100,7 @@ class OperationsViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true, statusMessage = null)
             when (val res = safeApiCall(json) { api.createNotice(CreateNoticeRequest(title, content)) }) {
                 is ApiResult.Success -> {
-                    _uiState.value = _uiState.value.copy(statusMessage = "নোটিশ প্রকাশিত হয়েছে।")
+                    _uiState.value = _uiState.value.copy(statusMessage = AppStrings.get(R.string.misc_notice_published))
                     loadAll()
                 }
                 is ApiResult.Error -> _uiState.value = _uiState.value.copy(isLoading = false, statusMessage = res.message)
