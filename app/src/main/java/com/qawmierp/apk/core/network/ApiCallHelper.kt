@@ -1,5 +1,8 @@
 package com.qawmierp.apk.core.network
 
+import android.util.Log
+import com.qawmierp.apk.R
+import com.qawmierp.apk.core.i18n.AppStrings
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import retrofit2.Response
@@ -29,7 +32,7 @@ suspend fun <T> safeApiCall(
                 )
             } else {
                 ApiResult.Error(
-                    message = body?.message ?: "Unknown server response",
+                    message = body?.message ?: friendly(R.string.core_error_server, "সার্ভারে এখন কাজটি করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।"),
                     code = body?.code,
                     httpCode = response.code()
                 )
@@ -42,8 +45,11 @@ suspend fun <T> safeApiCall(
                 }.getOrNull()
             } else null
 
+            if (parsedError?.message == null) {
+                runCatching { Log.w("ApiCall", "HTTP ${response.code()} without server message") }
+            }
             ApiResult.Error(
-                message = parsedError?.message ?: "HTTP ${response.code()} Error",
+                message = parsedError?.message ?: friendly(R.string.core_error_server, "সার্ভারে এখন কাজটি করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।"),
                 code = parsedError?.code,
                 httpCode = response.code()
             )
@@ -51,13 +57,21 @@ suspend fun <T> safeApiCall(
     } catch (e: CancellationException) {
         throw e
     } catch (e: IOException) {
+        // Technical detail goes to log only; the user sees a plain message.
+        runCatching { Log.w("ApiCall", "Network failure", e) }
         ApiResult.Error(
-            message = e.localizedMessage ?: "Network error",
+            message = friendly(R.string.core_error_network, "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। সংযোগ দেখে আবার চেষ্টা করুন।"),
             isNetworkError = true
         )
     } catch (e: Exception) {
+        // Parse/shape errors must never reach the screen raw.
+        runCatching { Log.w("ApiCall", "Response handling failure", e) }
         ApiResult.Error(
-            message = e.localizedMessage ?: "Unknown error"
+            message = friendly(R.string.core_error_data, "তথ্য আনতে সমস্যা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।")
         )
     }
 }
+
+/** Localised friendly message; literal fallback keeps unit tests context-free. */
+private fun friendly(resId: Int, fallback: String): String =
+    runCatching { AppStrings.get(resId) }.getOrDefault(fallback)

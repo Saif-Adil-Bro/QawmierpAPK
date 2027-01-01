@@ -34,7 +34,7 @@ data class ConversationDto(
     val last_message_id: String? = null,
     val last_message_at: String? = null,
     val last_message_preview: String? = null,
-    val unread_count: Int = 0,
+    val unread_count: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
     val participants: List<ConversationParticipantDto> = emptyList(),
     val created_at: String = "",
     val updated_at: String = ""

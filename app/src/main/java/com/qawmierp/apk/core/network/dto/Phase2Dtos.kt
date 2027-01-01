@@ -51,12 +51,12 @@ data class ExamResultDto(
     val student_id: String? = null,
     val subject_id: String? = null,
     val subject_name: String? = null,
-    val marks_obtained: Double = 0.0,
-    val total_marks: Double = 100.0,
-    val written_marks: Double? = null,
-    val oral_marks: Double? = null,
-    val tutorial_marks: Double? = null,
-    val attendance_marks: Double? = null,
+    val marks_obtained: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
+    val total_marks: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 100.0,
+    val written_marks: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
+    val oral_marks: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
+    val tutorial_marks: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
+    val attendance_marks: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
     val remarks: String? = null,
     val grade: String? = null,
     val student_name: String? = null,
@@ -102,7 +102,7 @@ data class LeaveDto(
     val to_date: String? = null,
     val start_date: String? = null,
     val end_date: String? = null,
-    val total_days: Int? = null,
+    val total_days: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
     val status: String = "PENDING",
     val created_at: String? = null
 ) {
@@ -133,7 +133,7 @@ data class ExpenseDto(
     val id: String = "",
     val title: String = "",
     val category: String? = null,
-    val amount: Double = 0.0,
+    val amount: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
     val expense_date: String? = null,
     val remarks: String? = null
 )
@@ -142,7 +142,7 @@ data class ExpenseDto(
 data class CreateExpenseRequest(
     val title: String,
     val category: String? = null,
-    val amount: Double,
+    val amount: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double,
     val expense_date: String,
     val remarks: String? = null
 )
@@ -152,7 +152,7 @@ data class FundDto(
     val id: String = "",
     val name: String = "",
     val fund_type: String? = null,
-    val balance: Double = 0.0,
+    val balance: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
     val description: String? = null
 )
 
@@ -162,7 +162,7 @@ data class DonorDto(
     val full_name: String = "",
     val phone: String? = null,
     val address: String? = null,
-    val total_donated: Double? = null
+    val total_donated: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null
 )
 
 @Serializable
@@ -171,7 +171,7 @@ data class DonationDto(
     val donor_id: String? = null,
     val donor_name: String? = null,
     val fund_id: String? = null,
-    val amount: Double = 0.0,
+    val amount: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
     val donation_date: String? = null,
     val payment_method: String? = null
 )
@@ -179,7 +179,7 @@ data class DonationDto(
 @Serializable
 data class CreateDonationRequest(
     val donor_name: String,
-    val amount: Double,
+    val amount: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double,
     val donation_date: String,
     val fund_id: String? = null,
     val payment_method: String = "cash"
@@ -190,7 +190,7 @@ data class FundraisingDto(
     val id: String = "",
     val title: String = "",
     val event_date: String? = null,
-    val target_amount: Double = 0.0,
-    val collected_amount: Double = 0.0,
+    val target_amount: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
+    val collected_amount: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
     val location: String? = null
 )

@@ -22,4 +22,7 @@
     <string name="core_enter_credentials">ইমেইল/আইডি এবং পাসওয়ার্ড দিন।</string>
     <string name="core_hifz_sync_rejected">অফলাইনে জমা হিফজ এন্ট্রি সার্ভারে গৃহীত হয়নি (HTTP %1$s)।</string>
     <string name="core_kitab_sync_rejected">অফলাইনে জমা কিতাব এন্ট্রি সার্ভারে গৃহীত হয়নি (HTTP %1$s)।</string>
+    <string name="core_error_network">ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। সংযোগ দেখে আবার চেষ্টা করুন।</string>
+    <string name="core_error_data">তথ্য আনতে সমস্যা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।</string>
+    <string name="core_error_server">সার্ভারে এখন কাজটি করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।</string>
 </resources>

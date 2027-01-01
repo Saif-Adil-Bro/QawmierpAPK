@@ -19,7 +19,7 @@ private fun JsonElement?.textOrNull(): String? =
 data class SyllabusTopicDto(
     val id: String = "",
     val name: String = "",
-    val progress_percentage: Double? = null,
+    val progress_percentage: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
     val status: String? = null
 )
 
@@ -27,7 +27,7 @@ data class SyllabusTopicDto(
 data class SyllabusChapterDto(
     val id: String = "",
     val name: String = "",
-    val order: Int? = null,
+    val order: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
     val topics: List<SyllabusTopicDto> = emptyList()
 )
 
@@ -48,7 +48,7 @@ data class SyllabusDto(
     val start_date: String? = null,
     val end_date: String? = null,
     val status: String? = null,
-    val total_pages: Int? = null,
+    val total_pages: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
     val description: String? = null,
     val chapters: List<SyllabusChapterDto> = emptyList()
 ) {
@@ -67,7 +67,7 @@ data class SyllabusRequest(
     val start_date: String? = null,
     val end_date: String? = null,
     val status: String? = null,
-    val total_pages: Int? = null,
+    val total_pages: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
     val description: String? = null
 )
 
@@ -100,8 +100,8 @@ data class ExamSubjectDto(
     val exam_id: String? = null,
     val class_id: String? = null,
     val subject_name: String = "",
-    val total_marks: Double? = null,
-    val pass_marks: Double? = null
+    val total_marks: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
+    val pass_marks: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null
 )
 
 /** RESULT_ALLOWED_FIELDS keys only. */
@@ -110,15 +110,15 @@ data class CreateExamResultRequest(
     val exam_id: String,
     val student_id: String,
     val subject_name: String,
-    val marks_obtained: Double,
-    val total_marks: Double,
+    val marks_obtained: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double,
+    val total_marks: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double,
     val remarks: String? = null
 )
 
 @Serializable
 data class UpdateExamResultRequest(
-    val marks_obtained: Double,
-    val total_marks: Double,
+    val marks_obtained: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double,
+    val total_marks: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double,
     val remarks: String? = null
 )
 
@@ -217,17 +217,17 @@ data class CertificateDto(
 
 @Serializable
 data class NooraniTakhtiDto(
-    val id: Int = 0,
+    val id: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
     val numberBangla: String? = null,
     val title: String = "",
     val arabicExample: String? = null,
     val description: String? = null,
-    val totalSubLessons: Int? = null
+    val totalSubLessons: @Serializable(with = FlexibleIntSerializer::class) Int? = null
 )
 
 @Serializable
 data class NooraniMakhrajDto(
-    val id: Int = 0,
+    val id: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
     val numberBangla: String? = null,
     val name: String = "",
     val letters: List<String> = emptyList(),
@@ -245,7 +245,7 @@ data class NooraniCurriculumDto(
 @Serializable
 data class NooraniProgressDto(
     val student_id: String? = null,
-    val currentTakhtiId: Int? = null,
+    val currentTakhtiId: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
     val completedTakhtis: List<Int> = emptyList(),
     val makhrajWeaknesses: List<Int> = emptyList(),
     val evaluationStatus: String? = null,
@@ -265,7 +265,7 @@ data class NooraniResponseDto(
 @Serializable
 data class NooraniProgressRequest(
     val student_id: String,
-    val currentTakhtiId: Int? = null,
+    val currentTakhtiId: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
     val completedTakhtis: List<Int>? = null,
     val makhrajWeaknesses: List<Int>? = null,
     val evaluationStatus: String? = null,
@@ -314,7 +314,7 @@ data class FeeStructureItemDto(
     val id: String = "",
     val fee_type_id: String? = null,
     val fee_type_name: String? = null,
-    val amount: Double? = null,
+    val amount: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
     val frequency: String? = null,
     val fee_types: FeeTypeRefDto? = null
 ) {
@@ -329,8 +329,8 @@ data class FeeStructureDto(
     val class_name: String? = null,
     val session_id: String? = null,
     val student_category: String? = null,
-    val total_monthly_amount: Double? = null,
-    val total_onetime_amount: Double? = null,
+    val total_monthly_amount: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
+    val total_onetime_amount: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
     val fee_structure_items: List<FeeStructureItemDto> = emptyList()
 )
 
@@ -342,7 +342,7 @@ data class FeeWaiverDto(
     val session_id: String? = null,
     val fee_type_id: String? = null,
     val discount_type: String? = null,
-    val value: Double? = null,
+    val value: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
     val reason: String? = null,
     val status: String? = null,
     val created_at: String? = null
