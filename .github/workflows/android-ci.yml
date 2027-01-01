@@ -51,8 +51,20 @@ jobs:
 
       # Batch 27 B1: release-mode (minified, not debuggable) APK for
       # on-device verification at real speed.
+      # Internal APK is the production-config build: the real mobile API
+      # key comes from the MOBILE_API_KEY repository secret (never
+      # committed). Without the secret the build still succeeds on the
+      # staging defaults, with a loud warning, so CI stays green until
+      # the secret is added. MOBILE_BASE_URL is an optional repo variable;
+      # unset means https://api.qawmierp.shop/api/mobile/.
       - name: Build Internal APK
+        env:
+          MOBILE_API_KEY: ${{ secrets.MOBILE_API_KEY }}
+          MOBILE_BASE_URL: ${{ vars.MOBILE_BASE_URL }}
         run: |
+          if [ -z "$MOBILE_API_KEY" ]; then
+            echo "::warning::MOBILE_API_KEY secret is not set - internal APK uses STAGING mobile API defaults, not production"
+          fi
           set +e
           gradle assembleInternal 2>&1 | tee /tmp/internal.log
           code=${PIPESTATUS[0]}

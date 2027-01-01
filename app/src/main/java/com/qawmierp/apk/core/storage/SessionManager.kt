@@ -80,11 +80,13 @@ class SessionManager @Inject constructor(
 
     fun getBaseUrl(): String {
         val custom = prefs.getString(KEY_BASE_URL, null)?.trim()
-        val url = if (!custom.isNullOrEmpty()) custom else BuildConfig.DEFAULT_BASE_URL
+        // Ignore any stored override that is not one of our own hosts.
+        val url = if (ServerUrlPolicy.isAllowed(custom)) custom!! else BuildConfig.DEFAULT_BASE_URL
         return if (url.endsWith("/")) url else "$url/"
     }
 
     fun setBaseUrl(url: String) {
+        if (!ServerUrlPolicy.isAllowed(url)) return
         prefs.edit().putString(KEY_BASE_URL, url.trim()).apply()
     }
 

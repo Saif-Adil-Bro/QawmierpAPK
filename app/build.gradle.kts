@@ -8,6 +8,24 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
+// Production mobile API config comes from a Gradle property or environment
+// variable at build time (-PmobileApiKey=... / MOBILE_API_KEY, likewise
+// mobileBaseUrl / MOBILE_BASE_URL) so the real key is never committed.
+// Without them, internal/release fall back to the staging defaults below
+// (CI prints a warning) and dev builds keep working unchanged.
+fun buildConfigString(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+val prodMobileApiKey: String? =
+    (findProperty("mobileApiKey") as String? ?: System.getenv("MOBILE_API_KEY"))
+        ?.trim()?.takeIf { it.isNotEmpty() }
+val prodMobileBaseUrl: String =
+    (findProperty("mobileBaseUrl") as String? ?: System.getenv("MOBILE_BASE_URL"))
+        ?.trim()?.takeIf { it.isNotEmpty() }
+        // Neutral reserved host: /api/* is never host-guarded on it and the
+        // tenant is resolved from the login identifier, not the subdomain.
+        ?: "https://api.qawmierp.shop/api/mobile/"
+
 android {
     namespace = "com.qawmierp.apk"
     compileSdk = 35
@@ -29,6 +47,12 @@ android {
 
     buildTypes {
         release {
+            if (prodMobileApiKey != null) {
+                buildConfigField("String", "DEFAULT_BASE_URL", buildConfigString(prodMobileBaseUrl))
+                buildConfigField("String", "MOBILE_API_KEY", buildConfigString(prodMobileApiKey))
+            } else {
+                logger.warn("MOBILE_API_KEY not provided: release build uses STAGING mobile API defaults")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -48,6 +72,12 @@ android {
             isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
+            if (prodMobileApiKey != null) {
+                buildConfigField("String", "DEFAULT_BASE_URL", buildConfigString(prodMobileBaseUrl))
+                buildConfigField("String", "MOBILE_API_KEY", buildConfigString(prodMobileApiKey))
+            } else {
+                logger.warn("MOBILE_API_KEY not provided: internal build uses STAGING mobile API defaults")
+            }
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
         }
