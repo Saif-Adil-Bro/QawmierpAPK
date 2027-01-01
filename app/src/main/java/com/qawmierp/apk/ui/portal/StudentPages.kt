@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -86,15 +88,30 @@ private fun StudentPageFrame(
 private typealias LazyColumnScopeBuilder = androidx.compose.foundation.lazy.LazyListScope.(StudentPortalDto) -> Unit
 
 @Composable
-private fun WhiteCard(content: @Composable ColumnScope.() -> Unit) {
+private fun WhiteCard(
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
     // Template card: radius 16, card surface, hairline border, 14dp pad.
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 1.dp
-    ) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = 1.dp
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+        }
+    } else {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = 1.dp
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
+        }
     }
 }
 
@@ -207,14 +224,42 @@ fun StudentAcademicScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltV
 // ---------------- Exams ----------------
 @Composable
 fun StudentExamsScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltViewModel()) {
+    var marksheet by remember { mutableStateOf<MarksheetData?>(null) }
     StudentPageFrame(stringResource(R.string.portal_exam_result_sheet), "", onBack, viewModel) { p ->
         if (p.exam_results.isEmpty()) EmptyItem(this, R.string.portal_no_exam_result_yet_period)
-        val grouped = p.exam_results.groupBy { it.exam_name ?: AppStrings.get(R.string.portal_exam) }
-        grouped.forEach { (exam, rows) ->
+        val grouped = p.exam_results.groupBy {
+            it.exam_id?.takeIf { id -> id.isNotBlank() }
+                ?: it.exam_name ?: AppStrings.get(R.string.portal_exam)
+        }
+        grouped.forEach { (_, rawRows) ->
+            // Subject order = server subject_serial (routine serial).
+            val rows = ExamResultLogic.sortedBySubjectSerial(rawRows)
+            val examTitle = rows.firstOrNull()?.exam_name
+                ?: AppStrings.get(R.string.portal_exam)
+            val summary = ExamResultLogic.summaryFor(
+                p.exam_summaries, rows.firstOrNull()?.exam_id, examTitle
+            )
             item {
-                WhiteCard {
-                    val got = rows.sumOf { it.marks_obtained ?: 0.0 }
-                    val max = rows.sumOf { it.total_marks ?: 0.0 }
+                WhiteCard(onClick = {
+                    marksheet = MarksheetData(
+                        madrasa = p.madrasa,
+                        student = p.active_student,
+                        examTitle = summary?.displayTitle ?: examTitle,
+                        sessionName = summary?.session_name
+                            ?: p.active_student?.session_name
+                            ?: summary?.exam_year,
+                        rows = rows,
+                        summary = summary,
+                        classTeacherName = p.class_teacher?.name,
+                        classTeacherDesignation = p.class_teacher?.designation
+                    )
+                }) {
+                    val got = summary?.total_obtained
+                        ?: rows.sumOf { it.marks_obtained ?: 0.0 }
+                    val max = summary?.total_max
+                        ?: rows.sumOf { it.total_marks ?: 0.0 }
+                    val pct = summary?.percentage
+                        ?: if (max > 0) got / max * 100.0 else null
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -226,10 +271,23 @@ fun StudentExamsScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltView
                                 tint = QawmiTint.Amber
                             )
                             Spacer(Modifier.height(6.dp))
-                            Text(exam, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                            Text(stringResource(R.string.portal_total_marks, bn(got.toInt().toString()), bn(max.toInt().toString())), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            Text(examTitle, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                            Text(
+                                stringResource(
+                                    R.string.portal_total_marks,
+                                    ExamResultLogic.marksText(got),
+                                    ExamResultLogic.marksText(max)
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            summary?.grade_label?.takeIf { it.isNotBlank() }?.let {
+                                Spacer(Modifier.height(4.dp))
+                                Pill(it, MaterialTheme.colorScheme.tertiary)
+                            }
                         }
-                        if (max > 0) {
+                        if (pct != null) {
                             Column(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(16.dp))
@@ -238,7 +296,9 @@ fun StudentExamsScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltView
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    bn(((got / max) * 100).toInt().toString()) + "%",
+                                    ExamResultLogic.marksText(
+                                        kotlin.math.round(pct * 10) / 10.0
+                                    ) + "%",
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = QawmiTint.Emerald.content
@@ -246,17 +306,82 @@ fun StudentExamsScreen(onBack: () -> Unit, viewModel: PortalViewModel = hiltView
                             }
                         }
                     }
+                    // Merit position, big — only when the server sent it.
+                    ExamResultLogic.positionText(summary)?.let { position ->
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0xFFFFFBEB))
+                                .border(
+                                    1.dp, Color(0xFFF59E0B),
+                                    RoundedCornerShape(14.dp)
+                                )
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+Icons.Default.EmojiEvents,
+                                contentDescription = null,
+                                tint = Color(0xFFB45309),
+                                modifier = Modifier.size(24.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                stringResource(
+                                    R.string.portal_merit_position_value, position
+                                ),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFB45309)
+                            )
+                        }
+                    }
                     Spacer(Modifier.height(4.dp))
                     rows.forEach { r ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(r.subject_name ?: "-", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                            Text("${bn((r.marks_obtained?.toInt() ?: "-").toString())}/${bn((r.total_marks?.toInt() ?: "-").toString())}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                            r.grade?.let { Spacer(Modifier.width(8.dp)); Pill(it, MaterialTheme.colorScheme.tertiary) }
+                            Text(
+                                ExamResultLogic.marksText(r.marks_obtained) + "/" +
+                                    ExamResultLogic.marksText(r.total_marks),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            // Every subject shows a grade: server grade,
+                            // web-scale fallback only when it is missing.
+                            ExamResultLogic.gradeLabel(r)?.let {
+                                Spacer(Modifier.width(8.dp))
+                                Pill(it, MaterialTheme.colorScheme.tertiary)
+                            }
                         }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            stringResource(R.string.portal_view_marksheet),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Icon(
+Icons.Default.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
             }
         }
+    }
+    marksheet?.let { data ->
+        MarksheetDialog(data = data, onDismiss = { marksheet = null })
     }
 }
 

@@ -78,6 +78,7 @@ import com.qawmierp.apk.ui.theme.QawmiDimens
 fun AdminPanelHeader(
     madrasaName: String,
     madrasaLogoUrl: String? = null,
+    madrasaAddress: String? = null,
     userFullName: String,
     userRole: String,
     onRefresh: () -> Unit,
@@ -179,23 +180,15 @@ fun AdminPanelHeader(
                         }
                     }
 
-                    MadrasaLogoImage(name = madrasaName, logoUrl = madrasaLogoUrl, size = 36.dp)
-                    Column(modifier = Modifier.weight(1f, fill = false)) {
-                        Text(
-                            text = madrasaName,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = stringResource(R.string.portal_admin_panel),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1
-                        )
-                    }
+                    MadrasaIdentityBlock(
+                        madrasaName = madrasaName,
+                        madrasaAddress = madrasaAddress,
+                        madrasaLogoUrl = madrasaLogoUrl,
+                        fallbackTitle = stringResource(R.string.portal_admin_panel),
+                        fallbackSubtitle = stringResource(R.string.portal_admin_panel),
+                        logoSize = 36.dp,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
                 // Right: 3-Dot More Menu + Notification Bell + HeaderUserProfile Pill
@@ -386,9 +379,9 @@ private fun DarkTopBarAvatar(
 private fun DarkPortalHeader(
     title: String,
     subtitle: String? = null,
-    badgeIcon: ImageVector,
     madrasaName: String? = null,
     madrasaLogoUrl: String? = null,
+    madrasaAddress: String? = null,
     menuContent: @Composable (closeMenu: () -> Unit) -> Unit,
     actions: @Composable RowScope.() -> Unit
 ) {
@@ -430,46 +423,36 @@ menuContent { menuExpanded = false }
                 }
 
                 if (showBadge) {
-                    if (!madrasaLogoUrl.isNullOrBlank()) {
-                        MadrasaLogoImage(
-                            name = madrasaName ?: title,
-                            logoUrl = madrasaLogoUrl,
-                            size = 36.dp
-                        )
-                    } else Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(com.qawmierp.apk.ui.theme.QawmiPalette.LogoGradient),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = badgeIcon,
-                            contentDescription = null,
-                            tint = androidx.compose.ui.graphics.Color.White,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                }
-
-                Column(modifier = Modifier.padding(start = 6.dp)) {
-                    Text(
-                        text = title,
-                        color = QawmiBrand.OnTopBar,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    MadrasaIdentityBlock(
+                        madrasaName = madrasaName,
+                        madrasaAddress = madrasaAddress,
+                        madrasaLogoUrl = madrasaLogoUrl,
+                        fallbackTitle = title,
+                        fallbackSubtitle = subtitle,
+                        logoSize = 36.dp,
+                        nameColor = QawmiBrand.OnTopBar,
+                        modifier = Modifier.weight(1f)
                     )
-                    if (!subtitle.isNullOrBlank()) {
-                        Text(
-                            text = subtitle,
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                } else {
+                    Column(modifier = Modifier.weight(1f).padding(start = 6.dp)) {
+                        MarqueeMadrasaName(
+                            name = madrasaName?.takeIf { it.isNotBlank() } ?: title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = QawmiBrand.OnTopBar,
+                            modifier = Modifier.fillMaxWidth()
                         )
+                        val sub = madrasaAddress?.takeIf { it.isNotBlank() }
+                            ?: subtitle?.takeIf { it.isNotBlank() }
+                        if (sub != null) {
+                            Text(
+                                text = sub,
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -495,15 +478,16 @@ fun StudentPortalHeader(
     photoUrl: String?,
     madrasaName: String? = null,
     madrasaLogoUrl: String? = null,
+    madrasaAddress: String? = null,
     onRefresh: () -> Unit,
     onNavigate: (String) -> Unit
 ) {
     DarkPortalHeader(
         title = stringResource(R.string.portal_parent_portal),
         subtitle = madrasaName,
-        badgeIcon = Icons.Default.MenuBook,
         madrasaName = madrasaName,
         madrasaLogoUrl = madrasaLogoUrl,
+        madrasaAddress = madrasaAddress,
         menuContent = { closeMenu ->
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.portal_attendance_details)) },
@@ -582,15 +566,16 @@ fun TeacherPortalHeader(
     photoUrl: String? = null,
     madrasaName: String? = null,
     madrasaLogoUrl: String? = null,
+    madrasaAddress: String? = null,
     onRefresh: () -> Unit,
     onNavigate: (String) -> Unit
 ) {
     DarkPortalHeader(
         title = stringResource(R.string.portal_teacher_portal),
         subtitle = madrasaName,
-        badgeIcon = Icons.Default.School,
         madrasaName = madrasaName,
         madrasaLogoUrl = madrasaLogoUrl,
+        madrasaAddress = madrasaAddress,
         menuContent = { closeMenu ->
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.portal_attendance_taking)) },

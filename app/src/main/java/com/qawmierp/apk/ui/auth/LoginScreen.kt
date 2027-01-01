@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.FamilyRestroom
+import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -599,7 +600,7 @@ private fun CredentialsForm(
     }
 }
 
-/** Circular madrasa logo; falls back to the name's first letter. */
+/** Circular madrasa logo; falls back to a mosque icon, never a letter. */
 @Composable
 private fun MadrasaLogo(name: String, logoUrl: String?, size: androidx.compose.ui.unit.Dp) {
     Box(
@@ -609,17 +610,19 @@ private fun MadrasaLogo(name: String, logoUrl: String?, size: androidx.compose.u
             .background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = name.trim().firstOrNull()?.toString() ?: "م",
-            color = MaterialTheme.colorScheme.onPrimary,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+        Icon(
+            imageVector = Icons.Default.Mosque,
+            contentDescription = name,
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(size * 0.55f)
         )
-        if (!logoUrl.isNullOrBlank()) {
+        var loadFailed by remember(logoUrl) { mutableStateOf(false) }
+        if (!logoUrl.isNullOrBlank() && !loadFailed) {
             AsyncImage(
                 model = logoUrl,
                 contentDescription = name,
                 contentScale = ContentScale.Crop,
+                onError = { loadFailed = true },
                 modifier = Modifier.fillMaxSize()
             )
         }

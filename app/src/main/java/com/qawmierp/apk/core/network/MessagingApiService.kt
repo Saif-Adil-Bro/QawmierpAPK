@@ -34,7 +34,7 @@ interface MessagingApiService {
         @Query("student_id") studentId: String
     ): Response<ApiResponse<List<EligibleTeacherDto>>>
 
-    /** teacher_user_id absent in body = office thread. */
+    /** type GUARDIAN_TEACHER (teacher chosen) or GUARDIAN_OFFICE (office). */
     @POST("conversations")
     suspend fun createConversation(
         @Body request: CreateConversationRequest

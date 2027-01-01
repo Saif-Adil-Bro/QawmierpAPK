@@ -198,4 +198,5 @@
     <string name="misc_portal_scope_only">এই পেজটি আপনার অ্যাকাউন্টের জন্য নয়।</string>
     <string name="misc_base_url">Base URL</string>
     <string name="misc_api_key_label">x-api-key</string>
+    <string name="misc_conversation_start_failed">কথোপকথন শুরু করা যায়নি। আবার চেষ্টা করুন।</string>
 </resources>

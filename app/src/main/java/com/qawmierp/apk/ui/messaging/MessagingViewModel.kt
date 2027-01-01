@@ -146,7 +146,7 @@ class MessagingViewModel @Inject constructor(
         _state.value = _state.value.copy(creating = true, error = null)
         viewModelScope.launch {
             val res = safeApiCall(json) {
-                api.createConversation(CreateConversationRequest(studentId, teacherUserId))
+                api.createConversation(CreateConversationRequest.of(studentId, teacherUserId))
             }
             when (res) {
                 is ApiResult.Success -> {
@@ -270,9 +270,14 @@ class MessagingViewModel @Inject constructor(
         super.onCleared()
     }
 
-    private fun friendly(res: ApiResult.Error): String = when (res.code) {
-        "MIGRATION_PENDING" -> AppStrings.get(R.string.misc_messaging_not_available)
-        "FORBIDDEN", "PERMISSION_DENIED", "CLASS_SCOPE_DENIED" ->
+    private fun friendly(res: ApiResult.Error): String = when {
+        // Never show the raw type-validation text to guardians.
+        res.message.contains("GUARDIAN_TEACHER") ||
+            res.message.contains("কথোপকথনের ধরন") ->
+            AppStrings.get(R.string.misc_conversation_start_failed)
+        res.code == "MIGRATION_PENDING" ->
+            AppStrings.get(R.string.misc_messaging_not_available)
+        res.code in setOf("FORBIDDEN", "PERMISSION_DENIED", "CLASS_SCOPE_DENIED") ->
             res.message.ifBlank { AppStrings.get(R.string.misc_no_conversation_access) }
         else -> res.message
     }

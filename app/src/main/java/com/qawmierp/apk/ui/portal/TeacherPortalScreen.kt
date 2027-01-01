@@ -29,7 +29,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
 import com.qawmierp.apk.ui.components.HeroAmberPill
 import com.qawmierp.apk.ui.components.HeroChip
-import com.qawmierp.apk.ui.components.MadrasaLogoImage
+import com.qawmierp.apk.ui.components.MadrasaIdentityBlock
 import com.qawmierp.apk.ui.components.PersonAvatar
 import com.qawmierp.apk.ui.components.PortalSkeleton
 import com.qawmierp.apk.ui.components.QawmiCard
@@ -134,26 +134,18 @@ fun TeacherPortalScreen(
                     Modifier.fillMaxWidth().padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    MadrasaLogoImage(
-                        name = state.data?.madrasa?.name,
-                        logoUrl = state.data?.madrasa?.logo_url,
-                        size = 40.dp
+                    MadrasaIdentityBlock(
+                        madrasaName = state.data?.madrasa?.name,
+                        madrasaAddress = state.data?.madrasa?.address,
+                        madrasaLogoUrl = state.data?.madrasa?.logo_url,
+                        fallbackTitle = stringResource(R.string.dash_app_name),
+                        fallbackSubtitle = stringResource(
+                            R.string.dash_teacher_portal
+                        ),
+                        logoSize = 40.dp,
+                        subtitleColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
                     )
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.dash_app_name),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Text(
-                            stringResource(R.string.dash_teacher_portal),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
                     QawmiHeaderIconButton(
                         icon = Icons.Default.Close,
                         contentDescription = null,
@@ -236,31 +228,17 @@ fun TeacherPortalScreen(
                                 onClick = { scope.launch { drawerState.open() } }
                             )
                             Spacer(Modifier.width(4.dp))
-                            MadrasaLogoImage(
-                                name = state.data?.madrasa?.name,
-                                logoUrl = state.data?.madrasa?.logo_url,
-                                size = 36.dp
+                            MadrasaIdentityBlock(
+                                madrasaName = state.data?.madrasa?.name,
+                                madrasaAddress = state.data?.madrasa?.address,
+                                madrasaLogoUrl = state.data?.madrasa?.logo_url,
+                                fallbackTitle = stringResource(
+                                    R.string.dash_teacher_portal
+                                ),
+                                fallbackSubtitle = teacherName,
+                                logoSize = 36.dp,
+                                modifier = Modifier.weight(1f)
                             )
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    stringResource(R.string.dash_teacher_portal),
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    teacherName,
-                                    fontSize = 11.sp,
-                                    lineHeight = 15.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
                             QawmiHeaderIconButton(
                                 icon = Icons.Default.Notifications,
                                 contentDescription = stringResource(R.string.portal_notifications),

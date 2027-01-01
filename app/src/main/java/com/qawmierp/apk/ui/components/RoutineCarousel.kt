@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -70,7 +71,7 @@ import kotlin.math.roundToInt
  * progress bar, next class amber, finished classes muted; timeline dots
  * underneath and a detail bottom sheet (top radius 26) on tap. Data is
  * the existing portal routine list — nothing is fabricated; fields the
- * server does not send (e.g. teacher name) are simply not shown.
+ * server does not send (teacher name on older payloads) are not shown.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -236,6 +237,14 @@ fun RoutineCarousel(
                     label = stringResource(R.string.portal_time_label),
                     value = timeRangeText(routine)
                 )
+                routine.teacher_name?.takeIf { it.isNotBlank() }?.let { teacher ->
+                    SheetDetailRow(
+                        label = stringResource(
+                            R.string.portal_routine_teacher_label
+                        ),
+                        value = teacher
+                    )
+                }
                 (routine.clean_room ?: routine.room_number)
                     ?.takeIf { it.isNotBlank() }?.let { room ->
                         SheetDetailRow(
@@ -370,6 +379,28 @@ private fun RoutineSlotCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            routine.teacher_name?.takeIf { it.isNotBlank() }?.let { teacher ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = teacher,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             RoutineSlotFooter(routine, status, nowMinutes)
         }
