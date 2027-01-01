@@ -890,7 +890,7 @@ private fun AdmissionDetailsSheet(student: StudentDto, onDismiss: () -> Unit) {
                     )
                     val identityLine = listOfNotNull(
                         student.displayId?.let {
-                            stringResource(R.string.portal_student_id) + ": " + bn(it)
+                            stringResource(R.string.portal_student_id_label) + ": " + bn(it)
                         },
                         student.roll_number?.takeIf { it.isNotBlank() }?.let {
                             stringResource(R.string.portal_roll) + ": " + bn(it)

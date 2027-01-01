@@ -185,12 +185,11 @@
     <string name="portal_session">Session</string>
     <string name="portal_father_name">Father</string>
     <string name="portal_mother_name">Mother</string>
-    <string name="portal_guardian">Guardian</string>
     <string name="portal_guardian_phone">Guardian Phone</string>
     <string name="portal_address">Address</string>
     <string name="portal_residential_status">Residential Status</string>
     <string name="portal_previous_madrasa">Previous Madrasa</string>
-    <string name="portal_student_id">Student ID</string>
+    <string name="portal_student_id_label">Student ID</string>
     <string name="portal_roll">Roll</string>
     <string name="portal_jamaat">Jamaat</string>
     <string name="portal_no_info">No information available</string>
