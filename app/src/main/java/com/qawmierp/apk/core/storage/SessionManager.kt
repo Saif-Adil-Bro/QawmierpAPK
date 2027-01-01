@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.qawmierp.apk.BuildConfig
+import com.qawmierp.apk.core.auth.SelectedMadrasa
 import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.MadrasaDto
 import com.qawmierp.apk.core.network.dto.UserDto
@@ -168,6 +169,24 @@ class SessionManager @Inject constructor(
         }.apply()
     }
 
+    /**
+     * Madrasa picked on the login screen (name/logo/slug + tab, no
+     * credentials). Deliberately NOT cleared by [clearSession]: after
+     * logout the login screen still opens on that madrasa, ছবক-style.
+     * Only the explicit "change madrasa" action clears it.
+     */
+    fun getSelectedMadrasa(): SelectedMadrasa? {
+        val raw = prefs.getString(KEY_SELECTED_MADRASA, null) ?: return null
+        return runCatching { json.decodeFromString<SelectedMadrasa>(raw) }.getOrNull()
+    }
+
+    fun setSelectedMadrasa(selected: SelectedMadrasa?) {
+        prefs.edit().apply {
+            if (selected == null) remove(KEY_SELECTED_MADRASA)
+            else putString(KEY_SELECTED_MADRASA, json.encodeToString(selected))
+        }.apply()
+    }
+
     fun clearSession(expired: Boolean = false) {
         prefs.edit()
             .remove(KEY_ACCESS_TOKEN)
@@ -190,6 +209,7 @@ class SessionManager @Inject constructor(
         private const val KEY_API_KEY = "custom_api_key"
         private const val KEY_LANGUAGE = "app_language"
         private const val KEY_SELECTED_STUDENT = "selected_student_id"
+        private const val KEY_SELECTED_MADRASA = "selected_madrasa_json"
         private const val KEY_APP_MIN_VERSION = "app_min_version"
         private const val KEY_APP_LATEST_VERSION = "app_latest_version"
         private const val KEY_APP_UPDATE_URL = "app_update_url"
