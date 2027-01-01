@@ -18,31 +18,52 @@ data class StudentDto(
     val last_name: String? = null,
     val roll_number: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val student_id_code: String? = null,
+    val student_id_formatted: String? = null,
     val class_id: String? = null,
     val guardian_name: String? = null,
     val parent_phone: String? = null,
     val photo_url: String? = null,
     val status: String? = null,
     val gender: String? = null,
-    val classes: ClassDto? = null
+    val classes: ClassDto? = null,
+    val class_name: String? = null
 ) {
     /** Portal rows carry full_name; generic students rows first/last name. */
     val displayName: String
         get() = full_name.ifBlank {
             listOfNotNull(first_name, last_name).joinToString(" ").trim()
         }.ifBlank { id }
+
+    /** Prefixed student ID (MM-480001) when the server computed one. */
+    val displayId: String?
+        get() = student_id_formatted?.takeIf { it.isNotBlank() }
+            ?: student_id_code?.takeIf { it.isNotBlank() }
+
+    /** Portal rows carry class_name; generic rows carry the classes join. */
+    val displayClassName: String?
+        get() = classes?.name?.takeIf { it.isNotBlank() }
+            ?: class_name?.takeIf { it.isNotBlank() }
 }
 
 @Serializable
 data class TeacherDto(
     val id: String,
     val full_name: String = "",
+    val name: String? = null,
+    val first_name: String? = null,
+    val last_name: String? = null,
     val phone: String? = null,
     val email: String? = null,
     val designation: String? = null,
     val status: String? = null,
     val photo_url: String? = null
-)
+) {
+    /** Snapshot rows carry name/full_name; generic rows first/last name. */
+    val displayName: String
+        get() = full_name.ifBlank { name ?: "" }.ifBlank {
+            listOfNotNull(first_name, last_name).joinToString(" ").trim()
+        }.ifBlank { id }
+}
 
 @Serializable
 data class AttendanceDto(
@@ -86,11 +107,24 @@ data class HifzLogDto(
     val sabak_page: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val saboki_para: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val amukhta_para: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    // Free-text daily-record fields (teacher portal write contract);
+    // the row itself has no sabak/sabqi/manzil columns.
+    val sabak_lines: String? = null,
+    val saboki_pages: String? = null,
+    val amukhta_amount: String? = null,
     val status: String? = null,
     val remarks: String? = null,
     val notes: String? = null
 ) {
     val displayDate: String get() = log_date ?: date
+
+    /** Free-text sabak when present; UI falls back to para/page. */
+    val sabakText: String? get() = sabak?.takeIf { it.isNotBlank() }
+        ?: sabak_lines?.takeIf { it.isNotBlank() }
+    val sabqiText: String? get() = sabqi?.takeIf { it.isNotBlank() }
+        ?: saboki_pages?.takeIf { it.isNotBlank() }
+    val manzilText: String? get() = manzil?.takeIf { it.isNotBlank() }
+        ?: amukhta_amount?.takeIf { it.isNotBlank() }
 }
 
 @Serializable

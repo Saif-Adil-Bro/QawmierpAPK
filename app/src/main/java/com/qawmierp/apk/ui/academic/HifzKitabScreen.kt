@@ -26,6 +26,9 @@ import com.qawmierp.apk.R
 import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.CreateKitabLogRequest
 import com.qawmierp.apk.ui.components.ListSkeleton
+import com.qawmierp.apk.ui.components.hifzManzilText
+import com.qawmierp.apk.ui.components.hifzSabakText
+import com.qawmierp.apk.ui.components.hifzSabqiText
 import com.qawmierp.apk.ui.components.QawmiTopBar
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -60,7 +63,7 @@ fun HifzKitabScreen(
 
     val students = remember(state.students, query) {
         state.students.filter {
-            query.isBlank() || it.full_name.contains(query, true) || (it.roll_number ?: "").contains(query, true)
+            query.isBlank() || it.displayName.contains(query, true) || (it.roll_number ?: "").contains(query, true)
         }
     }
 
@@ -262,8 +265,8 @@ fun HifzKitabScreen(
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(s.full_name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                Text(s.classes?.name ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(s.displayName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(s.displayClassName ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(stringResource(R.string.misc_roll_colon, s.roll_number ?: "-"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -296,7 +299,7 @@ fun HifzKitabScreen(
             }
             if (tab == 0) {
                 items(state.hifzLogs.take(20)) { h ->
-                    LogCard(stringResource(R.string.misc_date_sabak, h.displayDate, h.sabak ?: h.sabak_page?.let { AppStrings.get(R.string.misc_page_value, it) } ?: "-"), stringResource(R.string.misc_sabqi_manzil, h.sabqi ?: h.saboki_para?.let { AppStrings.get(R.string.misc_para_value, it) } ?: "-", h.manzil ?: h.amukhta_para?.let { AppStrings.get(R.string.misc_para_value, it) } ?: "-"))
+                    LogCard(stringResource(R.string.misc_date_sabak, h.displayDate, hifzSabakText(h)), stringResource(R.string.misc_sabqi_manzil, hifzSabqiText(h), hifzManzilText(h)))
                 }
             } else {
                 items(state.kitabLogs.take(20)) { k ->

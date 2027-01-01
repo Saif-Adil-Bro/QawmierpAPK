@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(LocalContext provides localizedActivityContext) {
                 QawmiErpTheme {
-                    AppNavGraph(sessionExpired = sessionExpired, pushManager = pushManager)
+                    AppNavGraph(sessionExpired = sessionExpired, pushManager = pushManager, sessionManager = sessionManager)
                 }
             }
         }

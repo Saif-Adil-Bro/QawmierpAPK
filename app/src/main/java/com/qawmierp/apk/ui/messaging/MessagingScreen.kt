@@ -155,7 +155,7 @@ fun MessagingScreen(
                                 }
                             ) {
                                 Text(
-                                    child.full_name,
+                                    child.displayName,
                                     color = if (selected) MaterialTheme.colorScheme.onPrimary
                                     else MaterialTheme.colorScheme.onSurface,
                                     style = MaterialTheme.typography.labelLarge,

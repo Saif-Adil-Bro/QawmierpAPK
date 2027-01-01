@@ -67,7 +67,7 @@ enum class LoginKind(val storageValue: String) {
 
         /** Server role -> tab, used after a direct (no-pick) login. */
         fun forRole(role: String?): LoginKind =
-            if (role?.lowercase() in setOf("student", "parent", "guardian")) GUARDIAN else TEACHER
+            if (RoleRouter.isStudent(role)) GUARDIAN else TEACHER
     }
 }
 

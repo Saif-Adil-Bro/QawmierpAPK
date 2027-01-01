@@ -290,10 +290,4 @@ class AuthViewModel @Inject constructor(
         )
     }
 
-    fun getServerUrl(): String = sessionManager.getBaseUrl()
-    fun getApiKey(): String = sessionManager.getApiKey()
-    fun saveServerConfig(url: String, apiKey: String) {
-        sessionManager.setBaseUrl(url)
-        sessionManager.setApiKey(apiKey)
-    }
 }

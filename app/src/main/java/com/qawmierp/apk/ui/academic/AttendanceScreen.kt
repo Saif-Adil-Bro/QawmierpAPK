@@ -74,7 +74,7 @@ fun AttendanceScreen(
     // Filter/count remembered or derived, not recomputed per recomposition.
     val students = remember(state.students, query) {
         state.students.filter {
-            query.isBlank() || it.full_name.contains(query, true) || (it.roll_number ?: "").contains(query, true)
+            query.isBlank() || it.displayName.contains(query, true) || (it.roll_number ?: "").contains(query, true)
         }
     }
     val all = state.students
@@ -229,8 +229,8 @@ fun AttendanceScreen(
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(s.full_name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                Text(s.classes?.name ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(s.displayName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(s.displayClassName ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(stringResource(R.string.misc_roll_colon, s.roll_number ?: "-"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

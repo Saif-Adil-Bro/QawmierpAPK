@@ -76,6 +76,7 @@ import com.qawmierp.apk.ui.theme.QawmiDimens
 @Composable
 fun AdminPanelHeader(
     madrasaName: String,
+    madrasaLogoUrl: String? = null,
     userFullName: String,
     userRole: String,
     onRefresh: () -> Unit,
@@ -191,6 +192,7 @@ fun AdminPanelHeader(
                         }
                     }
 
+                    MadrasaLogoImage(name = madrasaName, logoUrl = madrasaLogoUrl, size = 38.dp)
                     Column(modifier = Modifier.weight(1f, fill = false)) {
                         Text(
                             text = madrasaName,
@@ -396,6 +398,8 @@ private fun DarkTopBarAvatar(
 private fun DarkPortalHeader(
     title: String,
     badgeIcon: ImageVector,
+    madrasaName: String? = null,
+    madrasaLogoUrl: String? = null,
     menuContent: @Composable (closeMenu: () -> Unit) -> Unit,
     actions: @Composable RowScope.() -> Unit
 ) {
@@ -447,19 +451,27 @@ menuContent { menuExpanded = false }
                     }
                 }
 
-                if (showBadge) Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(MaterialTheme.shapes.small)
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = badgeIcon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
+                if (showBadge) {
+                    if (!madrasaLogoUrl.isNullOrBlank()) {
+                        MadrasaLogoImage(
+                            name = madrasaName ?: title,
+                            logoUrl = madrasaLogoUrl,
+                            size = 38.dp
+                        )
+                    } else Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = badgeIcon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
 
                 Text(
@@ -492,27 +504,31 @@ menuContent { menuExpanded = false }
 fun StudentPortalHeader(
     userFullName: String,
     photoUrl: String?,
+    madrasaName: String? = null,
+    madrasaLogoUrl: String? = null,
     onRefresh: () -> Unit,
     onNavigate: (String) -> Unit
 ) {
     DarkPortalHeader(
         title = stringResource(R.string.portal_parent_portal),
         badgeIcon = Icons.Default.MenuBook,
+        madrasaName = madrasaName,
+        madrasaLogoUrl = madrasaLogoUrl,
         menuContent = { closeMenu ->
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.portal_attendance_details)) },
                 leadingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
-                onClick = { closeMenu(); onNavigate(Routes.ATTENDANCE) }
+                onClick = { closeMenu(); onNavigate(Routes.STUDENT_ATTENDANCE) }
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.portal_hifz_and_sabak)) },
                 leadingIcon = { Icon(Icons.Default.MenuBook, contentDescription = null) },
-                onClick = { closeMenu(); onNavigate(Routes.HIFZ_KITAB) }
+                onClick = { closeMenu(); onNavigate(Routes.STUDENT_ACADEMIC) }
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.portal_exams_and_results)) },
                 leadingIcon = { Icon(Icons.Default.EmojiEvents, contentDescription = null) },
-                onClick = { closeMenu(); onNavigate(Routes.EXAMS) }
+                onClick = { closeMenu(); onNavigate(Routes.STUDENT_EXAMS) }
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.portal_fee_and_receipts)) },
@@ -579,12 +595,17 @@ fun StudentPortalHeader(
 @Composable
 fun TeacherPortalHeader(
     teacherName: String,
+    photoUrl: String? = null,
+    madrasaName: String? = null,
+    madrasaLogoUrl: String? = null,
     onRefresh: () -> Unit,
     onNavigate: (String) -> Unit
 ) {
     DarkPortalHeader(
         title = stringResource(R.string.portal_teacher_portal),
         badgeIcon = Icons.Default.School,
+        madrasaName = madrasaName,
+        madrasaLogoUrl = madrasaLogoUrl,
         menuContent = { closeMenu ->
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.portal_attendance_taking)) },
@@ -599,7 +620,7 @@ fun TeacherPortalHeader(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.portal_exams_and_marks_entry)) },
                 leadingIcon = { Icon(Icons.Default.Assignment, contentDescription = null) },
-                onClick = { closeMenu(); onNavigate(Routes.EXAMS) }
+                onClick = { closeMenu(); onNavigate(Routes.TEACHER_MARKS) }
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.portal_notice_board)) },
@@ -650,7 +671,7 @@ fun TeacherPortalHeader(
 
             DarkTopBarAvatar(
                 userFullName = teacherName,
-                photoUrl = null,
+                photoUrl = photoUrl,
                 fallbackInitial = stringResource(R.string.portal_teacher_initial),
                 onClick = { onNavigate(Routes.SETTINGS) }
             )

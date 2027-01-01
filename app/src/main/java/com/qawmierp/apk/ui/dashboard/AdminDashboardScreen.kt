@@ -100,6 +100,7 @@ fun AdminDashboardScreen(
         topBar = {
             AdminPanelHeader(
                 madrasaName = state.madrasaName,
+                madrasaLogoUrl = state.madrasaLogoUrl,
                 userFullName = state.userFullName,
                 userRole = state.userRole,
                 onRefresh = { viewModel.loadDashboard(forceRefresh = true) },
@@ -221,10 +222,10 @@ fun AdminDashboardScreen(
                             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(stringResource(R.string.dash_search_results), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 results.students.take(3).forEach {
-                                    Text(stringResource(R.string.dash_search_student, it.full_name, toBanglaNumber(it.roll_number ?: "-")), style = MaterialTheme.typography.bodyMedium)
+                                    Text(stringResource(R.string.dash_search_student, it.displayName, toBanglaNumber(it.roll_number ?: "-")), style = MaterialTheme.typography.bodyMedium)
                                 }
                                 results.teachers.take(3).forEach {
-                                    Text(stringResource(R.string.dash_search_teacher, it.full_name), style = MaterialTheme.typography.bodyMedium)
+                                    Text(stringResource(R.string.dash_search_teacher, it.displayName), style = MaterialTheme.typography.bodyMedium)
                                 }
                             }
                         }

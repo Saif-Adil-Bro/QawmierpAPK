@@ -23,5 +23,8 @@ class BanglaUtilsTest {
     fun `translates roles to Bangla labels`() {
         assertEquals("সুপার এডমিন", translateRoleToBangla("super_admin"))
         assertEquals("উস্তাদ / শিক্ষক", translateRoleToBangla("teacher"))
+        assertEquals("শিক্ষার্থী", translateRoleToBangla("guardian_student"))
+        assertEquals("হিফজ উস্তাদ", translateRoleToBangla(" Hifz_Teacher "))
+        assertEquals("সদস্য", translateRoleToBangla("something_new"))
     }
 }

@@ -33,4 +33,37 @@ class PushDeepLinkTest {
         // Auth routes are never a push target.
         assertEquals(Routes.STUDENT_PORTAL, PushDeepLink.resolve(null, "login", "guardian", Routes.STUDENT_PORTAL))
     }
+
+    @Test
+    fun `explicit admin route is blocked for portal roles`() {
+        // A guardian push naming an admin/teacher screen lands home.
+        for (screen in listOf("admin_dashboard", "finance", "students", "attendance", "exams", "teacher_portal")) {
+            assertEquals(
+                screen, Routes.STUDENT_PORTAL,
+                PushDeepLink.resolve(null, screen, "guardian_student", Routes.STUDENT_PORTAL)
+            )
+        }
+        assertEquals(
+            Routes.TEACHER_PORTAL,
+            PushDeepLink.resolve(null, "finance", "hifz_teacher", Routes.TEACHER_PORTAL)
+        )
+        // Unknown role: least privilege, never admin.
+        assertEquals(
+            Routes.STUDENT_PORTAL,
+            PushDeepLink.resolve(null, "admin_dashboard", null, Routes.STUDENT_PORTAL)
+        )
+        // Admin may open admin screens; guardian_student types stay guardian.
+        assertEquals(
+            Routes.FINANCE,
+            PushDeepLink.resolve(null, "finance", "muhtamim", Routes.ADMIN_DASHBOARD)
+        )
+        assertEquals(
+            Routes.STUDENT_EXAMS,
+            PushDeepLink.resolve("result", null, "guardian_student", Routes.STUDENT_PORTAL)
+        )
+        assertEquals(
+            Routes.FEES,
+            PushDeepLink.resolve("fee_due", null, "guardian_student", Routes.STUDENT_PORTAL)
+        )
+    }
 }

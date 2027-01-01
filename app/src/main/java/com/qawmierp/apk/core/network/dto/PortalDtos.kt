@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class StudentPortalDto(
+    val madrasa: MadrasaDto? = null,
     val students: @Serializable(with = StudentListSerializer::class) List<StudentDto> = emptyList(),
     val active_student: StudentDto? = null,
     val attendance: @Serializable(with = AttendanceListSerializer::class) List<AttendanceDto> = emptyList(),
@@ -24,6 +25,7 @@ data class StudentPortalDto(
 
 @Serializable
 data class TeacherPortalDto(
+    val madrasa: MadrasaDto? = null,
     val teacher: TeacherDto? = null,
     val students: @Serializable(with = StudentListSerializer::class) List<StudentDto> = emptyList(),
     val assigned_subjects: @Serializable(with = SubjectSummaryListSerializer::class) List<SubjectSummaryDto> = emptyList(),

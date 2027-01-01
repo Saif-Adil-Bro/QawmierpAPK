@@ -1,5 +1,6 @@
 package com.qawmierp.apk.ui.navigation
 
+import com.qawmierp.apk.core.auth.RoleRouter
 import com.qawmierp.apk.core.network.dto.UserDto
 
 object Routes {
@@ -43,15 +44,8 @@ object Routes {
     const val MESSAGES = "messages"
 }
 
-fun resolveHomeRouteForUser(user: UserDto?): String {
-    if (user == null) return Routes.LOGIN
-    val role = user.role.lowercase()
-    return when {
-        role in setOf("super_admin", "admin", "muhtamim", "accountant", "staff") -> Routes.ADMIN_DASHBOARD
-        role in setOf("teacher", "ustad") -> Routes.TEACHER_PORTAL
-        else -> Routes.STUDENT_PORTAL
-    }
-}
+fun resolveHomeRouteForUser(user: UserDto?): String =
+    if (user == null) Routes.LOGIN else RoleRouter.homeRoute(user.role)
 
 /**
  * Batch 27 A: the AppNavGraph NavigationBar is the ONLY bottom nav.

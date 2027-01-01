@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
+import com.qawmierp.apk.ui.components.MadrasaLogoImage
+import com.qawmierp.apk.ui.components.PersonAvatar
 import com.qawmierp.apk.ui.components.PortalSkeleton
 import com.qawmierp.apk.ui.navigation.Routes
 import kotlinx.coroutines.launch
@@ -80,7 +82,7 @@ fun TeacherPortalScreen(
     val messagingUnread by viewModel.messagingUnread.collectAsStateWithLifecycle()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
-    val teacherName = state.data?.teacher?.full_name ?: stringResource(R.string.dash_respected_ustad)
+    val teacherName = state.data?.teacher?.displayName ?: stringResource(R.string.dash_respected_ustad)
 
     LaunchedEffect(Unit) { viewModel.loadTeacherPortal() }
 
@@ -103,10 +105,11 @@ fun TeacherPortalScreen(
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center
-                    ) { Icon(Icons.Default.School, null, tint = MaterialTheme.colorScheme.onPrimary) }
+                    MadrasaLogoImage(
+                        name = state.data?.madrasa?.name,
+                        logoUrl = state.data?.madrasa?.logo_url,
+                        size = 40.dp
+                    )
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(stringResource(R.string.dash_app_name), color = MaterialTheme.colorScheme.inverseOnSurface, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -162,11 +165,20 @@ fun TeacherPortalScreen(
                     }
                 }
                 // Profile footer
-                Column(
-                    modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.inverseSurface).padding(16.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.inverseSurface).padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    PersonAvatar(
+                        name = teacherName,
+                        photoUrl = state.data?.teacher?.photo_url,
+                        size = 40.dp
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column {
                     Text(teacherName, color = MaterialTheme.colorScheme.inverseOnSurface, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                     Text(state.data?.teacher?.designation ?: stringResource(R.string.dash_ustad), color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.7f), style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
         }
@@ -182,10 +194,13 @@ fun TeacherPortalScreen(
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
                             Icon(Icons.Default.Menu, null, tint = MaterialTheme.colorScheme.onSurface)
                         }
+                        MadrasaLogoImage(name = state.data?.madrasa?.name, logoUrl = state.data?.madrasa?.logo_url, size = 36.dp)
+                        Spacer(Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(stringResource(R.string.dash_assalamu_alaikum), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(teacherName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
                         }
+                        PersonAvatar(name = teacherName, photoUrl = state.data?.teacher?.photo_url, size = 36.dp)
                         IconButton(onClick = { viewModel.loadTeacherPortal(forceRefresh = true) }) {
                             Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.portal_refresh), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
