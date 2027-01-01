@@ -32,7 +32,7 @@ suspend fun <T> safeApiCall(
                 )
             } else {
                 ApiResult.Error(
-                    message = body?.message ?: AppStrings.get(R.string.core_error_server),
+                    message = body?.message ?: friendly(R.string.core_error_server, "সার্ভারে এখন কাজটি করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।"),
                     code = body?.code,
                     httpCode = response.code()
                 )
@@ -46,10 +46,10 @@ suspend fun <T> safeApiCall(
             } else null
 
             if (parsedError?.message == null) {
-                Log.w("ApiCall", "HTTP ${response.code()} without server message")
+                runCatching { Log.w("ApiCall", "HTTP ${response.code()} without server message") }
             }
             ApiResult.Error(
-                message = parsedError?.message ?: AppStrings.get(R.string.core_error_server),
+                message = parsedError?.message ?: friendly(R.string.core_error_server, "সার্ভারে এখন কাজটি করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।"),
                 code = parsedError?.code,
                 httpCode = response.code()
             )
@@ -58,16 +58,20 @@ suspend fun <T> safeApiCall(
         throw e
     } catch (e: IOException) {
         // Technical detail goes to log only; the user sees a plain message.
-        Log.w("ApiCall", "Network failure", e)
+        runCatching { Log.w("ApiCall", "Network failure", e) }
         ApiResult.Error(
-            message = AppStrings.get(R.string.core_error_network),
+            message = friendly(R.string.core_error_network, "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। সংযোগ দেখে আবার চেষ্টা করুন।"),
             isNetworkError = true
         )
     } catch (e: Exception) {
         // Parse/shape errors must never reach the screen raw.
-        Log.w("ApiCall", "Response handling failure", e)
+        runCatching { Log.w("ApiCall", "Response handling failure", e) }
         ApiResult.Error(
-            message = AppStrings.get(R.string.core_error_data)
+            message = friendly(R.string.core_error_data, "তথ্য আনতে সমস্যা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।")
         )
     }
 }
+
+/** Localised friendly message; literal fallback keeps unit tests context-free. */
+private fun friendly(resId: Int, fallback: String): String =
+    runCatching { AppStrings.get(resId) }.getOrDefault(fallback)
