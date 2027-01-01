@@ -7,8 +7,8 @@ data class StudentFeeDto(
     val id: String = "",
     val student_id: String? = null,
     val title: String? = null,
-    val amount: Double = 0.0,
-    val paid_amount: Double = 0.0,
+    val amount: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
+    val paid_amount: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
     val due_date: String? = null,
     val status: String = "unpaid"
 )
@@ -32,8 +32,8 @@ data class NotificationDto(
 
 @Serializable
 data class AppVersionDto(
-    val min_supported_version_code: Int = 1,
-    val latest_version_code: Int = 1,
+    val min_supported_version_code: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 1,
+    val latest_version_code: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 1,
     val update_url: String? = null,
     val message_bn: String = ""
 )
@@ -50,9 +50,9 @@ data class FeeInvoiceDto(
     val billing_period: String? = null,
     val title: String? = null,
     val fee_type: String? = null,
-    val payable_amount: Double = 0.0,
-    val paid_amount: Double = 0.0,
-    val due_amount: Double = 0.0,
+    val payable_amount: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
+    val paid_amount: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
+    val due_amount: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
     val due_date: String? = null,
     val status: String? = null
 )

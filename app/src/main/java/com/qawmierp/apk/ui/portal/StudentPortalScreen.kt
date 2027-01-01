@@ -193,8 +193,14 @@ fun StudentPortalScreen(
                 }
                 state.error?.let { err ->
                     item {
-                        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.errorContainer).padding(12.dp)) {
+                        Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.errorContainer).padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Text(err, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Button(onClick = { viewModel.loadStudentPortal(forceRefresh = true) }) {
+                                Text(stringResource(R.string.portal_retry))
+                            }
                         }
                     }
                 }

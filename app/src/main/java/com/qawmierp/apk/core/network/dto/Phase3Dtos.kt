@@ -8,8 +8,8 @@ data class BoardingMealDto(
     val id: String = "",
     val date: String = "",
     val meal_type: String? = null,
-    val total_students: Int = 0,
-    val cost: Double = 0.0
+    val total_students: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val cost: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0
 )
 
 @Serializable
@@ -18,7 +18,7 @@ data class BoardingBazarDto(
     val date: String = "",
     val item_name: String = "",
     val quantity: String? = null,
-    val total_price: Double = 0.0
+    val total_price: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0
 )
 
 // --- Library ---
@@ -27,8 +27,8 @@ data class LibraryBookDto(
     val id: String = "",
     val title: String = "",
     val author: String? = null,
-    val available_copies: Int = 0,
-    val total_copies: Int = 0
+    val available_copies: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val total_copies: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0
 )
 
 @Serializable
@@ -47,7 +47,7 @@ data class InventoryItemDto(
     val id: String = "",
     val item_name: String = "",
     val category: String? = null,
-    val quantity: Int = 0,
+    val quantity: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
     val unit: String? = null
 )
 
@@ -82,7 +82,7 @@ data class TarbiyahBadgeDto(
     val id: String = "",
     val title: String = "",
     val description: String? = null,
-    val points: Int = 0
+    val points: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0
 )
 
 @Serializable

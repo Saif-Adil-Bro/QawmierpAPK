@@ -220,6 +220,19 @@ fun TeacherPortalScreen(
                 } else if (state.isLoading) {
                     item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary) }
                 }
+                state.error?.let { err ->
+                    item {
+                        Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.errorContainer).padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(err, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Button(onClick = { viewModel.loadTeacherPortal(forceRefresh = true) }) {
+                                Text(stringResource(R.string.portal_retry))
+                            }
+                        }
+                    }
+                }
 
                 val data = state.data
                 // KPI cards (2 columns, as grid-cols-2 on mobile)

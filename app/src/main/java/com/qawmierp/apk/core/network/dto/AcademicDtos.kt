@@ -16,7 +16,7 @@ data class StudentDto(
     val full_name: String = "",
     val first_name: String? = null,
     val last_name: String? = null,
-    val roll_number: String? = null,
+    val roll_number: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val student_id_code: String? = null,
     val class_id: String? = null,
     val guardian_name: String? = null,
@@ -62,7 +62,7 @@ data class BulkAttendanceRecordDto(
 
 @Serializable
 data class BulkAttendanceResultDto(
-    val savedCount: Int = 0,
+    val savedCount: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
     val date: String = "",
     val records: List<AttendanceDto> = emptyList()
 )
@@ -82,10 +82,10 @@ data class HifzLogDto(
     val sabak: String? = null,
     val sabqi: String? = null,
     val manzil: String? = null,
-    val sabak_para: Int? = null,
-    val sabak_page: Int? = null,
-    val saboki_para: Int? = null,
-    val amukhta_para: Int? = null,
+    val sabak_para: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val sabak_page: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val saboki_para: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val amukhta_para: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val status: String? = null,
     val remarks: String? = null,
     val notes: String? = null
@@ -129,8 +129,9 @@ data class KitabLogDto(
     val date: String = "",
     val log_date: String? = null,
     val kitab_name: String? = null,
-    val page_from: Int? = null,
-    val page_to: Int? = null,
+    // Web stores these as free text (e.g. "মদ্দে লাযীম"), not only page numbers.
+    val page_from: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val page_to: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val performance_rating: String? = null,
     val remarks: String? = null,
     val notes: String? = null

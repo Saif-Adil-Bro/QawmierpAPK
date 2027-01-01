@@ -5,39 +5,39 @@ import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class StudentPortalDto(
-    val students: List<StudentDto> = emptyList(),
+    val students: @Serializable(with = StudentListSerializer::class) List<StudentDto> = emptyList(),
     val active_student: StudentDto? = null,
-    val attendance: List<AttendanceDto> = emptyList(),
+    val attendance: @Serializable(with = AttendanceListSerializer::class) List<AttendanceDto> = emptyList(),
     /** Payment rows (amount = total_amount_received) — NOT invoices. */
-    val fees: List<StudentFeeDto> = emptyList(),
-    val fee_invoices: List<FeeInvoiceDto> = emptyList(),
-    val total_paid: Double = 0.0,
-    val total_due: Double = 0.0,
-    val exam_results: List<ExamResultSummaryDto> = emptyList(),
-    val hifz_logs: List<HifzLogDto> = emptyList(),
-    val kitab_logs: List<KitabLogDto> = emptyList(),
-    val routines: List<RoutineDto> = emptyList(),
-    val assignments: List<AssignmentDto> = emptyList(),
-    val holidays: List<AcademicHolidayDto> = emptyList(),
-    val notices: List<NoticeDto> = emptyList()
+    val fees: @Serializable(with = StudentFeeListSerializer::class) List<StudentFeeDto> = emptyList(),
+    val fee_invoices: @Serializable(with = FeeInvoiceListSerializer::class) List<FeeInvoiceDto> = emptyList(),
+    val total_paid: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
+    val total_due: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 0.0,
+    val exam_results: @Serializable(with = ExamResultSummaryListSerializer::class) List<ExamResultSummaryDto> = emptyList(),
+    val hifz_logs: @Serializable(with = HifzLogListSerializer::class) List<HifzLogDto> = emptyList(),
+    val kitab_logs: @Serializable(with = KitabLogListSerializer::class) List<KitabLogDto> = emptyList(),
+    val routines: @Serializable(with = RoutineListSerializer::class) List<RoutineDto> = emptyList(),
+    val assignments: @Serializable(with = AssignmentListSerializer::class) List<AssignmentDto> = emptyList(),
+    val holidays: @Serializable(with = AcademicHolidayListSerializer::class) List<AcademicHolidayDto> = emptyList(),
+    val notices: @Serializable(with = NoticeListSerializer::class) List<NoticeDto> = emptyList()
 )
 
 @Serializable
 data class TeacherPortalDto(
     val teacher: TeacherDto? = null,
-    val students: List<StudentDto> = emptyList(),
-    val assigned_subjects: List<SubjectSummaryDto> = emptyList(),
-    val routines: List<RoutineDto> = emptyList(),
-    val classes: List<ClassDto> = emptyList(),
-    val attendance: List<AttendanceDto> = emptyList(),
-    val hifz_logs: List<HifzLogDto> = emptyList(),
-    val kitab_logs: List<KitabLogDto> = emptyList(),
-    val notices: List<NoticeDto> = emptyList(),
+    val students: @Serializable(with = StudentListSerializer::class) List<StudentDto> = emptyList(),
+    val assigned_subjects: @Serializable(with = SubjectSummaryListSerializer::class) List<SubjectSummaryDto> = emptyList(),
+    val routines: @Serializable(with = RoutineListSerializer::class) List<RoutineDto> = emptyList(),
+    val classes: @Serializable(with = ClassListSerializer::class) List<ClassDto> = emptyList(),
+    val attendance: @Serializable(with = AttendanceListSerializer::class) List<AttendanceDto> = emptyList(),
+    val hifz_logs: @Serializable(with = HifzLogListSerializer::class) List<HifzLogDto> = emptyList(),
+    val kitab_logs: @Serializable(with = KitabLogListSerializer::class) List<KitabLogDto> = emptyList(),
+    val notices: @Serializable(with = NoticeListSerializer::class) List<NoticeDto> = emptyList(),
     // Shapes not pinned by contract fixtures yet — keep raw so a shape
     // change cannot break the whole portal parse.
     val exams: List<JsonElement> = emptyList(),
-    val holidays: List<AcademicHolidayDto> = emptyList(),
-    val assignments: List<AssignmentDto> = emptyList(),
+    val holidays: @Serializable(with = AcademicHolidayListSerializer::class) List<AcademicHolidayDto> = emptyList(),
+    val assignments: @Serializable(with = AssignmentListSerializer::class) List<AssignmentDto> = emptyList(),
     val in_charge_classes: List<JsonElement> = emptyList(),
     val exam_results: List<JsonElement> = emptyList(),
     val exam_subjects: List<JsonElement> = emptyList()
@@ -48,8 +48,8 @@ data class ExamResultSummaryDto(
     val id: String = "",
     val exam_name: String? = null,
     val subject_name: String? = null,
-    val marks_obtained: Double? = null,
-    val total_marks: Double? = null,
+    val marks_obtained: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
+    val total_marks: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
     val grade: String? = null
 )
 
@@ -89,7 +89,7 @@ data class AssignmentDto(
     val class_name: String? = null,
     val student_id: String? = null,
     val student_name: String? = null,
-    val student_roll: String? = null,
+    val student_roll: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val subject_id: String? = null,
     val subject_name: String? = null,
     val description: String? = null,
@@ -97,8 +97,8 @@ data class AssignmentDto(
     val due_date: String? = null,
     val teacher_name: String? = null,
     val status: String? = null,
-    val page_from: String? = null,
-    val page_to: String? = null,
+    val page_from: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val page_to: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val notes: String? = null
 )
 
@@ -110,7 +110,7 @@ data class AcademicHolidayDto(
     val category: String? = null,
     val start_date: String? = null,
     val end_date: String? = null,
-    val total_days: Int? = null,
+    val total_days: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
     val reopen_date: String? = null,
     val reopen_time: String? = null,
     val description: String? = null
