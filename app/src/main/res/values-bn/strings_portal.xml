@@ -185,12 +185,11 @@
     <string name="portal_session">সেশন</string>
     <string name="portal_father_name">পিতা</string>
     <string name="portal_mother_name">মাতা</string>
-    <string name="portal_guardian">অভিভাবক</string>
     <string name="portal_guardian_phone">অভিভাবকের ফোন</string>
     <string name="portal_address">ঠিকানা</string>
     <string name="portal_residential_status">আবাসিক অবস্থা</string>
     <string name="portal_previous_madrasa">পূর্বের মাদ্রাসা</string>
-    <string name="portal_student_id">শিক্ষার্থী আইডি</string>
+    <string name="portal_student_id_label">শিক্ষার্থী আইডি</string>
     <string name="portal_roll">রোল</string>
     <string name="portal_jamaat">জামাত</string>
     <string name="portal_no_info">তথ্য নেই</string>

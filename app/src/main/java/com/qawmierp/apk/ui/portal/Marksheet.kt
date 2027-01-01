@@ -337,7 +337,7 @@ private fun MarksheetPreview(data: MarksheetData) {
                             toBanglaNumber(it)
                     },
                     data.student?.displayId?.let {
-                        stringResource(R.string.portal_student_id) + ": " +
+                        stringResource(R.string.portal_student_id_label) + ": " +
                             toBanglaNumber(it)
                     }
                 ).joinToString(" • ")
@@ -676,7 +676,7 @@ suspend fun renderMarksheetBitmap(
             context.getString(R.string.portal_roll) + ": " + toBanglaNumber(it)
         },
         data.student?.displayId?.let {
-            context.getString(R.string.portal_student_id) + ": " +
+            context.getString(R.string.portal_student_id_label) + ": " +
                 toBanglaNumber(it)
         }
     ).joinToString(" • ")
