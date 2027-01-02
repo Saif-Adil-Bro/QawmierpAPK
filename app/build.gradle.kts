@@ -83,6 +83,10 @@ android {
         }
     }
 
+    androidResources {
+        noCompress += "tflite"
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -153,6 +157,9 @@ dependencies {
     implementation(libs.camerax.view)
     // On-device face detection + landmarks (bundled model, fully offline)
     implementation(libs.mlkit.face.detection)
+    // On-device MobileFaceNet embedding (bundled .tflite, fully offline)
+    implementation(libs.litert)
+    implementation(libs.androidx.exifinterface)
     implementation(libs.kotlinx.coroutines.android)
 
     // Unit Testing

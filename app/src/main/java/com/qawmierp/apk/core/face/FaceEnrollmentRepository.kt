@@ -2,6 +2,8 @@ package com.qawmierp.apk.core.face
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import androidx.exifinterface.media.ExifInterface
 import com.qawmierp.apk.core.network.dto.StudentDto
 import com.qawmierp.apk.core.storage.FaceEmbeddingDao
 import com.qawmierp.apk.core.storage.FaceEmbeddingEntity
@@ -11,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.ByteArrayInputStream
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
@@ -56,9 +59,10 @@ class FaceEnrollmentRepository @Inject constructor(
         for (s in students) {
             val url = s.photo_url?.trim().orEmpty()
             if (s.id.isBlank() || url.isEmpty()) { noPhoto++; continue }
+            val profileHash = profileSourceHash(url)
             val has = existing.any {
                 it.studentId == s.id && it.source == SOURCE_PROFILE &&
-                    it.sourceHash == url && it.engineVersion == engine.engineVersion
+                    it.sourceHash == profileHash && it.engineVersion == engine.engineVersion
             }
             if (has) { already++; continue }
             val bmp = downloadBitmap(url)
@@ -67,7 +71,7 @@ class FaceEnrollmentRepository @Inject constructor(
             bmp.recycle()
             if (res is FaceExtraction.Ok) {
                 dao.deleteForStudentSource(scope, s.id, SOURCE_PROFILE)
-                dao.insert(newEntity(scope, s.id, SOURCE_PROFILE, url, res.embedding))
+                dao.insert(newEntity(scope, s.id, SOURCE_PROFILE, profileHash, res.embedding))
                 enrolled++
             } else {
                 noFace++
@@ -116,9 +120,50 @@ class FaceEnrollmentRepository @Inject constructor(
                 var sample = 1
                 while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) sample *= 2
                 val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+                val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+                    ?: return@use null
+                applyExifOrientation(bytes, decoded)
             }
         }.getOrNull()
+    }
+
+    /**
+     * BitmapFactory does not apply EXIF orientation. Phone profile photos
+     * are commonly stored sideways with an orientation tag; without this
+     * correction ML Kit sees a rotated face and enrollment is wrong or
+     * fails. Unsupported/corrupt EXIF leaves the decoded bitmap unchanged.
+     */
+    private fun applyExifOrientation(bytes: ByteArray, bitmap: Bitmap): Bitmap {
+        val orientation = runCatching {
+            ByteArrayInputStream(bytes).use { input ->
+                ExifInterface(input).getAttributeInt(
+                    ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL
+                )
+            }
+        }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postRotate(90f)
+                matrix.postScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postRotate(90f)
+                matrix.postScale(1f, -1f)
+            }
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            else -> return bitmap
+        }
+        return runCatching {
+            val corrected = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+            if (corrected !== bitmap) bitmap.recycle()
+            corrected
+        }.getOrDefault(bitmap)
     }
 
     companion object {
@@ -126,5 +171,9 @@ class FaceEnrollmentRepository @Inject constructor(
         const val SOURCE_CAMERA = "camera"
         const val MAX_CAMERA_SAMPLES = 3
         private const val MAX_PHOTO_BYTES = 8L * 1024 * 1024
+
+        // Versioned so profile templates enrolled before EXIF correction
+        // are refreshed once, without discarding camera samples.
+        private fun profileSourceHash(url: String): String = "$url|exif1"
     }
 }

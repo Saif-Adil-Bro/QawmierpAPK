@@ -1,11 +1,15 @@
 package com.qawmierp.apk.ui.portal
 
 import android.content.Context
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,6 +29,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,13 +47,13 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
 import com.qawmierp.apk.R
-import com.qawmierp.apk.core.face.ConsecutiveMatchTracker
 import com.qawmierp.apk.core.face.FaceEnrollmentRepository
 import com.qawmierp.apk.core.face.FaceExtraction
 import com.qawmierp.apk.core.face.FaceMatcher
 import com.qawmierp.apk.core.face.FaceReject
 import com.qawmierp.apk.core.face.FaceTemplate
 import com.qawmierp.apk.core.face.OnDeviceFaceEngine
+import com.qawmierp.apk.core.face.ConsecutiveMatchTracker
 import com.qawmierp.apk.core.face.TeacherRosterSource
 import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
@@ -78,6 +84,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -132,11 +139,18 @@ data class FaceScanUiState(
     val syncMessage: String? = null,
     val hint: FaceHint = FaceHint.IDLE,
     val hintDetail: String? = null,
+    val liveBestName: String? = null,
+    val liveBestScorePct: Int? = null,
+    val liveRunnerUpName: String? = null,
+    val liveRunnerUpScorePct: Int? = null,
     val isSubmitting: Boolean = false,
     val lastResult: FaceScanResultUi? = null,
     val error: String? = null,
     val history: List<FaceScanResultUi> = emptyList(),
-    val markedTick: Int = 0
+    val markedTick: Int = 0,
+    val availableClasses: List<String> = emptyList(),
+    val selectedClass: String? = null,
+    val todayMarkedCount: Int = 0
 )
 
 @HiltViewModel
@@ -162,6 +176,19 @@ class FaceScanViewModel @Inject constructor(
     private val today: String get() = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
     init {
+        // Live Room sync: enrollment done on the enroll screen is picked up
+        // immediately on return, with no manual reload.
+        viewModelScope.launch {
+            faceRepo.enrolledFlow().collect { entities ->
+                templates = entities
+                    .filter { it.engineVersion == engine.engineVersion }
+                    .mapNotNull { e ->
+                        com.qawmierp.apk.core.face.FaceEmbeddingCodec.decode(e.vectorJson)
+                            ?.let { FaceTemplate(e.studentId, it, e.engineVersion) }
+                    }
+                updateCounts()
+            }
+        }
         viewModelScope.launch {
             roster.cached()?.let { applyRoster(it.students, it.attendance) }
             refreshTemplates()
@@ -181,13 +208,46 @@ class FaceScanViewModel @Inject constructor(
         val t = today
         todayMarked = attendance.filter { it.date.startsWith(t) && it.student_id in ownIds }
             .map { it.student_id }.toSet()
-        _state.update { it.copy(students = students) }
+        val classes = students.mapNotNull { it.displayClassName?.trim()?.takeIf { c -> c.isNotEmpty() } }
+            .distinct().sorted()
+        _state.update {
+            it.copy(
+                students = students,
+                availableClasses = classes,
+                selectedClass = it.selectedClass?.takeIf { c -> c in classes }
+            )
+        }
+        updateCounts()
+    }
+
+    /** Own-class ids narrowed to the selected jamat (isolation preserved). */
+    private fun scopedOwnIds(): Set<String> {
+        val selected = _state.value.selectedClass ?: return ownIds
+        return _state.value.students
+            .filter { it.displayClassName?.trim() == selected }
+            .map { it.id }.filter { it.isNotBlank() }.toSet()
+    }
+
+    private fun updateCounts() {
+        val scoped = scopedOwnIds()
+        val enrolled = templates.map { it.studentId }.toSet()
+        _state.update {
+            it.copy(
+                enrolledCount = scoped.count { id -> id in enrolled },
+                todayMarkedCount = scoped.count { id -> id in todayMarked }
+            )
+        }
+    }
+
+    fun selectClass(className: String?) {
+        _state.update { it.copy(selectedClass = className) }
+        tracker.reset()
+        updateCounts()
     }
 
     private suspend fun refreshTemplates() {
         templates = faceRepo.templates()
-        val enrolled = templates.map { it.studentId }.toSet()
-        _state.update { it.copy(enrolledCount = ownIds.count { id -> id in enrolled }) }
+        updateCounts()
         tracker.reset()
     }
 
@@ -246,22 +306,65 @@ class FaceScanViewModel @Inject constructor(
                 setHint(r.reason.toHint())
             }
             is FaceExtraction.Ok -> {
-                val match = FaceMatcher.match(r.embedding, engine.engineVersion, tpl, ownIds)
-                if (match == null) {
+                val ranking = FaceMatcher.rank(
+                    probe = r.embedding,
+                    engineVersion = engine.engineVersion,
+                    templates = tpl,
+                    ownStudentIds = scopedOwnIds()
+                )
+                if (ranking == null) {
                     tracker.onFrame(null, now)
-                    setHint(FaceHint.UNKNOWN)
+                    setHint(FaceHint.NO_TEMPLATES)
                     return
                 }
-                val student = _state.value.students.firstOrNull { it.id == match.studentId }
-                setHint(FaceHint.MATCHING, student?.displayName)
+                val studentsById = _state.value.students.associateBy { it.id }
+                val bestStudent = studentsById[ranking.bestStudentId]
+                val runnerUpStudent = ranking.runnerUpStudentId?.let { studentsById[it] }
+                val match = ranking.acceptedMatch()
+                if (match == null) {
+                    tracker.onFrame(null, now)
+                    setHint(
+                        hint = FaceHint.UNKNOWN,
+                        liveBestName = bestStudent?.displayName ?: ranking.bestStudentId,
+                        liveBestScorePct = scorePct(ranking.bestScore),
+                        liveRunnerUpName = runnerUpStudent?.displayName ?: ranking.runnerUpStudentId,
+                        liveRunnerUpScorePct = ranking.runnerUpStudentId?.let { scorePct(ranking.runnerUpScore) }
+                    )
+                    return
+                }
+                setHint(
+                    hint = FaceHint.MATCHING,
+                    detail = bestStudent?.displayName,
+                    liveBestName = bestStudent?.displayName ?: ranking.bestStudentId,
+                    liveBestScorePct = scorePct(ranking.bestScore),
+                    liveRunnerUpName = runnerUpStudent?.displayName ?: ranking.runnerUpStudentId,
+                    liveRunnerUpScorePct = ranking.runnerUpStudentId?.let { scorePct(ranking.runnerUpScore) }
+                )
                 val confirmed = tracker.onFrame(match.studentId, now)
-                if (confirmed != null && student != null) submit(student, match.score)
+                if (confirmed != null && bestStudent != null) submit(bestStudent, match.score)
             }
         }
     }
 
-    private fun setHint(h: FaceHint, detail: String? = null) =
-        _state.update { it.copy(hint = h, hintDetail = detail) }
+    private fun setHint(
+        hint: FaceHint,
+        detail: String? = null,
+        liveBestName: String? = null,
+        liveBestScorePct: Int? = null,
+        liveRunnerUpName: String? = null,
+        liveRunnerUpScorePct: Int? = null
+    ) = _state.update {
+        it.copy(
+            hint = hint,
+            hintDetail = detail,
+            liveBestName = liveBestName,
+            liveBestScorePct = liveBestScorePct,
+            liveRunnerUpName = liveRunnerUpName,
+            liveRunnerUpScorePct = liveRunnerUpScorePct
+        )
+    }
+
+    private fun scorePct(score: Float): Int = kotlin.math.round(score * 100f).toInt()
 
     private suspend fun submit(student: StudentDto, score: Float) {
         _state.update { it.copy(isSubmitting = true, error = null) }
@@ -286,6 +389,7 @@ class FaceScanViewModel @Inject constructor(
                     scannedAt = nowTime
                 )
                 if (!d.already_marked) todayMarked = todayMarked + student.id
+                updateCounts()
                 _state.update {
                     it.copy(
                         isSubmitting = false, lastResult = item, error = null,
@@ -307,6 +411,7 @@ class FaceScanViewModel @Inject constructor(
                         )
                         enqueueSync()
                         todayMarked = todayMarked + student.id
+                        updateCounts()
                     }
                     val item = FaceScanResultUi(
                         id = "${student.id}_${System.currentTimeMillis()}",
@@ -323,7 +428,8 @@ class FaceScanViewModel @Inject constructor(
                     _state.update {
                         it.copy(
                             isSubmitting = false, lastResult = item, error = null,
-                            history = (listOf(item) + it.history).take(20)
+                            history = (listOf(item) + it.history).take(20),
+                            markedTick = if (already) it.markedTick else it.markedTick + 1
                         )
                     }
                 } else {
@@ -358,20 +464,38 @@ private fun faceStatusLabel(status: String): String = when (status.trim().lowerc
 }
 
 /** Face-scan half of the scan-hajira screen (QR half stays untouched). */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FaceScanSection(
     hasCameraPermission: Boolean,
     onRequestPermission: () -> Unit,
     onAttendanceMarked: () -> Unit,
     onOpenEnroll: () -> Unit,
+    paused: Boolean = false,
+    torchEnabled: Boolean = false,
+    onFlashAvailable: (Boolean) -> Unit = {},
     viewModel: FaceScanViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var useFront by remember { mutableStateOf(false) }
     var cameraFailed by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
+    var bannerResult by remember { mutableStateOf<FaceScanResultUi?>(null) }
+    var lastMarkedAt by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(state.markedTick) {
-        if (state.markedTick > 0) onAttendanceMarked()
+        if (state.markedTick > 0) {
+            onAttendanceMarked()
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            runCatching {
+                ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80)
+                    .startTone(ToneGenerator.TONE_PROP_ACK, 150)
+            }
+            bannerResult = state.lastResult
+            lastMarkedAt = SystemClock.elapsedRealtime()
+            delay(2_500L)
+            bannerResult = null
+        }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -385,7 +509,11 @@ fun FaceScanSection(
                     Text(
                         stringResource(
                             R.string.teacher_face_enrolled_count,
-                            state.enrolledCount.toString(), state.students.size.toString()
+                            state.enrolledCount.toString(),
+                            state.students.count {
+                                state.selectedClass == null ||
+                                    it.displayClassName?.trim() == state.selectedClass
+                            }.toString()
                         ),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
@@ -415,6 +543,45 @@ fun FaceScanSection(
             }
         }
 
+        if (state.availableClasses.size > 1) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = state.selectedClass == null,
+                    onClick = { viewModel.selectClass(null) },
+                    label = { Text(stringResource(R.string.teacher_face_all_classes)) }
+                )
+                state.availableClasses.forEach { className ->
+                    FilterChip(
+                        selected = state.selectedClass == className,
+                        onClick = { viewModel.selectClass(className) },
+                        label = { Text(className) }
+                    )
+                }
+            }
+        }
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = MaterialTheme.colorScheme.primaryContainer
+        ) {
+            Text(
+                stringResource(
+                    R.string.teacher_face_today_progress,
+                    state.todayMarkedCount.toString(),
+                    state.students.count {
+                        state.selectedClass == null ||
+                            it.displayClassName?.trim() == state.selectedClass
+                    }.toString()
+                ),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
+
         if (hasCameraPermission) {
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -425,16 +592,29 @@ fun FaceScanSection(
                 Box(Modifier.fillMaxSize()) {
                     FaceCameraView(
                         useFront = useFront,
-                        paused = state.isSubmitting,
+                        paused = paused || state.isSubmitting,
                         modifier = Modifier.fillMaxSize(),
+                        torchEnabled = torchEnabled,
+                        onFlashAvailable = onFlashAvailable,
                         onFrame = viewModel::onFrame,
                         onCameraError = { cameraFailed = true }
                     )
+                    val recentMatch = bannerResult != null &&
+                        SystemClock.elapsedRealtime() - lastMarkedAt < 2_000L
+                    val ovalColor = when {
+                        recentMatch -> QawmiPalette.Brand400
+                        state.hint == FaceHint.MATCHING -> Color(0xFF22D3EE)
+                        state.hint in listOf(
+                            FaceHint.TOO_SMALL, FaceHint.POSE, FaceHint.MULTIPLE,
+                            FaceHint.NO_LANDMARKS, FaceHint.UNKNOWN
+                        ) -> Color(0xFFFBBF24)
+                        else -> Color.White.copy(alpha = 0.65f)
+                    }
                     Canvas(Modifier.fillMaxSize()) {
                         val w = size.width * 0.56f
                         val h = size.height * 0.72f
                         drawRoundRect(
-                            color = QawmiPalette.Brand400,
+                            color = ovalColor,
                             topLeft = Offset((size.width - w) / 2f, (size.height - h) / 2f - 8.dp.toPx()),
                             size = Size(w, h),
                             cornerRadius = CornerRadius(w / 2f, w / 2f),
@@ -451,18 +631,75 @@ fun FaceScanSection(
                             tint = Color.White
                         )
                     }
-                    Text(
-                        text = if (cameraFailed) stringResource(R.string.teacher_scan_camera_unavailable)
-                        else faceHintText(state.hint, state.hintDetail),
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
+                    bannerResult?.let { r ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color.Black.copy(alpha = 0.72f),
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 84.dp, start = 16.dp, end = 16.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                PersonAvatar(name = r.studentName, photoUrl = r.photoUrl, size = 40.dp)
+                                Text(
+                                    r.studentName,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                QawmiBadge(
+                                    text = faceStatusLabel(r.status),
+                                    tint = if (r.alreadyMarked || r.offlineQueued) QawmiTint.Amber
+                                    else QawmiTint.Emerald
+                                )
+                            }
+                        }
+                    }
+                    Column(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .background(Color.Black.copy(alpha = 0.55f))
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
-                    )
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = if (cameraFailed) stringResource(R.string.teacher_scan_camera_unavailable)
+                            else faceHintText(state.hint, state.hintDetail),
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        if (!cameraFailed && state.liveBestName != null && state.liveBestScorePct != null) {
+                            Text(
+                                text = stringResource(
+                                    R.string.teacher_face_live_best,
+                                    state.liveBestName!!,
+                                    state.liveBestScorePct!!.toString()
+                                ),
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        if (!cameraFailed && state.liveRunnerUpName != null && state.liveRunnerUpScorePct != null) {
+                            Text(
+                                text = stringResource(
+                                    R.string.teacher_face_live_runner_up,
+                                    state.liveRunnerUpName!!,
+                                    state.liveRunnerUpScorePct!!.toString()
+                                ),
+                                color = Color.White.copy(alpha = 0.82f),
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
                 }
             }
         } else {

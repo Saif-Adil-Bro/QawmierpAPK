@@ -346,14 +346,14 @@ fun TeacherScanAttendanceScreen(
                 subtitle = stringResource(R.string.teacher_scan_hajira_subtitle),
                 onBack = onBack,
                 actions = {
-                    if (mode == ScanMode.QR && hasCameraPermission && hasFlash) {
+                    if (hasCameraPermission && hasFlash) {
                         QawmiHeaderIconButton(
                             icon = if (torchEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff,
                             contentDescription = stringResource(R.string.teacher_scan_toggle_flash),
                             onClick = { torchEnabled = !torchEnabled }
                         )
                     }
-                    if (mode == ScanMode.QR && hasCameraPermission) {
+                    if (hasCameraPermission) {
                         QawmiHeaderIconButton(
                             icon = if (scannerPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
                             contentDescription = stringResource(
@@ -652,7 +652,10 @@ fun TeacherScanAttendanceScreen(
                         hasCameraPermission = hasCameraPermission,
                         onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
                         onAttendanceMarked = onAttendanceMarked,
-                        onOpenEnroll = onOpenFaceEnroll
+                        onOpenEnroll = onOpenFaceEnroll,
+                        paused = scannerPaused,
+                        torchEnabled = torchEnabled,
+                        onFlashAvailable = { hasFlash = it }
                     )
                 }
             }

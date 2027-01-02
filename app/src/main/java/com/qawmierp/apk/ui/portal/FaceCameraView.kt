@@ -2,6 +2,7 @@ package com.qawmierp.apk.ui.portal
 
 import android.graphics.Bitmap
 import android.view.ViewGroup
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
@@ -9,6 +10,9 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -31,6 +35,8 @@ fun FaceCameraView(
     useFront: Boolean,
     paused: Boolean,
     modifier: Modifier = Modifier,
+    torchEnabled: Boolean = false,
+    onFlashAvailable: (Boolean) -> Unit = {},
     onFrame: (Bitmap) -> Unit,
     onCameraError: () -> Unit = {}
 ) {
@@ -40,6 +46,15 @@ fun FaceCameraView(
     val latestPaused by rememberUpdatedState(paused)
     val latestOnFrame by rememberUpdatedState(onFrame)
     val latestOnError by rememberUpdatedState(onCameraError)
+    val latestOnFlashAvailable by rememberUpdatedState(onFlashAvailable)
+    var camera by remember { mutableStateOf<Camera?>(null) }
+
+    LaunchedEffect(camera, torchEnabled, useFront) {
+        val cam = camera ?: return@LaunchedEffect
+        if (!useFront && cam.cameraInfo.hasFlashUnit()) {
+            runCatching { cam.cameraControl.enableTorch(torchEnabled) }
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -72,19 +87,21 @@ fun FaceCameraView(
                         analysis.setAnalyzer(executor) { proxy ->
                             try {
                                 if (!latestPaused) {
-                                    OnDeviceFaceEngine.bitmapFromProxy(proxy)?.let { latestOnFrame(it) }
+                                    OnDeviceFaceEngine.bitmapFromProxy(proxy, mirrorHorizontal = useFront)?.let { latestOnFrame(it) }
                                 }
                             } finally {
                                 proxy.close()
                             }
                         }
                         provider.unbindAll()
-                        provider.bindToLifecycle(
+                        val bound = provider.bindToLifecycle(
                             lifecycleOwner,
                             if (useFront) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA,
                             preview,
                             analysis
                         )
+                        camera = bound
+                        latestOnFlashAvailable(!useFront && bound.cameraInfo.hasFlashUnit())
                     }.onFailure { latestOnError() }
                 }, ContextCompat.getMainExecutor(ctx))
                 previewView

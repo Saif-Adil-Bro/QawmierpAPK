@@ -105,6 +105,8 @@
     <string name="teacher_face_hint_unknown">Not recognised in your class</string>
     <string name="teacher_face_hint_no_templates">No faces enrolled yet. Sync photos or enroll first.</string>
     <string name="teacher_face_hint_matching">Verifying… %1$s</string>
+    <string name="teacher_face_live_best">Closest: %1$s • %2$s%%</string>
+    <string name="teacher_face_live_runner_up">Next: %1$s • %2$s%%</string>
     <string name="teacher_face_flip_camera">Flip camera</string>
     <string name="teacher_face_camera_permission_desc">Camera permission is needed to scan faces.</string>
     <string name="teacher_face_confidence">Match confidence %1$s%%</string>
@@ -123,4 +125,8 @@
     <string name="teacher_face_clear">Remove</string>
     <string name="teacher_face_no_students">No students found</string>
     <string name="teacher_face_capturing_for">Enrolling: %1$s</string>
+    <string name="teacher_face_all_classes">All classes</string>
+    <string name="teacher_face_today_progress">Marked today: %1$s of %2$s</string>
+    <string name="teacher_face_auto_capturing">Hold still — capturing automatically (%1$s/%2$s)</string>
+    <string name="teacher_face_enroll_done">Face enrolled successfully</string>
 </resources>

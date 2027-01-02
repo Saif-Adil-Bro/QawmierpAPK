@@ -7,6 +7,8 @@ import android.graphics.Bitmap
 import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +19,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +51,7 @@ import com.qawmierp.apk.ui.components.QawmiPrimaryButton
 import com.qawmierp.apk.ui.components.QawmiSecondaryButton
 import com.qawmierp.apk.ui.components.QawmiTint
 import com.qawmierp.apk.ui.components.QawmiTopBar
+import com.qawmierp.apk.ui.theme.QawmiPalette
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +59,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -63,6 +74,9 @@ data class FaceEnrollUiState(
     val hint: FaceHint = FaceHint.IDLE,
     val hintDetail: String? = null,
     val savedSamples: Int = 0,
+    val autoCapture: Boolean = false,
+    val enrollDone: Boolean = false,
+    val captureTick: Int = 0,
     val syncing: Boolean = false,
     val syncSummary: ProfilePhotoSyncSummary? = null
 )
@@ -79,6 +93,7 @@ class FaceEnrollViewModel @Inject constructor(
 
     private val wantCapture = AtomicBoolean(false)
     private val busy = AtomicBoolean(false)
+    @Volatile private var lastCaptureAtMs: Long = 0L
 
     init {
         loadRoster()
@@ -127,14 +142,20 @@ class FaceEnrollViewModel @Inject constructor(
 
     fun startCapture(studentId: String) {
         wantCapture.set(false)
+        lastCaptureAtMs = 0L
         _state.update {
-            it.copy(capturingId = studentId, hint = FaceHint.IDLE, hintDetail = null, savedSamples = it.cameraCount[studentId] ?: 0)
+            it.copy(
+                capturingId = studentId, hint = FaceHint.IDLE, hintDetail = null,
+                savedSamples = 0, autoCapture = true, enrollDone = false
+            )
         }
     }
 
     fun stopCapture() {
         wantCapture.set(false)
-        _state.update { it.copy(capturingId = null, hint = FaceHint.IDLE, hintDetail = null) }
+        _state.update {
+            it.copy(capturingId = null, hint = FaceHint.IDLE, hintDetail = null, autoCapture = false, enrollDone = false)
+        }
     }
 
     fun requestCapture() {
@@ -147,8 +168,13 @@ class FaceEnrollViewModel @Inject constructor(
 
     /** Called from the camera analyzer thread; this function owns (recycles) [bmp]. */
     fun onFrame(bmp: Bitmap) {
-        val id = _state.value.capturingId
-        if (id == null || !wantCapture.get() || !busy.compareAndSet(false, true)) {
+        val st = _state.value
+        val id = st.capturingId
+        val now = SystemClock.elapsedRealtime()
+        val autoDue = st.autoCapture && !st.enrollDone && now - lastCaptureAtMs >= AUTO_CAPTURE_GAP_MS
+        if (id == null || (!wantCapture.get() && !st.autoCapture) || st.enrollDone ||
+            !busy.compareAndSet(false, true)
+        ) {
             bmp.recycle()
             return
         }
@@ -158,9 +184,26 @@ class FaceEnrollViewModel @Inject constructor(
                     is FaceExtraction.Rejected ->
                         _state.update { it.copy(hint = r.reason.toHint(), hintDetail = null) }
                     is FaceExtraction.Ok -> {
+                        if (!wantCapture.get() && !autoDue) {
+                            _state.update { it.copy(hint = FaceHint.MATCHING, hintDetail = null) }
+                            return@launch
+                        }
                         wantCapture.set(false)
-                        val n = repo.saveCameraSample(id, r.embedding)
-                        _state.update { it.copy(hint = FaceHint.IDLE, hintDetail = null, savedSamples = n) }
+                        lastCaptureAtMs = SystemClock.elapsedRealtime()
+                        repo.saveCameraSample(id, r.embedding)
+                        val saved = _state.value.savedSamples + 1
+                        val done = saved >= FaceEnrollmentRepository.MAX_CAMERA_SAMPLES
+                        _state.update {
+                            it.copy(
+                                hint = FaceHint.IDLE, hintDetail = null, savedSamples = saved,
+                                autoCapture = !done, enrollDone = done,
+                                captureTick = it.captureTick + 1
+                            )
+                        }
+                        if (done) {
+                            delay(800L)
+                            if (_state.value.capturingId == id) stopCapture()
+                        }
                     }
                 }
             } finally {
@@ -169,8 +212,13 @@ class FaceEnrollViewModel @Inject constructor(
             }
         }
     }
+
+    private companion object {
+        const val AUTO_CAPTURE_GAP_MS = 900L
+    }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TeacherFaceEnrollScreen(
     onBack: () -> Unit,
@@ -198,6 +246,10 @@ fun TeacherFaceEnrollScreen(
         }
     }
     val capturing = state.students.firstOrNull { it.id == state.capturingId }
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(state.captureTick) {
+        if (state.captureTick > 0) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
 
     Scaffold(
         topBar = {
@@ -234,78 +286,6 @@ fun TeacherFaceEnrollScreen(
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (capturing != null) {
-                item {
-                    QawmiCard {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                AppStrings.get(R.string.teacher_face_capturing_for, capturing.full_name),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            if (!hasCamera) {
-                                Text(
-                                    stringResource(R.string.teacher_face_camera_permission_desc),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                QawmiPrimaryButton(
-                                    text = stringResource(R.string.teacher_scan_allow_camera),
-                                    onClick = { launcher.launch(Manifest.permission.CAMERA) }
-                                )
-                            } else if (cameraFailed) {
-                                Text(
-                                    stringResource(R.string.teacher_scan_camera_unavailable),
-                                    color = MaterialTheme.colorScheme.error,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            } else {
-                                Surface(
-                                    shape = RoundedCornerShape(16.dp),
-                                    modifier = Modifier.fillMaxWidth().height(300.dp)
-                                ) {
-                                    FaceCameraView(
-                                        useFront = useFront,
-                                        paused = false,
-                                        modifier = Modifier.fillMaxSize(),
-                                        onFrame = viewModel::onFrame,
-                                        onCameraError = { cameraFailed = true }
-                                    )
-                                }
-                                Text(
-                                    faceHintText(state.hint, state.hintDetail),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    AppStrings.get(
-                                        R.string.teacher_face_samples_saved,
-                                        state.savedSamples,
-                                        FaceEnrollmentRepository.MAX_CAMERA_SAMPLES
-                                    ),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    QawmiPrimaryButton(
-                                        text = stringResource(R.string.teacher_face_capture),
-                                        onClick = { viewModel.requestCapture() },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    QawmiSecondaryButton(
-                                        text = stringResource(R.string.teacher_face_flip_camera),
-                                        onClick = { useFront = !useFront }
-                                    )
-                                }
-                            }
-                            QawmiSecondaryButton(
-                                text = stringResource(R.string.teacher_face_stop),
-                                onClick = { viewModel.stopCapture() }
                             )
                         }
                     }
@@ -408,5 +388,144 @@ fun TeacherFaceEnrollScreen(
                 }
             }
         }
+        if (capturing != null) {
+            ModalBottomSheet(onDismissRequest = { viewModel.stopCapture() }) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        AppStrings.get(R.string.teacher_face_capturing_for, capturing.full_name),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (!hasCamera) {
+                        Text(
+                            stringResource(R.string.teacher_face_camera_permission_desc),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        QawmiPrimaryButton(
+                            text = stringResource(R.string.teacher_scan_allow_camera),
+                            onClick = { launcher.launch(Manifest.permission.CAMERA) }
+                        )
+                    } else if (cameraFailed) {
+                        Text(
+                            stringResource(R.string.teacher_scan_camera_unavailable),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color(0xFF0B1410),
+                            modifier = Modifier.fillMaxWidth().height(320.dp)
+                        ) {
+                            Box(Modifier.fillMaxSize()) {
+                                FaceCameraView(
+                                    useFront = useFront,
+                                    paused = state.enrollDone,
+                                    modifier = Modifier.fillMaxSize(),
+                                    onFrame = viewModel::onFrame,
+                                    onCameraError = { cameraFailed = true }
+                                )
+                                val ovalColor = when {
+                                    state.enrollDone -> QawmiPalette.Brand400
+                                    state.hint == FaceHint.MATCHING -> Color(0xFF22D3EE)
+                                    state.hint in listOf(
+                                        FaceHint.TOO_SMALL, FaceHint.POSE, FaceHint.MULTIPLE,
+                                        FaceHint.NO_LANDMARKS, FaceHint.UNKNOWN
+                                    ) -> Color(0xFFFBBF24)
+                                    else -> Color.White.copy(alpha = 0.65f)
+                                }
+                                Canvas(Modifier.fillMaxSize()) {
+                                    val w = size.width * 0.56f
+                                    val h = size.height * 0.72f
+                                    drawRoundRect(
+                                        color = ovalColor,
+                                        topLeft = Offset((size.width - w) / 2f, (size.height - h) / 2f - 8.dp.toPx()),
+                                        size = Size(w, h),
+                                        cornerRadius = CornerRadius(w / 2f, w / 2f),
+                                        style = Stroke(width = 3.dp.toPx())
+                                    )
+                                }
+                            }
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            repeat(FaceEnrollmentRepository.MAX_CAMERA_SAMPLES) { i ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .background(
+                                            if (i < state.savedSamples) QawmiPalette.Brand400
+                                            else MaterialTheme.colorScheme.surfaceVariant,
+                                            RoundedCornerShape(999.dp)
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "${i + 1}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (i < state.savedSamples) Color.White
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Text(
+                                AppStrings.get(
+                                    R.string.teacher_face_samples_saved,
+                                    state.savedSamples,
+                                    FaceEnrollmentRepository.MAX_CAMERA_SAMPLES
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Text(
+                            when {
+                                state.enrollDone -> stringResource(R.string.teacher_face_enroll_done)
+                                state.autoCapture -> AppStrings.get(
+                                    R.string.teacher_face_auto_capturing,
+                                    (state.savedSamples + 1).coerceAtMost(FaceEnrollmentRepository.MAX_CAMERA_SAMPLES),
+                                    FaceEnrollmentRepository.MAX_CAMERA_SAMPLES
+                                )
+                                else -> faceHintText(state.hint, state.hintDetail)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (state.enrollDone) QawmiPalette.Brand400
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (!state.enrollDone && state.hint != FaceHint.IDLE) {
+                            Text(
+                                faceHintText(state.hint, state.hintDetail),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            QawmiPrimaryButton(
+                                text = stringResource(R.string.teacher_face_capture),
+                                onClick = { viewModel.requestCapture() },
+                                modifier = Modifier.weight(1f)
+                            )
+                            QawmiSecondaryButton(
+                                text = stringResource(R.string.teacher_face_flip_camera),
+                                onClick = { useFront = !useFront }
+                            )
+                        }
+                    }
+                    QawmiSecondaryButton(
+                        text = stringResource(R.string.teacher_face_stop),
+                        onClick = { viewModel.stopCapture() }
+                    )
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+        }
+
     }
 }
