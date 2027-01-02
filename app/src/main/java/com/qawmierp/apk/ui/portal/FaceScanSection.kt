@@ -202,7 +202,7 @@ class FaceScanViewModel @Inject constructor(
                     syncing = false,
                     syncMessage = AppStrings.get(
                         R.string.teacher_face_sync_result,
-                        s.newlyEnrolled, s.alreadyEnrolled, s.noFace, s.downloadFailed
+                        s.newlyEnrolled, s.alreadyEnrolled, s.noFace, s.downloadFailed, s.noPhoto
                     )
                 )
             }
