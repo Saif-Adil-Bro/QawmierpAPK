@@ -90,8 +90,8 @@ object RoleRouter {
         Routes.TEACHER_SYLLABUS, Routes.TEACHER_MARKS, Routes.NOORANI_PROGRESS,
         Routes.TEACHER_GATE_DUTY, Routes.TEACHER_SCAN_ATTENDANCE,
         Routes.TEACHER_MARKS_SUMMARY, Routes.TEACHER_EXAM_ROUTINE,
-        Routes.TEACHER_NOTICES, Routes.MESSAGES, Routes.NOTIFICATIONS,
-        Routes.SETTINGS
+        Routes.TEACHER_NOTICES, Routes.TEACHER_FACE_ENROLL, Routes.MESSAGES,
+        Routes.NOTIFICATIONS, Routes.SETTINGS
     )
     private val adminRoutes = setOf(
         Routes.ADMIN_DASHBOARD, Routes.STUDENTS, Routes.ATTENDANCE, Routes.HIFZ_KITAB,
@@ -107,7 +107,7 @@ object RoleRouter {
         Routes.TEACHER_LEAVE, Routes.TEACHER_ROUTINE, Routes.TEACHER_ASSIGNMENTS,
         Routes.TEACHER_SYLLABUS, Routes.TEACHER_MARKS, Routes.TEACHER_GATE_DUTY,
         Routes.TEACHER_SCAN_ATTENDANCE, Routes.TEACHER_MARKS_SUMMARY,
-        Routes.TEACHER_EXAM_ROUTINE, Routes.TEACHER_NOTICES
+        Routes.TEACHER_EXAM_ROUTINE, Routes.TEACHER_NOTICES, Routes.TEACHER_FACE_ENROLL
     )
     private val publicRoutes = setOf(Routes.SPLASH, Routes.LOGIN, Routes.REGISTER)
 

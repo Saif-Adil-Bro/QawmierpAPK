@@ -124,7 +124,8 @@ class RoleRouterTest {
             Routes.TEACHER_SCAN_ATTENDANCE,
             Routes.TEACHER_MARKS_SUMMARY,
             Routes.TEACHER_EXAM_ROUTINE,
-            Routes.TEACHER_NOTICES
+            Routes.TEACHER_NOTICES,
+            Routes.TEACHER_FACE_ENROLL
         )
         for (route in newTeacherRoutes) {
             assertNull("teacher allowed: $route", RoleRouter.guardRedirect("teacher", route))

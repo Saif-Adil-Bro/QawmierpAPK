@@ -47,6 +47,7 @@ object Routes {
     const val TEACHER_MARKS_SUMMARY = "teacher_marks_summary"
     const val TEACHER_EXAM_ROUTINE = "teacher_exam_routine"
     const val TEACHER_NOTICES = "teacher_notices"
+    const val TEACHER_FACE_ENROLL = "teacher_face_enroll"
 }
 
 fun resolveHomeRouteForUser(user: UserDto?): String =

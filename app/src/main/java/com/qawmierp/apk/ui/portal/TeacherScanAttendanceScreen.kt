@@ -300,10 +300,13 @@ private fun localizedScanStatus(status: String): String = when (status.trim().lo
     else -> status
 }
 
+enum class ScanMode { QR, FACE }
+
 @Composable
 fun TeacherScanAttendanceScreen(
     onBack: () -> Unit,
     onAttendanceMarked: () -> Unit = {},
+    onOpenFaceEnroll: () -> Unit = {},
     viewModel: ScanAttendanceViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -319,6 +322,7 @@ fun TeacherScanAttendanceScreen(
         ActivityResultContracts.RequestPermission()
     ) { granted -> hasCameraPermission = granted }
 
+    var mode by remember { mutableStateOf(ScanMode.QR) }
     var scannerPaused by remember { mutableStateOf(false) }
     var torchEnabled by remember { mutableStateOf(false) }
     var hasFlash by remember { mutableStateOf(false) }
@@ -342,14 +346,14 @@ fun TeacherScanAttendanceScreen(
                 subtitle = stringResource(R.string.teacher_scan_hajira_subtitle),
                 onBack = onBack,
                 actions = {
-                    if (hasCameraPermission && hasFlash) {
+                    if (mode == ScanMode.QR && hasCameraPermission && hasFlash) {
                         QawmiHeaderIconButton(
                             icon = if (torchEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff,
                             contentDescription = stringResource(R.string.teacher_scan_toggle_flash),
                             onClick = { torchEnabled = !torchEnabled }
                         )
                     }
-                    if (hasCameraPermission) {
+                    if (mode == ScanMode.QR && hasCameraPermission) {
                         QawmiHeaderIconButton(
                             icon = if (scannerPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
                             contentDescription = stringResource(
@@ -367,6 +371,18 @@ fun TeacherScanAttendanceScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (mode == ScanMode.QR) {
+                        QawmiPrimaryButton(text = stringResource(R.string.teacher_face_mode_qr), onClick = {}, modifier = Modifier.weight(1f))
+                        QawmiSecondaryButton(text = stringResource(R.string.teacher_face_mode_face), onClick = { mode = ScanMode.FACE })
+                    } else {
+                        QawmiSecondaryButton(text = stringResource(R.string.teacher_face_mode_qr), onClick = { mode = ScanMode.QR })
+                        QawmiPrimaryButton(text = stringResource(R.string.teacher_face_mode_face), onClick = {}, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+            if (mode == ScanMode.QR) {
             // ---- Camera QR Scanner ----
             item {
                 if (hasCameraPermission) {
@@ -628,6 +644,16 @@ fun TeacherScanAttendanceScreen(
                             )
                         }
                     }
+                }
+            }
+            } else {
+                item {
+                    FaceScanSection(
+                        hasCameraPermission = hasCameraPermission,
+                        onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                        onAttendanceMarked = onAttendanceMarked,
+                        onOpenEnroll = onOpenFaceEnroll
+                    )
                 }
             }
         }
