@@ -3,6 +3,8 @@ package com.qawmierp.apk.core.network
 import com.qawmierp.apk.core.auth.MadrasaLookupContract
 import com.qawmierp.apk.core.auth.MadrasaLookupDto
 import com.qawmierp.apk.core.network.dto.*
+import kotlinx.serialization.json.JsonElement
+import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.*
 
@@ -23,15 +25,19 @@ interface QawmiApiService {
     @GET("auth/me")
     suspend fun getMe(): Response<ApiResponse<MeDataDto>>
 
+    // ResponseBody avoids reflecting on an unused generic DTO under R8 full mode
+    // (previously erased ApiResponse<LogoutDataDto> -> ApiResponse<Object>).
     @POST("auth/logout")
-    suspend fun logout(): Response<ApiResponse<LogoutDataDto>>
+    suspend fun logout(): Response<ResponseBody>
 
     // Batch B (FCM push): register this device's FCM token.
     // AuthInterceptor adds x-api-key + Bearer JWT, as for every other call.
+    // ResponseBody uses Retrofit's built-in converter so R8 full mode can never
+    // erase an unused DTO into ApiResponse<java.lang.Object> and block registration.
     @POST("push-tokens")
     suspend fun registerPushToken(
         @Body request: PushTokenRequest
-    ): Response<ApiResponse<PushTokenDataDto>>
+    ): Response<ResponseBody>
 
     // Push status/test for the Settings screen: how many tokens the server
     // holds for this user, and a test send to them.
@@ -54,10 +60,12 @@ interface QawmiApiService {
         @Query("search") query: String
     ): Response<ApiResponse<List<MadrasaLookupDto>>>
 
+    // JsonElement stays tolerant to { changed: true } / minimal payloads and
+    // never erases an unused DTO to Object under R8 full mode.
     @POST("auth/change-password")
     suspend fun changePassword(
         @Body request: ChangePasswordRequest
-    ): Response<ApiResponse<ChangePasswordResultDto>>
+    ): Response<ApiResponse<JsonElement>>
 
     // 2. Dashboard & Search
     @GET("dashboard")
@@ -164,6 +172,6 @@ interface QawmiApiService {
     @PATCH("notifications")
     suspend fun markNotifications(
         @Body request: MarkNotificationRequest
-    ): Response<ApiResponse<MarkReadResultDto>>
+    ): Response<ApiResponse<com.qawmierp.apk.core.network.dto.MarkReadResultDto>>
 
 }

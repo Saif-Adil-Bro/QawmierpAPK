@@ -232,7 +232,8 @@ class PushManager @Inject constructor(
                             studentId = linkStudentId
                         )
                     )
-                    if (response.isSuccessful) {
+                    val rawBody = runCatching { response.body()?.use { it.string() } }.getOrNull()
+                    if (response.isSuccessful && !isExplicitFailureBody(rawBody)) {
                         if (userId != null) {
                             sessionManager.setFcmRegisteredUserId(userId)
                             sessionManager.setFcmRegisteredStudentId(studentId)
@@ -240,13 +241,16 @@ class PushManager @Inject constructor(
                         setStatus(PushRegistrationState.SUCCESS)
                         return@launch
                     }
+                    val errBody = if (response.isSuccessful) {
+                        rawBody
+                    } else {
+                        runCatching { response.errorBody()?.use { it.string() } }.getOrNull()
+                    }
                     lastFailure = PushRegistrationStatus(
                         state = PushRegistrationState.FAILED,
                         failure = PushRegistrationFailure.SERVER_ERROR,
                         httpCode = response.code(),
-                        detail = serverErrorDetail(
-                            runCatching { response.errorBody()?.string() }.getOrNull()
-                        )
+                        detail = serverErrorDetail(errBody)
                     )
                 } catch (e: Exception) {
                     lastFailure = PushRegistrationStatus(
@@ -300,6 +304,12 @@ class PushManager @Inject constructor(
             "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-" +
                 "[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         )
+
+        /** True only when an HTTP 2xx body explicitly reports `"success": false`. */
+        fun isExplicitFailureBody(body: String?): Boolean {
+            if (body.isNullOrBlank()) return false
+            return Regex("\"success\"\\s*:\\s*false\\b").containsMatchIn(body)
+        }
 
         /**
          * "DB_ERROR: invalid input syntax…" from the server's JSON error
