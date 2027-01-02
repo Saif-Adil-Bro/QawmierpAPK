@@ -31,9 +31,6 @@ object FaceEmbeddingCodec {
         }
         return out
     }
-
-        return out
-    }
 }
 
 object FaceVectorMath {
