@@ -341,7 +341,7 @@ class UtilityViewModel @Inject constructor(
 
     fun logout(onDone: () -> Unit) {
         viewModelScope.launch {
-            runCatching { apiService.logout() }
+            runCatching { apiService.logout().body()?.close() }
             // Offline portal cache and queued attendance belong to this user —
             // never leave them for the next login on a shared phone.
             runCatching { portalCacheDao.deleteAll() }

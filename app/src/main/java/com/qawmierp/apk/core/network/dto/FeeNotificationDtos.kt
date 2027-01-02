@@ -59,5 +59,6 @@ data class FeeInvoiceDto(
 
 @Serializable
 data class MarkReadResultDto(
-    val updated: @Serializable(with = FlexibleBooleanDefaultSerializer::class) Boolean = false
+    val updated: @Serializable(with = FlexibleBooleanDefaultSerializer::class) Boolean = false,
+    val unread_count: @Serializable(with = FlexibleIntSerializer::class) Int? = null
 )
