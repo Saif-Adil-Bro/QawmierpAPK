@@ -74,6 +74,7 @@ import coil.ImageLoader
 import coil.request.ImageRequest
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.i18n.toBanglaNumber
+import com.qawmierp.apk.core.media.ImageUrls
 import com.qawmierp.apk.core.network.dto.ExamResultSummaryDto
 import com.qawmierp.apk.core.network.dto.ExamSummaryDto
 import com.qawmierp.apk.core.network.dto.MadrasaDto
@@ -502,8 +503,16 @@ private fun marksheetFileName(data: MarksheetData): String {
 
 // ---------------------------------------------------------------- image
 
-private suspend fun loadBitmap(context: Context, url: String?): Bitmap? {
-    if (url.isNullOrBlank()) return null
+/** Normalized URL, one http->https retry — same rules as the preview. */
+suspend fun loadBitmap(context: Context, url: String?): Bitmap? {
+    for (candidate in ImageUrls.candidates(url)) {
+        val bitmap = loadBitmapOnce(context, candidate)
+        if (bitmap != null) return bitmap
+    }
+    return null
+}
+
+private suspend fun loadBitmapOnce(context: Context, url: String): Bitmap? {
     return runCatching {
         val result = ImageLoader(context).execute(
             ImageRequest.Builder(context).data(url).allowHardware(false).build()
@@ -599,13 +608,19 @@ suspend fun renderMarksheetBitmap(
         width / 2f + logoSize / 2, 44f + logoSize
     )
     if (logo != null) {
-        canvas.save()
-        val path = android.graphics.Path().apply {
-            addOval(logoRect, android.graphics.Path.Direction.CW)
-        }
-        canvas.clipPath(path)
-        canvas.drawBitmap(logo, null, logoRect, paint(1f, ink))
-        canvas.restore()
+        // White disc + Fit: a transparent/wide logo stays whole and
+        // visible on the emerald header, matching the preview.
+        canvas.drawOval(logoRect, paint(1f, android.graphics.Color.WHITE))
+        val inset = logoSize * 0.08f
+        val avail = logoSize - inset * 2
+        val scale = minOf(avail / logo.width, avail / logo.height)
+        val w = logo.width * scale
+        val h = logo.height * scale
+        val dest = RectF(
+            width / 2f - w / 2, 44f + logoSize / 2 - h / 2,
+            width / 2f + w / 2, 44f + logoSize / 2 + h / 2
+        )
+        canvas.drawBitmap(logo, null, dest, paint(1f, ink))
     } else {
         canvas.drawOval(logoRect, paint(1f, emerald))
     }

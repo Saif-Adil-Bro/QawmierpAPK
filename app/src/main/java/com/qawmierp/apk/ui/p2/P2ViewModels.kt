@@ -416,6 +416,8 @@ class GuardianFeedbackViewModel @Inject constructor(
 
 data class GuardianDocumentsUiState(
     val isLoading: Boolean = false,
+    /** Madrasa identity (name/address/logo) from the portal snapshot. */
+    val madrasa: MadrasaDto? = null,
     val children: List<StudentDto> = emptyList(),
     val selectedStudentId: String? = null,
     val cards: List<IdCardDto> = emptyList(),
@@ -440,6 +442,10 @@ class GuardianDocumentsViewModel @Inject constructor(
             val portal = (safeApiCall(json) {
                 portalApi.getStudentPortal(sessionManager.getSelectedStudentId())
             } as? ApiResult.Success)?.data
+            // Portal madrasa also repairs a session saved with a blank
+            // logo; fall back to the session identity if portal failed.
+            val madrasa = sessionManager.updateMadrasaFromPortal(portal?.madrasa)
+                ?: sessionManager.getMadrasa()
             val children = portal?.students ?: emptyList()
             val selected = portal?.active_student?.id
                 ?: sessionManager.getSelectedStudentId()
@@ -454,6 +460,7 @@ class GuardianDocumentsViewModel @Inject constructor(
             )
             _state.value = _state.value.copy(
                 isLoading = false,
+                madrasa = madrasa,
                 children = children,
                 selectedStudentId = selected,
                 cards = (cardsRes as? ApiResult.Success)?.data ?: emptyList(),

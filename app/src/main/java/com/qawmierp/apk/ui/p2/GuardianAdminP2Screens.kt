@@ -141,30 +141,25 @@ fun GuardianDocumentsScreen(
             }
         }
         item { P2SectionTitle(stringResource(R.string.p2_id_card)) }
-        if (!state.isLoading && state.error == null && state.cards.isEmpty()) {
+        val selectedStudent = state.children.firstOrNull { it.id == state.selectedStudentId }
+        if (!state.isLoading && state.error == null && state.cards.isEmpty() &&
+            selectedStudent != null
+        ) {
+            // No server-issued card: show an app-generated card from the
+            // student + madrasa data instead of a "no ID card" dead end.
+            item {
+                IdCardBlock(generatedIdCardData(selectedStudent, state.madrasa))
+            }
+        }
+        if (!state.isLoading && state.error == null && state.cards.isEmpty() &&
+            selectedStudent == null
+        ) {
             p2Empty(AppStrings.get(R.string.p2_no_id_card_for_student))
         }
         items(state.cards, key = { it.id }) { card ->
-            P2Card {
-                Row(Modifier.fillMaxWidth()) {
-                    Text(
-                        card.snapshot?.student_name ?: card.card_number ?: stringResource(R.string.p2_id_card),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
-                    )
-                    P2Pill(card.status ?: "-")
-                }
-                val sub = listOfNotNull(
-                    card.card_number?.let { stringResource(R.string.p2_card_number_value, it) },
-                    card.student_number?.let { stringResource(R.string.p2_student_number_value, it) },
-                    card.snapshot?.class_name,
-                    card.snapshot?.rollText?.let { stringResource(R.string.p2_roll_value, bnDigits(it)) },
-                    card.snapshot?.session_name,
-                    card.issue_date?.let { stringResource(R.string.p2_issue_value, bnDigits(it)) },
-                    card.expiry_date?.let { stringResource(R.string.p2_expiry_value, bnDigits(it)) }
-                ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            val owner = state.children.firstOrNull { it.id == card.student_id }
+                ?: selectedStudent
+            IdCardBlock(serverIdCardData(card, owner, state.madrasa))
         }
         item { P2SectionTitle(stringResource(R.string.p2_certificate)) }
         if (!state.isLoading && state.error == null && state.certificates.isEmpty()) {

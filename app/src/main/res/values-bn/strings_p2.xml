@@ -99,6 +99,15 @@
     <string name="p2_certificate">সনদ</string>
     <string name="p2_no_certificate_for_student">এই শিক্ষার্থীর কোনো সনদ নেই।</string>
     <string name="p2_certificate_number_value">সনদ নম্বর: %1$s</string>
+    <string name="p2_id_card_official">অফিসিয়াল আইডি কার্ড</string>
+    <string name="p2_id_card_app_generated">অ্যাপে তৈরি কার্ড</string>
+    <string name="p2_id_card_app_generated_note">মাদ্রাসা থেকে এখনো অফিসিয়াল আইডি কার্ড ইস্যু হয়নি, তাই শিক্ষার্থীর তথ্য দিয়ে এই কার্ডটি অ্যাপেই তৈরি করা হয়েছে। এতে কোনো কার্ড নম্বর বা যাচাইকরণ নেই।</string>
+    <string name="p2_id_card_student_id_value">শিক্ষার্থী আইডি: %1$s</string>
+    <string name="p2_id_card_jamaat_value">জামাত: %1$s</string>
+    <string name="p2_id_card_session_value">সেশন: %1$s</string>
+    <string name="p2_id_card_status_value">অবস্থা: %1$s</string>
+    <string name="p2_id_card_save_failed">ছবিটি সেভ করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="p2_id_card_share_failed">ছবিটি শেয়ার করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="p2_teachers_and_staff">শিক্ষক ও স্টাফ</string>
     <string name="p2_no_staff_found">কোনো স্টাফ পাওয়া যায়নি।</string>
     <string name="p2_details_value">বিস্তারিত: %1$s</string>
