@@ -202,6 +202,21 @@ class SessionManager @Inject constructor(
     }
 
     /**
+     * Student id the current FCM token was last registered with. Attendance
+     * push is targeted by student_id server-side, so a token registered at
+     * guardian login (selected child not known yet, student_id null) must
+     * re-register once the portal reveals the child — this marker is how
+     * PushManager knows the server row is stale.
+     */
+    fun getFcmRegisteredStudentId(): String? = prefs.getString(KEY_FCM_REGISTERED_STUDENT, null)
+    fun setFcmRegisteredStudentId(studentId: String?) {
+        prefs.edit().apply {
+            if (studentId.isNullOrBlank()) remove(KEY_FCM_REGISTERED_STUDENT)
+            else putString(KEY_FCM_REGISTERED_STUDENT, studentId)
+        }.apply()
+    }
+
+    /**
      * Madrasa picked on the login screen (name/logo/slug + tab, no
      * credentials). Deliberately NOT cleared by [clearSession]: after
      * logout the login screen still opens on that madrasa, ছবক-style.
@@ -228,6 +243,7 @@ class SessionManager @Inject constructor(
             .remove(KEY_SELECTED_STUDENT)
             .remove(KEY_LAST_SYNC_ERROR)
             .remove(KEY_FCM_REGISTERED_USER)
+            .remove(KEY_FCM_REGISTERED_STUDENT)
             .apply()
         _userFlow.value = null
         if (expired) _sessionExpiredFlow.value = true
@@ -250,5 +266,6 @@ class SessionManager @Inject constructor(
         private const val KEY_LAST_SYNC_ERROR = "last_sync_error"
         private const val KEY_FCM_TOKEN = "fcm_token"
         private const val KEY_FCM_REGISTERED_USER = "fcm_registered_user_id"
+        private const val KEY_FCM_REGISTERED_STUDENT = "fcm_registered_student_id"
     }
 }

@@ -98,6 +98,7 @@ class PushManager @Inject constructor(
         sessionManager.setFcmToken(token)
         // A fresh token is not registered for anyone yet.
         sessionManager.setFcmRegisteredUserId(null)
+        sessionManager.setFcmRegisteredStudentId(null)
         if (!sessionManager.getAccessToken().isNullOrBlank()) {
             onTokenAvailable(token, force = true)
         }
@@ -108,7 +109,15 @@ class PushManager @Inject constructor(
     private fun onTokenAvailable(token: String, force: Boolean) {
         sessionManager.setFcmToken(token)
         val userId = sessionManager.getUser()?.id
-        if (!force && userId != null && sessionManager.getFcmRegisteredUserId() == userId) return
+        val studentId = sessionManager.getSelectedStudentId()
+        if (!shouldRegister(
+                force = force,
+                userId = userId,
+                registeredUserId = sessionManager.getFcmRegisteredUserId(),
+                studentId = studentId,
+                registeredStudentId = sessionManager.getFcmRegisteredStudentId()
+            )
+        ) return
         scope.launch {
             runCatching {
                 val response = apiService.registerPushToken(
@@ -117,15 +126,16 @@ class PushManager @Inject constructor(
                         platform = "android",
                         deviceId = deviceId(),
                         deviceName = deviceName(),
-                        studentId = sessionManager.getSelectedStudentId()
+                        studentId = studentId
                     )
                 )
                 if (response.isSuccessful && userId != null) {
                     sessionManager.setFcmRegisteredUserId(userId)
+                    sessionManager.setFcmRegisteredStudentId(studentId)
                 }
             }
-            // Fail-soft: a failed registration retries on next login/app start
-            // because the registered-user marker stays unset.
+            // Fail-soft: a failed registration retries on next login/app
+            // start/portal load because the markers stay stale.
         }
     }
 
@@ -139,6 +149,7 @@ class PushManager @Inject constructor(
     fun onLogout() {
         sessionManager.setFcmToken(null)
         sessionManager.setFcmRegisteredUserId(null)
+        sessionManager.setFcmRegisteredStudentId(null)
         clearPendingDeepLink()
         runCatching { FirebaseMessaging.getInstance().deleteToken() }
     }
@@ -156,5 +167,26 @@ class PushManager @Inject constructor(
 
     companion object {
         const val CHANNEL_ID = "qawmierp_general"
+
+        /**
+         * Register unless this exact (user, student) pair is already on the
+         * server. The student half matters: attendance push is targeted by
+         * student_id, and at guardian login the selected child is not known
+         * yet — that first registration carries student_id null, so when the
+         * portal later reveals (or the guardian switches) the child, the
+         * token must re-register or attendance push finds no token.
+         */
+        fun shouldRegister(
+            force: Boolean,
+            userId: String?,
+            registeredUserId: String?,
+            studentId: String?,
+            registeredStudentId: String?
+        ): Boolean {
+            if (force) return true
+            if (userId == null) return true
+            if (registeredUserId != userId) return true
+            return registeredStudentId != studentId
+        }
     }
 }
