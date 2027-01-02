@@ -107,6 +107,29 @@ class PushRegistrationTest {
     }
 
     @Test
+    fun `server error detail shows real code and message`() {
+        assertEquals(
+            "DB_ERROR: pg 22P02: invalid input syntax for type uuid",
+            PushManager.serverErrorDetail(
+                """{"success":false,"message":"invalid input syntax for type uuid",""" +
+                    """"code":"DB_ERROR","details":{"pgCode":"22P02"}}"""
+            )
+        )
+        // Deploy-window HTML must not crash the parser.
+        assertEquals(
+            "502 Bad Gateway",
+            PushManager.serverErrorDetail("<html><body>502 Bad Gateway</body></html>")
+        )
+        assertNull(PushManager.serverErrorDetail(null))
+        assertNull(PushManager.serverErrorDetail("  "))
+        // Only UUID-shaped student ids may be linked.
+        assertTrue(
+            PushManager.UUID_REGEX.matches("00000004-0000-4000-8000-000000000001")
+        )
+        assertFalse(PushManager.UUID_REGEX.matches("AHM-480001"))
+    }
+
+    @Test
     fun `test outcome maps server result to user meaning`() {
         // Sent wins when at least one device got it.
         assertEquals(
