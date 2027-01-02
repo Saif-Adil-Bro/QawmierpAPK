@@ -330,7 +330,7 @@ fun TeacherFaceEnrollScreen(
                                 state.loading && state.students.isEmpty() ->
                                     stringResource(R.string.teacher_face_loading_roster)
                                 state.students.isEmpty() && state.loadError != null ->
-                                    state.loadError
+                                    state.loadError ?: ""
                                 state.students.isEmpty() ->
                                     stringResource(R.string.teacher_face_no_assignment)
                                 else -> stringResource(R.string.teacher_face_no_students)
