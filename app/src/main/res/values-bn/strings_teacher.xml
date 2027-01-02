@@ -92,7 +92,10 @@
     <string name="teacher_face_sync_photos">ছবি সিঙ্ক</string>
     <string name="teacher_face_syncing">ছবি সিঙ্ক হচ্ছে…</string>
     <string name="teacher_face_enroll_open">ফেস এনরোল</string>
-    <string name="teacher_face_sync_result">নতুন: %1$s • আগেই এনরোল: %2$s • মুখ স্পষ্ট নয়: %3$s • ডাউনলোড ব্যর্থ: %4$s</string>
+    <string name="teacher_face_sync_result">নতুন: %1$s • আগেই এনরোল: %2$s • ছবি নেই: %5$s • মুখ স্পষ্ট নয়: %3$s • ডাউনলোড ব্যর্থ: %4$s</string>
+    <string name="teacher_face_loading_roster">ছাত্র তালিকা আসছে…</string>
+    <string name="teacher_face_no_assignment">আপনার নামে কোনো জামাত বরাদ্দ নেই, তাই ছাত্র তালিকা খালি। অ্যাডমিনকে জামাত/কিতাব বরাদ্দ দিতে বলুন, তারপর আবার চেষ্টা করুন।</string>
+    <string name="teacher_face_retry">আবার চেষ্টা করুন</string>
     <string name="teacher_face_hint_idle">একজন ছাত্রের মুখের দিকে ক্যামেরা ধরুন</string>
     <string name="teacher_face_hint_no_face">কোনো মুখ পাওয়া যায়নি</string>
     <string name="teacher_face_hint_multiple">একবারে একজনের মুখ দেখান</string>

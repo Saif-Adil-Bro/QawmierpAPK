@@ -29,5 +29,9 @@ class TeacherRosterSource @Inject constructor(
 
     /** Null when offline / failed (caller keeps the cached roster). */
     suspend fun fresh(): TeacherPortalDto? =
-        (safeApiCall(json) { apiService.getTeacherPortal() } as? ApiResult.Success)?.data
+        (freshResult() as? ApiResult.Success)?.data
+
+    /** Full result so screens can show why the roster is empty instead of guessing. */
+    suspend fun freshResult(): ApiResult<TeacherPortalDto> =
+        safeApiCall(json) { apiService.getTeacherPortal() }
 }
