@@ -30,3 +30,9 @@
 # references Error Prone annotations that are not on the runtime classpath.
 # Annotations only; safe to ignore.
 -dontwarn com.google.errorprone.annotations.**
+
+# LiteRT/TFLite JNI classes must survive R8 in release/internal builds.
+-keep class org.tensorflow.lite.** { *; }
+-keep class com.google.ai.edge.litert.** { *; }
+-dontwarn org.tensorflow.lite.**
+-dontwarn com.google.ai.edge.litert.**

@@ -1,5 +1,6 @@
 package com.qawmierp.apk.core.face
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
@@ -11,7 +12,13 @@ import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetector
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.face.FaceLandmark
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.suspendCancellableCoroutine
+import org.tensorflow.lite.Interpreter
+import java.io.FileInputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.channels.FileChannel
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
@@ -24,12 +31,14 @@ sealed class FaceExtraction {
 }
 
 /**
- * ML Kit (bundled model, works fully offline) face detection + landmark
- * alignment, then the pure [FaceDescriptorExtractor]. No network, no Play
- * Services model download.
+ * ML Kit (bundled model, works fully offline) face detection + eye-landmark
+ * alignment, then the bundled MobileFaceNet TFLite model for the embedding.
+ * No network, no Play Services model download, no cloud API.
  */
 @Singleton
-class OnDeviceFaceEngine @Inject constructor() {
+class OnDeviceFaceEngine @Inject constructor(
+    @ApplicationContext private val context: Context
+) {
 
     val engineVersion: String = FACE_ENGINE_VERSION
 
@@ -38,7 +47,7 @@ class OnDeviceFaceEngine @Inject constructor() {
             FaceDetectorOptions.Builder()
                 .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
                 .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
-                .setMinFaceSize(0.15f)
+                .setMinFaceSize(0.10f)
                 .build()
         )
     }
@@ -48,9 +57,26 @@ class OnDeviceFaceEngine @Inject constructor() {
             FaceDetectorOptions.Builder()
                 .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
                 .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
-                .setMinFaceSize(0.1f)
+                .setMinFaceSize(0.08f)
                 .build()
         )
+    }
+
+    private val interpreterLock = Any()
+
+    private val interpreter: Interpreter by lazy {
+        val fd = context.assets.openFd(MODEL_ASSET)
+        val mapped = FileInputStream(fd.fileDescriptor).use { input ->
+            input.channel.map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.declaredLength)
+        }
+        Interpreter(mapped, Interpreter.Options().apply { setNumThreads(2) })
+    }
+
+    /** Output embedding dimension read from the model itself (192 or 512). */
+    private val embeddingDim: Int by lazy {
+        synchronized(interpreterLock) {
+            interpreter.getOutputTensor(0).shape().last()
+        }
     }
 
     /** Live camera frame (strict pose) or a still photo (relaxed pose). */
@@ -75,29 +101,41 @@ class OnDeviceFaceEngine @Inject constructor() {
         fun pt(type: Int): FacePoint? =
             face.getLandmark(type)?.position?.let { FacePoint(it.x, it.y) }
 
+        // Only the two eyes are required for alignment; nose/mouth landmarks
+        // are often missing on classroom cameras and must not reject a face.
         val a = pt(FaceLandmark.LEFT_EYE)
         val b = pt(FaceLandmark.RIGHT_EYE)
-        val nose = pt(FaceLandmark.NOSE_BASE)
-        val mouthL = pt(FaceLandmark.MOUTH_LEFT)
-        val mouthR = pt(FaceLandmark.MOUTH_RIGHT)
-        val mouthB = pt(FaceLandmark.MOUTH_BOTTOM)
-        if (a == null || b == null || nose == null || mouthL == null || mouthR == null || mouthB == null) {
-            return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
-        }
+        if (a == null || b == null) return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
         // Order by x so the result never depends on ML Kit's left/right convention.
         val (leftEye, rightEye) = if (a.x <= b.x) a to b else b to a
-        val (mL, mR) = if (mouthL.x <= mouthR.x) mouthL to mouthR else mouthR to mouthL
-        val geometry = FaceGeometry.features(leftEye, rightEye, nose, mL, mR, mouthB)
-            ?: return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
 
         val chip = alignedChip(bitmap, leftEye, rightEye)
         val pixels = IntArray(FACE_CHIP_SIZE * FACE_CHIP_SIZE)
         chip.getPixels(pixels, 0, FACE_CHIP_SIZE, 0, 0, FACE_CHIP_SIZE, FACE_CHIP_SIZE)
         chip.recycle()
-        val vec = FaceDescriptorExtractor.extractFromChip(pixels, FACE_CHIP_SIZE, FACE_CHIP_SIZE, geometry)
+
+        // Average the embedding of the chip and its mirror image: the result
+        // is invariant to front-camera mirroring and slightly more accurate.
+        val normal = FacePreprocess.bitmapPixelsToNormalizedRgb(pixels, flipHorizontal = false)
+            ?: return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
+        val flipped = FacePreprocess.bitmapPixelsToNormalizedRgb(pixels, flipHorizontal = true)
+            ?: return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
+        val v1 = runModel(normal) ?: return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
+        val v2 = runModel(flipped) ?: return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
+        val vec = FaceVectorMath.average(listOf(v1, v2))
             ?: return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
         return FaceExtraction.Ok(vec)
     }
+
+    private fun runModel(input: FloatArray): FloatArray? = runCatching {
+        val buffer = ByteBuffer.allocateDirect(input.size * 4).order(ByteOrder.nativeOrder())
+        buffer.asFloatBuffer().put(input)
+        val output = Array(1) { FloatArray(embeddingDim) }
+        synchronized(interpreterLock) {
+            interpreter.run(buffer, output)
+        }
+        output[0]
+    }.getOrNull()
 
     /** Rotates/scales so the eyes are horizontal at a fixed position/distance in the chip. */
     private fun alignedChip(src: Bitmap, leftEye: FacePoint, rightEye: FacePoint): Bitmap {
@@ -127,12 +165,21 @@ class OnDeviceFaceEngine @Inject constructor() {
         }
 
     companion object {
-        /** Upright bitmap from a CameraX analysis frame; null if it cannot be converted. */
-        fun bitmapFromProxy(proxy: ImageProxy): Bitmap? = runCatching {
+        private const val MODEL_ASSET = "mobilefacenet.tflite"
+
+        /**
+         * Upright bitmap from a CameraX analysis frame; null if it cannot be
+         * converted. Front-camera frames are un-mirrored when
+         * [mirrorHorizontal] is set so they match profile photos.
+         */
+        fun bitmapFromProxy(proxy: ImageProxy, mirrorHorizontal: Boolean = false): Bitmap? = runCatching {
             val raw = proxy.toBitmap()
             val rotation = proxy.imageInfo.rotationDegrees
-            if (rotation == 0) raw else {
-                val m = Matrix().apply { postRotate(rotation.toFloat()) }
+            if (rotation == 0 && !mirrorHorizontal) raw else {
+                val m = Matrix().apply {
+                    postRotate(rotation.toFloat())
+                    if (mirrorHorizontal) postScale(-1f, 1f)
+                }
                 Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, m, true)
             }
         }.getOrNull()

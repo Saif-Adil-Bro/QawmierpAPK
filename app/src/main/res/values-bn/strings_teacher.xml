@@ -105,6 +105,8 @@
     <string name="teacher_face_hint_unknown">আপনার জামাতে চেনা যায়নি</string>
     <string name="teacher_face_hint_no_templates">এখনো কোনো মুখ এনরোল হয়নি। আগে ছবি সিঙ্ক বা এনরোল করুন।</string>
     <string name="teacher_face_hint_matching">যাচাই হচ্ছে… %1$s</string>
+    <string name="teacher_face_live_best">সবচেয়ে কাছের: %1$s • %2$s%%</string>
+    <string name="teacher_face_live_runner_up">পরের: %1$s • %2$s%%</string>
     <string name="teacher_face_flip_camera">ক্যামেরা ঘোরান</string>
     <string name="teacher_face_camera_permission_desc">মুখ স্ক্যান করতে ক্যামেরার অনুমতি দরকার।</string>
     <string name="teacher_face_confidence">মিলের নিশ্চয়তা %1$s%%</string>
@@ -123,4 +125,8 @@
     <string name="teacher_face_clear">মুছুন</string>
     <string name="teacher_face_no_students">কোনো ছাত্র পাওয়া যায়নি</string>
     <string name="teacher_face_capturing_for">এনরোল হচ্ছে: %1$s</string>
+    <string name="teacher_face_all_classes">সব জামাত</string>
+    <string name="teacher_face_today_progress">আজকের হাজিরা: %2$s জনের মধ্যে %1$s জন</string>
+    <string name="teacher_face_auto_capturing">স্থির থাকুন — স্বয়ংক্রিয়ভাবে ছবি নেওয়া হচ্ছে (%1$s/%2$s)</string>
+    <string name="teacher_face_enroll_done">ফেস সফলভাবে এনরোল হয়েছে</string>
 </resources>
