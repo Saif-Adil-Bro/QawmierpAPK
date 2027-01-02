@@ -9,25 +9,59 @@ import android.provider.Settings
 import com.google.firebase.messaging.FirebaseMessaging
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.network.QawmiApiService
+import com.qawmierp.apk.core.network.dto.PushTestResultDto
 import com.qawmierp.apk.core.network.dto.PushTokenRequest
 import com.qawmierp.apk.core.storage.SessionManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/** Why the last token registration attempt failed (Settings screen shows it). */
+enum class PushRegistrationFailure {
+    /** FCM gave no token (no Play services, Firebase unreachable, …). */
+    FCM_TOKEN_UNAVAILABLE,
+    /** Server answered with an error; httpCode carries the status. */
+    SERVER_ERROR,
+    /** No answer at all — offline / transport failure. */
+    NETWORK
+}
+
+enum class PushRegistrationState { IDLE, IN_PROGRESS, SUCCESS, FAILED }
+
+/** Outcome of the last registration attempt, for the Settings screen. */
+data class PushRegistrationStatus(
+    val state: PushRegistrationState = PushRegistrationState.IDLE,
+    val failure: PushRegistrationFailure? = null,
+    val httpCode: Int? = null,
+    val lastAttemptAtMillis: Long? = null
+)
+
+/** What a POST push-tokens/test result means, in user terms. */
+enum class PushTestOutcome {
+    SENT,
+    NO_TOKEN,
+    FCM_NOT_CONFIGURED,
+    FCM_AUTH_ERROR,
+    SEND_FAILED
+}
 
 /**
  * Batch B (FCM push): notification channel, device-token registration with
  * POST /api/mobile/push-tokens, and the pending deep link a notification tap
  * leaves for AppNavGraph. All failures are fail-soft — push must never break
- * login or the portals (e.g. no Play services, server key not set yet).
+ * login or the portals (e.g. no Play services, server key not set yet) —
+ * but they are no longer silent: [registrationStatus] remembers the last
+ * attempt's outcome so Settings can show why push is not arriving.
  */
 @Singleton
 class PushManager @Inject constructor(
@@ -48,6 +82,24 @@ class PushManager @Inject constructor(
 
     fun clearPendingDeepLink() {
         _pendingDeepLink.value = null
+    }
+
+    /** Last registration attempt's outcome; Settings renders this live. */
+    private val _registrationStatus = MutableStateFlow(PushRegistrationStatus())
+    val registrationStatus: StateFlow<PushRegistrationStatus> =
+        _registrationStatus.asStateFlow()
+
+    private fun setStatus(
+        state: PushRegistrationState,
+        failure: PushRegistrationFailure? = null,
+        httpCode: Int? = null
+    ) {
+        _registrationStatus.value = PushRegistrationStatus(
+            state = state,
+            failure = failure,
+            httpCode = httpCode,
+            lastAttemptAtMillis = System.currentTimeMillis()
+        )
     }
 
     /**
@@ -85,11 +137,44 @@ class PushManager @Inject constructor(
     fun registerCurrentToken(force: Boolean = false) {
         ensureNotificationChannel()
         if (sessionManager.getAccessToken().isNullOrBlank()) return
-        runCatching {
+        setStatus(PushRegistrationState.IN_PROGRESS)
+        fetchTokenAndRegister(force, attempt = 0)
+    }
+
+    /**
+     * One FCM token fetch; a failure (or blank token) retries exactly once
+     * after a short delay — right after install / first app open Firebase
+     * often is not ready yet, and that silent miss left production with
+     * zero device tokens.
+     */
+    private fun fetchTokenAndRegister(force: Boolean, attempt: Int) {
+        val started = runCatching {
             FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
                 val token = if (task.isSuccessful) task.result else null
-                if (!token.isNullOrBlank()) onTokenAvailable(token, force)
+                if (!token.isNullOrBlank()) {
+                    onTokenAvailable(token, force)
+                } else {
+                    onTokenFetchFailed(force, attempt)
+                }
             }
+        }
+        if (started.isFailure) onTokenFetchFailed(force, attempt)
+    }
+
+    private fun onTokenFetchFailed(force: Boolean, attempt: Int) {
+        if (attempt < MAX_TOKEN_FETCH_RETRIES) {
+            scope.launch {
+                delay(TOKEN_FETCH_RETRY_DELAY_MS)
+                // Session may have ended while waiting; don't register then.
+                if (!sessionManager.getAccessToken().isNullOrBlank()) {
+                    fetchTokenAndRegister(force, attempt + 1)
+                }
+            }
+        } else {
+            setStatus(
+                PushRegistrationState.FAILED,
+                failure = PushRegistrationFailure.FCM_TOKEN_UNAVAILABLE
+            )
         }
     }
 
@@ -117,9 +202,15 @@ class PushManager @Inject constructor(
                 studentId = studentId,
                 registeredStudentId = sessionManager.getFcmRegisteredStudentId()
             )
-        ) return
+        ) {
+            // Already registered for this exact (user, student) — that is a
+            // success state, not "unknown", for the Settings screen.
+            setStatus(PushRegistrationState.SUCCESS)
+            return
+        }
+        setStatus(PushRegistrationState.IN_PROGRESS)
         scope.launch {
-            runCatching {
+            try {
                 val response = apiService.registerPushToken(
                     PushTokenRequest(
                         token = token,
@@ -129,10 +220,24 @@ class PushManager @Inject constructor(
                         studentId = studentId
                     )
                 )
-                if (response.isSuccessful && userId != null) {
-                    sessionManager.setFcmRegisteredUserId(userId)
-                    sessionManager.setFcmRegisteredStudentId(studentId)
+                if (response.isSuccessful) {
+                    if (userId != null) {
+                        sessionManager.setFcmRegisteredUserId(userId)
+                        sessionManager.setFcmRegisteredStudentId(studentId)
+                    }
+                    setStatus(PushRegistrationState.SUCCESS)
+                } else {
+                    setStatus(
+                        PushRegistrationState.FAILED,
+                        failure = PushRegistrationFailure.SERVER_ERROR,
+                        httpCode = response.code()
+                    )
                 }
+            } catch (e: Exception) {
+                setStatus(
+                    PushRegistrationState.FAILED,
+                    failure = registrationFailureFor(e)
+                )
             }
             // Fail-soft: a failed registration retries on next login/app
             // start/portal load because the markers stay stale.
@@ -150,6 +255,7 @@ class PushManager @Inject constructor(
         sessionManager.setFcmToken(null)
         sessionManager.setFcmRegisteredUserId(null)
         sessionManager.setFcmRegisteredStudentId(null)
+        _registrationStatus.value = PushRegistrationStatus()
         clearPendingDeepLink()
         runCatching { FirebaseMessaging.getInstance().deleteToken() }
     }
@@ -167,6 +273,28 @@ class PushManager @Inject constructor(
 
     companion object {
         const val CHANNEL_ID = "qawmierp_general"
+
+        /** FCM token fetch retries once after this delay, then reports. */
+        const val MAX_TOKEN_FETCH_RETRIES = 1
+        const val TOKEN_FETCH_RETRY_DELAY_MS = 3_000L
+
+        /** Transport failure = network; anything else = server-side error. */
+        fun registrationFailureFor(error: Throwable): PushRegistrationFailure =
+            if (error is IOException) PushRegistrationFailure.NETWORK
+            else PushRegistrationFailure.SERVER_ERROR
+
+        /**
+         * Maps a push-tokens/test result to the one thing the user needs to
+         * hear. FCM-not-configured wins over no-token (server-side root
+         * cause; the token count is shown separately in Settings anyway).
+         */
+        fun pushTestOutcome(result: PushTestResultDto): PushTestOutcome = when {
+            !result.fcmConfigured -> PushTestOutcome.FCM_NOT_CONFIGURED
+            result.tokenCount <= 0 -> PushTestOutcome.NO_TOKEN
+            result.sent > 0 -> PushTestOutcome.SENT
+            !result.oauthOk -> PushTestOutcome.FCM_AUTH_ERROR
+            else -> PushTestOutcome.SEND_FAILED
+        }
 
         /**
          * Register unless this exact (user, student) pair is already on the

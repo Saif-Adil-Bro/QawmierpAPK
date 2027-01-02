@@ -33,6 +33,14 @@ interface QawmiApiService {
         @Body request: PushTokenRequest
     ): Response<ApiResponse<PushTokenDataDto>>
 
+    // Push status/test for the Settings screen: how many tokens the server
+    // holds for this user, and a test send to them.
+    @GET("push-tokens")
+    suspend fun getPushTokenStatus(): Response<ApiResponse<PushTokenStatusDto>>
+
+    @POST("push-tokens/test")
+    suspend fun sendPushTest(): Response<ApiResponse<PushTestResultDto>>
+
     // Login redesign: madrasa pick before login (display only — the slug
     // never selects the tenant; see MadrasaLookupContract for the assumed
     // shape). Public like auth/login: x-api-key only, no JWT.

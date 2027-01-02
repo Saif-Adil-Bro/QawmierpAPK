@@ -5,4 +5,32 @@
     <string name="push_channel_description">আপনার মাদরাসার নোটিশ, বার্তা, ফি ও ফলাফলের খবর</string>
     <string name="push_default_title">কওমী ইআরপি</string>
     <string name="push_default_body">আপনার মাদরাসা থেকে নতুন খবর এসেছে।</string>
+
+    <!-- Push status / test (Settings) -->
+    <string name="push_settings_title">Push notification</string>
+    <string name="push_permission_allowed">Notification permission: Allow করা আছে ✓</string>
+    <string name="push_permission_denied">Notification permission: Allow করা নেই — notification দেখা যাবে না</string>
+    <string name="push_permission_allow_button">Notification Allow করুন</string>
+    <string name="push_registration_idle">Device registration: এই session-এ এখনো চেষ্টা হয়নি</string>
+    <string name="push_registration_in_progress">Device registration: চলছে…</string>
+    <string name="push_registration_success">Device registration: হয়ে গেছে ✓</string>
+    <string name="push_registration_failed_fcm">Device registration ব্যর্থ: Firebase থেকে token পাওয়া যায়নি (internet / Play services দেখুন)</string>
+    <string name="push_registration_failed_server">Device registration ব্যর্থ: server error (code %1$d)</string>
+    <string name="push_registration_failed_server_no_code">Device registration ব্যর্থ: server error</string>
+    <string name="push_registration_failed_network">Device registration ব্যর্থ: internet connection নেই</string>
+    <string name="push_registration_retry_button">আবার register করুন</string>
+    <string name="push_server_token_count">Server-এ আপনার account-এ register করা device: %1$dটি</string>
+    <string name="push_server_token_count_loading">Server-এ registration যাচাই হচ্ছে…</string>
+    <string name="push_server_status_failed">Server-এর registration যাচাই করা যায়নি (internet বা server সমস্যা)</string>
+    <string name="push_server_fcm_not_configured">Server-এ FCM এখনো configure করা হয়নি — push পাঠানো যাবে না</string>
+    <string name="push_test_button">Test notification পাঠান</string>
+    <string name="push_test_sending">পাঠানো হচ্ছে…</string>
+    <string name="push_test_sent">Test notification %1$dটি device-এ পাঠানো হয়েছে ✓ — উপরের notification bar দেখুন</string>
+    <string name="push_test_no_token">Server-এ আপনার account-এর কোনো device register নেই, তাই কিছু পাঠানো হয়নি। “আবার register করুন” চেপে আবার test করুন।</string>
+    <string name="push_test_fcm_not_configured">Server-এ FCM configure করা নেই — test পাঠানো যায়নি</string>
+    <string name="push_test_fcm_auth_error">Server-এ FCM সমস্যা (authentication ব্যর্থ%1$s)</string>
+    <string name="push_test_fcm_auth_error_code">, code: %1$s</string>
+    <string name="push_test_send_failed">Test পৌঁছানো যায়নি (%1$dটি ব্যর্থ%2$s)</string>
+    <string name="push_test_error_detail">: %1$s</string>
+    <string name="push_test_request_failed">Test পাঠানোর অনুরোধ ব্যর্থ — internet দেখে আবার চেষ্টা করুন</string>
 </resources>

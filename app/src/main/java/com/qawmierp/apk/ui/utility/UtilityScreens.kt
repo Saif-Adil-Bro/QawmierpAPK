@@ -1,5 +1,12 @@
 package com.qawmierp.apk.ui.utility
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.foundation.BorderStroke
@@ -55,6 +62,10 @@ import com.qawmierp.apk.core.storage.PendingHifzDao
 import com.qawmierp.apk.core.storage.PendingKitabDao
 import com.qawmierp.apk.core.storage.PortalCacheDao
 import com.qawmierp.apk.core.push.PushManager
+import com.qawmierp.apk.core.push.PushRegistrationFailure
+import com.qawmierp.apk.core.push.PushRegistrationState
+import com.qawmierp.apk.core.push.PushRegistrationStatus
+import com.qawmierp.apk.core.push.PushTestOutcome
 import com.qawmierp.apk.core.storage.SessionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,6 +97,21 @@ data class ChangePasswordUiState(
     val error: String? = null
 )
 
+/** Settings push section: server token count + last test-send result. */
+data class PushSettingsUiState(
+    val isLoadingStatus: Boolean = false,
+    val tokenCount: Int? = null,
+    val withStudent: Int? = null,
+    val fcmConfigured: Boolean? = null,
+    val statusLoadFailed: Boolean = false,
+    val isSendingTest: Boolean = false,
+    val testOutcome: PushTestOutcome? = null,
+    val testSent: Int = 0,
+    val testFailed: Int = 0,
+    val testErrorDetail: String? = null,
+    val testRequestFailed: Boolean = false
+)
+
 @HiltViewModel
 class UtilityViewModel @Inject constructor(
     private val apiService: QawmiApiService,
@@ -106,6 +132,75 @@ class UtilityViewModel @Inject constructor(
 
     private val _changePasswordState = MutableStateFlow(ChangePasswordUiState())
     val changePasswordState: StateFlow<ChangePasswordUiState> = _changePasswordState.asStateFlow()
+
+    /** Live outcome of the last device-token registration attempt. */
+    val pushRegistrationStatus: StateFlow<PushRegistrationStatus> =
+        pushManager.registrationStatus
+
+    private val _pushSettingsState = MutableStateFlow(PushSettingsUiState())
+    val pushSettingsState: StateFlow<PushSettingsUiState> =
+        _pushSettingsState.asStateFlow()
+
+    fun loadPushStatus() {
+        viewModelScope.launch {
+            _pushSettingsState.value = _pushSettingsState.value.copy(
+                isLoadingStatus = true, statusLoadFailed = false
+            )
+            when (val res = safeApiCall(json) { apiService.getPushTokenStatus() }) {
+                is ApiResult.Success -> _pushSettingsState.value =
+                    _pushSettingsState.value.copy(
+                        isLoadingStatus = false,
+                        tokenCount = res.data.tokenCount,
+                        withStudent = res.data.withStudent,
+                        fcmConfigured = res.data.fcmConfigured,
+                        statusLoadFailed = false
+                    )
+                is ApiResult.Error -> _pushSettingsState.value =
+                    _pushSettingsState.value.copy(
+                        isLoadingStatus = false, statusLoadFailed = true
+                    )
+            }
+        }
+    }
+
+    /** Manual re-register from Settings, then refresh the server count. */
+    fun retryPushRegistration() {
+        pushManager.registerCurrentToken(force = true)
+        // Registration is async (FCM fetch + POST); refresh the count a
+        // moment later so the number reflects the retry.
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(4_000)
+            loadPushStatus()
+        }
+    }
+
+    fun sendPushTest() {
+        if (_pushSettingsState.value.isSendingTest) return
+        viewModelScope.launch {
+            _pushSettingsState.value = _pushSettingsState.value.copy(
+                isSendingTest = true, testOutcome = null, testRequestFailed = false
+            )
+            when (val res = safeApiCall(json) { apiService.sendPushTest() }) {
+                is ApiResult.Success -> {
+                    val data = res.data
+                    _pushSettingsState.value = _pushSettingsState.value.copy(
+                        isSendingTest = false,
+                        tokenCount = data.tokenCount,
+                        fcmConfigured = data.fcmConfigured,
+                        testOutcome = PushManager.pushTestOutcome(data),
+                        testSent = data.sent,
+                        testFailed = data.failed,
+                        testErrorDetail = data.oauthErrorCode
+                            ?.takeIf { it.isNotBlank() } ?: data.firstErrorText()
+                    )
+                }
+                is ApiResult.Error -> _pushSettingsState.value =
+                    _pushSettingsState.value.copy(
+                        isSendingTest = false, testRequestFailed = true
+                    )
+            }
+        }
+    }
 
     fun loadFees() {
         viewModelScope.launch {
@@ -542,6 +637,11 @@ fun SettingsScreen(
             }
             }
 
+            // Push notification status/test — every role (guardian, teacher,
+            // admin): permission, device registration, server token count,
+            // and a test send, so "push আসে না" is diagnosable on the phone.
+            PushSettingsCard(viewModel)
+
             QawmiCard {
             QawmiSectionHeader(
                 title = stringResource(R.string.misc_change_password),
@@ -647,6 +747,187 @@ fun SettingsScreen(
             ) {
                 Text(stringResource(R.string.logout))
             }
+        }
+    }
+}
+
+@Composable
+private fun PushSettingsCard(viewModel: UtilityViewModel) {
+    val context = LocalContext.current
+    val registration by viewModel.pushRegistrationStatus.collectAsStateWithLifecycle()
+    val pushState by viewModel.pushSettingsState.collectAsStateWithLifecycle()
+
+    fun permissionGranted(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+
+    var granted by remember { mutableStateOf(permissionGranted()) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted = permissionGranted() }
+
+    LaunchedEffect(Unit) {
+        granted = permissionGranted()
+        viewModel.loadPushStatus()
+    }
+    // A registration finishing while Settings is open changes the server
+    // count — refresh it so the number never contradicts the status line.
+    LaunchedEffect(registration.state) {
+        if (registration.state == PushRegistrationState.SUCCESS) {
+            viewModel.loadPushStatus()
+        }
+    }
+
+    QawmiCard {
+        QawmiSectionHeader(
+            title = stringResource(R.string.push_settings_title),
+            icon = Icons.Default.Notifications,
+            iconTint = QawmiTint.Sky
+        )
+
+        Text(
+            text = stringResource(
+                if (granted) R.string.push_permission_allowed
+                else R.string.push_permission_denied
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (granted) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.error
+        )
+        if (!granted) {
+            OutlinedButton(
+                onClick = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                },
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(R.string.push_permission_allow_button))
+            }
+        }
+
+        val registrationText = when (registration.state) {
+            PushRegistrationState.IDLE ->
+                stringResource(R.string.push_registration_idle)
+            PushRegistrationState.IN_PROGRESS ->
+                stringResource(R.string.push_registration_in_progress)
+            PushRegistrationState.SUCCESS ->
+                stringResource(R.string.push_registration_success)
+            PushRegistrationState.FAILED -> when (registration.failure) {
+                PushRegistrationFailure.FCM_TOKEN_UNAVAILABLE ->
+                    stringResource(R.string.push_registration_failed_fcm)
+                PushRegistrationFailure.NETWORK ->
+                    stringResource(R.string.push_registration_failed_network)
+                PushRegistrationFailure.SERVER_ERROR, null ->
+                    registration.httpCode?.let {
+                        stringResource(R.string.push_registration_failed_server, it)
+                    } ?: stringResource(R.string.push_registration_failed_server_no_code)
+            }
+        }
+        Text(
+            text = registrationText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (registration.state == PushRegistrationState.FAILED) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            }
+        )
+        if (registration.state != PushRegistrationState.IN_PROGRESS) {
+            OutlinedButton(
+                onClick = { viewModel.retryPushRegistration() },
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(R.string.push_registration_retry_button))
+            }
+        }
+
+        when {
+            pushState.isLoadingStatus && pushState.tokenCount == null -> Text(
+                stringResource(R.string.push_server_token_count_loading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            pushState.tokenCount != null -> Text(
+                stringResource(
+                    R.string.push_server_token_count, pushState.tokenCount ?: 0
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            pushState.statusLoadFailed -> Text(
+                stringResource(R.string.push_server_status_failed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        if (pushState.fcmConfigured == false) {
+            Text(
+                stringResource(R.string.push_server_fcm_not_configured),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+
+        Button(
+            onClick = { viewModel.sendPushTest() },
+            enabled = !pushState.isSendingTest,
+            shape = MaterialTheme.shapes.small,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = QawmiPalette.Brand600,
+                contentColor = Color.White
+            ),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        ) {
+            Text(
+                stringResource(
+                    if (pushState.isSendingTest) R.string.push_test_sending
+                    else R.string.push_test_button
+                )
+            )
+        }
+
+        val testText: String? = when {
+            pushState.testRequestFailed ->
+                stringResource(R.string.push_test_request_failed)
+            else -> when (pushState.testOutcome) {
+                null -> null
+                PushTestOutcome.SENT ->
+                    stringResource(R.string.push_test_sent, pushState.testSent)
+                PushTestOutcome.NO_TOKEN ->
+                    stringResource(R.string.push_test_no_token)
+                PushTestOutcome.FCM_NOT_CONFIGURED ->
+                    stringResource(R.string.push_test_fcm_not_configured)
+                PushTestOutcome.FCM_AUTH_ERROR -> stringResource(
+                    R.string.push_test_fcm_auth_error,
+                    pushState.testErrorDetail?.let {
+                        stringResource(R.string.push_test_fcm_auth_error_code, it)
+                    } ?: ""
+                )
+                PushTestOutcome.SEND_FAILED -> stringResource(
+                    R.string.push_test_send_failed,
+                    pushState.testFailed,
+                    pushState.testErrorDetail?.let {
+                        stringResource(R.string.push_test_error_detail, it)
+                    } ?: ""
+                )
+            }
+        }
+        testText?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (pushState.testOutcome == PushTestOutcome.SENT) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.error
+                }
+            )
         }
     }
 }
