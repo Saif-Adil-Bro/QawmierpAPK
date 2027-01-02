@@ -822,10 +822,12 @@ private fun PushSettingsCard(viewModel: UtilityViewModel) {
                     stringResource(R.string.push_registration_failed_fcm)
                 PushRegistrationFailure.NETWORK ->
                     stringResource(R.string.push_registration_failed_network)
-                PushRegistrationFailure.SERVER_ERROR, null ->
-                    registration.httpCode?.let {
+                PushRegistrationFailure.SERVER_ERROR, null -> {
+                    val base = registration.httpCode?.let {
                         stringResource(R.string.push_registration_failed_server, it)
                     } ?: stringResource(R.string.push_registration_failed_server_no_code)
+                    registration.detail?.let { "$base\n$it" } ?: base
+                }
             }
         }
         Text(

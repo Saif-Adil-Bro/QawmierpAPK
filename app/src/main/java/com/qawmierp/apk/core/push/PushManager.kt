@@ -43,6 +43,8 @@ data class PushRegistrationStatus(
     val state: PushRegistrationState = PushRegistrationState.IDLE,
     val failure: PushRegistrationFailure? = null,
     val httpCode: Int? = null,
+    /** Server error code/message or exception summary, for Settings. */
+    val detail: String? = null,
     val lastAttemptAtMillis: Long? = null
 )
 
@@ -92,12 +94,14 @@ class PushManager @Inject constructor(
     private fun setStatus(
         state: PushRegistrationState,
         failure: PushRegistrationFailure? = null,
-        httpCode: Int? = null
+        httpCode: Int? = null,
+        detail: String? = null
     ) {
         _registrationStatus.value = PushRegistrationStatus(
             state = state,
             failure = failure,
             httpCode = httpCode,
+            detail = detail?.takeIf { it.isNotBlank() }?.take(200),
             lastAttemptAtMillis = System.currentTimeMillis()
         )
     }
@@ -210,34 +214,52 @@ class PushManager @Inject constructor(
         }
         setStatus(PushRegistrationState.IN_PROGRESS)
         scope.launch {
-            try {
-                val response = apiService.registerPushToken(
-                    PushTokenRequest(
-                        token = token,
-                        platform = "android",
-                        deviceId = deviceId(),
-                        deviceName = deviceName(),
-                        studentId = studentId
+            // Only a UUID-shaped selected student may be sent: the server
+            // column is UUID/FK, and a human student code (AHM-480001)
+            // left in the session made registration fail outright.
+            val linkStudentId = studentId?.takeIf { UUID_REGEX.matches(it) }
+            var lastFailure: PushRegistrationStatus? = null
+            // One retry: a deploy-window HTML 500 or a transient transport
+            // error must not leave the device unregistered until next login.
+            repeat(2) { attempt ->
+                try {
+                    val response = apiService.registerPushToken(
+                        PushTokenRequest(
+                            token = token,
+                            platform = "android",
+                            deviceId = deviceId(),
+                            deviceName = deviceName(),
+                            studentId = linkStudentId
+                        )
                     )
-                )
-                if (response.isSuccessful) {
-                    if (userId != null) {
-                        sessionManager.setFcmRegisteredUserId(userId)
-                        sessionManager.setFcmRegisteredStudentId(studentId)
+                    if (response.isSuccessful) {
+                        if (userId != null) {
+                            sessionManager.setFcmRegisteredUserId(userId)
+                            sessionManager.setFcmRegisteredStudentId(studentId)
+                        }
+                        setStatus(PushRegistrationState.SUCCESS)
+                        return@launch
                     }
-                    setStatus(PushRegistrationState.SUCCESS)
-                } else {
-                    setStatus(
-                        PushRegistrationState.FAILED,
+                    lastFailure = PushRegistrationStatus(
+                        state = PushRegistrationState.FAILED,
                         failure = PushRegistrationFailure.SERVER_ERROR,
-                        httpCode = response.code()
+                        httpCode = response.code(),
+                        detail = serverErrorDetail(
+                            runCatching { response.errorBody()?.string() }.getOrNull()
+                        )
+                    )
+                } catch (e: Exception) {
+                    lastFailure = PushRegistrationStatus(
+                        state = PushRegistrationState.FAILED,
+                        failure = registrationFailureFor(e),
+                        detail = "${e.javaClass.simpleName}: ${e.message.orEmpty()}"
+                            .take(200)
                     )
                 }
-            } catch (e: Exception) {
-                setStatus(
-                    PushRegistrationState.FAILED,
-                    failure = registrationFailureFor(e)
-                )
+                if (attempt == 0) delay(2_000)
+            }
+            lastFailure?.let {
+                setStatus(it.state, it.failure, it.httpCode, it.detail)
             }
             // Fail-soft: a failed registration retries on next login/app
             // start/portal load because the markers stay stale.
@@ -273,6 +295,37 @@ class PushManager @Inject constructor(
 
     companion object {
         const val CHANNEL_ID = "qawmierp_general"
+
+        val UUID_REGEX = Regex(
+            "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-" +
+                "[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        )
+
+        /**
+         * "DB_ERROR: invalid input syntax…" from the server's JSON error
+         * body, so Settings shows the real cause instead of "server error".
+         * Non-JSON bodies (deploy-window HTML) yield a short raw excerpt.
+         */
+        fun serverErrorDetail(errorBody: String?): String? {
+            val body = errorBody?.trim().orEmpty()
+            if (body.isEmpty()) return null
+            val code = Regex("\"code\"\\s*:\\s*\"([^\"]+)\"")
+                .find(body)?.groupValues?.get(1)
+            val pgCode = Regex("\"pgCode\"\\s*:\\s*\"([^\"]+)\"")
+                .find(body)?.groupValues?.get(1)
+            val message = Regex("\"message\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+                .find(body)?.groupValues?.get(1)
+                ?.replace("\\\"", "\"")?.replace("\\\\", "\\")
+            val parts = listOfNotNull(
+                code,
+                pgCode?.let { "pg $it" },
+                message?.takeIf { it.isNotBlank() }
+            )
+            return if (parts.isNotEmpty()) parts.joinToString(": ").take(200)
+            else body.replace(Regex("<[^>]+>"), " ")
+                .replace(Regex("\\s+"), " ").trim().take(200)
+                .takeIf { it.isNotBlank() }
+        }
 
         /** FCM token fetch retries once after this delay, then reports. */
         const val MAX_TOKEN_FETCH_RETRIES = 1
