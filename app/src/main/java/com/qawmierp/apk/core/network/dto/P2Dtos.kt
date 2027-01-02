@@ -25,24 +25,24 @@ data class SyllabusTopicDto(
 
 @Serializable
 data class SyllabusChapterDto(
-    val id: String = "",
-    val name: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val order: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
-    val topics: List<SyllabusTopicDto> = emptyList()
+    val topics: @Serializable(with = SyllabusTopicListSerializer::class) List<SyllabusTopicDto> = emptyList()
 )
 
 /** Metadata-store syllabus row (lib/syllabus.ts Syllabus + route title). */
 @Serializable
 data class SyllabusDto(
-    val id: String = "",
-    val title: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val title: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val book_name: String? = null,
     val class_id: String? = null,
     val class_name: String? = null,
     val subject_id: String? = null,
     val subject_name: String? = null,
     val session_id: String? = null,
-    val academic_year: String? = null,
+    val academic_year: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val teacher_id: String? = null,
     val teacher_name: String? = null,
     val start_date: String? = null,
@@ -50,7 +50,7 @@ data class SyllabusDto(
     val status: String? = null,
     val total_pages: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
     val description: String? = null,
-    val chapters: List<SyllabusChapterDto> = emptyList()
+    val chapters: @Serializable(with = SyllabusChapterListSerializer::class) List<SyllabusChapterDto> = emptyList()
 ) {
     val displayTitle: String get() = title.ifBlank { book_name ?: "-" }
 }
@@ -96,10 +96,10 @@ data class AssignmentRequest(
 
 @Serializable
 data class ExamSubjectDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val exam_id: String? = null,
     val class_id: String? = null,
-    val subject_name: String = "",
+    val subject_name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val total_marks: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
     val pass_marks: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null
 )
@@ -137,7 +137,7 @@ data class CreateParentFeedbackRequest(
 
 @Serializable
 data class ParentFeedbackDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val action_type: String? = null,
     val type_bangla: String? = null,
     val category: String? = null,
@@ -161,7 +161,7 @@ data class ParentFeedbackDto(
 @Serializable
 data class IdCardSnapshotDto(
     val student_name: String? = null,
-    val student_id_code: String? = null,
+    val student_id_code: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val roll_number: JsonElement? = null,
     val class_name: String? = null,
     val session_name: String? = null
@@ -177,11 +177,11 @@ data class IdCardSnapshotDto(
  */
 @Serializable
 data class IdCardDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val student_id: String? = null,
     val session_id: String? = null,
-    val card_number: String? = null,
-    val student_number: String? = null,
+    val card_number: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val student_number: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val status: String? = null,
     val issue_date: String? = null,
     val expiry_date: String? = null,
@@ -192,7 +192,7 @@ data class IdCardDto(
 @Serializable
 data class CertificateSnapshotDto(
     val student_name: String? = null,
-    val student_id_code: String? = null,
+    val student_id_code: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val father_name: String? = null,
     val mother_name: String? = null,
     val guardian_name: String? = null,
@@ -210,13 +210,13 @@ data class CertificateSnapshotDto(
  * StudentCertificate shape (certificate_number/type title/snapshot). */
 @Serializable
 data class CertificateDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val student_id: String? = null,
     val student_name: String? = null,
     val type: String? = null,
     val certificate_type_title: String? = null,
-    val certificate_no: String? = null,
-    val certificate_number: String? = null,
+    val certificate_no: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val certificate_number: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val status: String? = null,
     val issue_date: String? = null,
     val expiry_date: String? = null,
@@ -234,11 +234,32 @@ data class CertificateDto(
 
 // ----------------------------------------------------------------- noorani
 
+/**
+ * Web `NooraniMakhrajTracker` stores evaluationStatus values
+ * `BEGINNER | PROGRESSING | EXCELLENT | READY_FOR_QURAN`, while the mobile
+ * API (`POST /api/mobile/noorani`) validates
+ * `BEGINNER | IN_PROGRESS | READY_FOR_NAZERA | COMPLETED`.
+ * Normalizing here keeps web-written records editable from mobile without 400s.
+ */
+object NooraniStatusNormalizer {
+    val API_STATUSES: List<String> = listOf(
+        "BEGINNER", "IN_PROGRESS", "READY_FOR_NAZERA", "COMPLETED"
+    )
+
+    fun normalizeForApi(raw: String?): String = when (raw?.trim()?.uppercase()) {
+        "BEGINNER" -> "BEGINNER"
+        "IN_PROGRESS", "PROGRESSING" -> "IN_PROGRESS"
+        "READY_FOR_NAZERA", "READY_FOR_QURAN" -> "READY_FOR_NAZERA"
+        "COMPLETED", "EXCELLENT" -> "COMPLETED"
+        else -> "BEGINNER"
+    }
+}
+
 @Serializable
 data class NooraniTakhtiDto(
     val id: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
     val numberBangla: String? = null,
-    val title: String = "",
+    val title: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val arabicExample: String? = null,
     val description: String? = null,
     val totalSubLessons: @Serializable(with = FlexibleIntSerializer::class) Int? = null
@@ -248,8 +269,8 @@ data class NooraniTakhtiDto(
 data class NooraniMakhrajDto(
     val id: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
     val numberBangla: String? = null,
-    val name: String = "",
-    val letters: List<String> = emptyList(),
+    val name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val letters: @Serializable(with = FlexibleStringListSerializer::class) List<String> = emptyList(),
     val lettersArabic: String? = null,
     val organ: String? = null,
     val description: String? = null
@@ -257,27 +278,49 @@ data class NooraniMakhrajDto(
 
 @Serializable
 data class NooraniCurriculumDto(
-    val takhtis: List<NooraniTakhtiDto> = emptyList(),
-    val makharij: List<NooraniMakhrajDto> = emptyList()
+    val takhtis: @Serializable(with = NooraniTakhtiListSerializer::class) List<NooraniTakhtiDto> = emptyList(),
+    val makharij: @Serializable(with = NooraniMakhrajListSerializer::class) List<NooraniMakhrajDto> = emptyList()
 )
 
+/**
+ * Supports both web camelCase (`studentId`, `updatedAt`, `currentTakhtiId`, ...)
+ * and mobile/legacy snake_case aliases (`student_id`, `updated_at`,
+ * `current_takhti_id`, `completed_takhtis`, `makhraj_weaknesses`,
+ * `evaluation_status`, `teacher_notes`) plus tolerant int-list parsing.
+ */
 @Serializable
 data class NooraniProgressDto(
     val student_id: String? = null,
+    val studentId: String? = null,
     val currentTakhtiId: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
-    val completedTakhtis: List<Int> = emptyList(),
-    val makhrajWeaknesses: List<Int> = emptyList(),
+    val current_takhti_id: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
+    val completedTakhtis: @Serializable(with = FlexibleIntListSerializer::class) List<Int> = emptyList(),
+    val completed_takhtis: @Serializable(with = FlexibleIntListSerializer::class) List<Int> = emptyList(),
+    val makhrajWeaknesses: @Serializable(with = FlexibleIntListSerializer::class) List<Int> = emptyList(),
+    val makhraj_weaknesses: @Serializable(with = FlexibleIntListSerializer::class) List<Int> = emptyList(),
     val evaluationStatus: String? = null,
+    val evaluation_status: String? = null,
     val teacherNotes: String? = null,
-    val updated_at: String? = null
-)
+    val teacher_notes: String? = null,
+    val updated_at: String? = null,
+    val updatedAt: String? = null
+) {
+    val resolvedStudentId: String? get() = student_id?.takeIf { it.isNotBlank() } ?: studentId?.takeIf { it.isNotBlank() }
+    val resolvedCurrentTakhtiId: Int? get() = currentTakhtiId ?: current_takhti_id
+    val resolvedCompletedTakhtis: List<Int> get() = completedTakhtis.ifEmpty { completed_takhtis }
+    val resolvedMakhrajWeaknesses: List<Int> get() = makhrajWeaknesses.ifEmpty { makhraj_weaknesses }
+    val resolvedEvaluationStatus: String? get() = evaluationStatus?.takeIf { it.isNotBlank() } ?: evaluation_status?.takeIf { it.isNotBlank() }
+    val normalizedEvaluationStatus: String get() = NooraniStatusNormalizer.normalizeForApi(resolvedEvaluationStatus)
+    val resolvedTeacherNotes: String get() = teacherNotes ?: teacher_notes ?: ""
+    val resolvedUpdatedAt: String? get() = updated_at?.takeIf { it.isNotBlank() } ?: updatedAt?.takeIf { it.isNotBlank() }
+}
 
 /** GET noorani: {curriculum, progress} or {curriculum, progress_map}. */
 @Serializable
 data class NooraniResponseDto(
     val curriculum: NooraniCurriculumDto = NooraniCurriculumDto(),
     val progress: NooraniProgressDto? = null,
-    val progress_map: Map<String, NooraniProgressDto> = emptyMap()
+    val progress_map: @Serializable(with = NooraniProgressMapSerializer::class) Map<String, NooraniProgressDto> = emptyMap()
 )
 
 /** NOORANI_ALLOWED_KEYS only. */
@@ -296,7 +339,7 @@ data class NooraniProgressRequest(
 /** presentMobileStaffRow output; salary/bank/nid/token are not modelled. */
 @Serializable
 data class StaffDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val full_name: String? = null,
     val name: String? = null,
     val phone: String? = null,
@@ -310,53 +353,53 @@ data class StaffDto(
 
 @Serializable
 data class SessionDto(
-    val id: String = "",
-    val name: String = "",
-    val code: String? = null,
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val code: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val hijri_year: JsonElement? = null,
     val start_date: String? = null,
     val end_date: String? = null,
     val status: String? = null,
-    val is_active: Boolean? = null
+    val is_active: @Serializable(with = FlexibleBooleanSerializer::class) Boolean? = null
 ) {
     val hijriYearText: String? get() = hijri_year.textOrNull()
 }
 
 @Serializable
 data class FeeTypeRefDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val name: String? = null
 )
 
 @Serializable
 data class FeeStructureItemDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val fee_type_id: String? = null,
     val fee_type_name: String? = null,
     val amount: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
     val frequency: String? = null,
-    val fee_types: FeeTypeRefDto? = null
+    val fee_types: @Serializable(with = FeeTypeRefJoinSerializer::class) FeeTypeRefDto? = null
 ) {
     val displayName: String get() = fee_types?.name ?: fee_type_name ?: "-"
 }
 
 @Serializable
 data class FeeStructureDto(
-    val id: String = "",
-    val name: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val class_id: String? = null,
     val class_name: String? = null,
     val session_id: String? = null,
     val student_category: String? = null,
     val total_monthly_amount: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
     val total_onetime_amount: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
-    val fee_structure_items: List<FeeStructureItemDto> = emptyList()
+    val fee_structure_items: @Serializable(with = FeeStructureItemListSerializer::class) List<FeeStructureItemDto> = emptyList()
 )
 
 /** Read-only; creating a waiver via mobile returns 409 by design. */
 @Serializable
 data class FeeWaiverDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val student_id: String? = null,
     val session_id: String? = null,
     val fee_type_id: String? = null,
@@ -369,8 +412,8 @@ data class FeeWaiverDto(
 
 @Serializable
 data class SubjectDto(
-    val id: String = "",
-    val name: String = "",
-    val code: String? = null,
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val code: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val description: String? = null
 )

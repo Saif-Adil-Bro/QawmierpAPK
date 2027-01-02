@@ -136,8 +136,8 @@ fun HifzKitabScreen(
                             viewModel.submitKitabEntries(state.students.filter { !(kitab[it.id] ?: bulkKitab).isBlank() }.map {
                                 CreateKitabLogRequest(
                                     student_id = it.id, log_date = today, kitab_name = (kitab[it.id] ?: bulkKitab).trim(),
-                                    page_from = pageFrom[it.id]?.toIntOrNull(),
-                                    page_to = pageTo[it.id]?.toIntOrNull(),
+                                    page_from = com.qawmierp.apk.core.i18n.parseFlexibleInt(pageFrom[it.id]),
+                                    page_to = com.qawmierp.apk.core.i18n.parseFlexibleInt(pageTo[it.id]),
                                     remarks = remarks[it.id]?.takeIf { v -> v.isNotBlank() }
                                 )
                             })

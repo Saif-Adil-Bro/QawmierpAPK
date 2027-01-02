@@ -31,7 +31,8 @@ data class DashboardUiState(
     val madrasaLogoUrl: String? = null,
     val madrasaAddress: String? = null,
     val userFullName: String = AppStrings.get(R.string.dash_muhtamim),
-    val userRole: String = ""
+    val userRole: String = "",
+    val unreadCount: Int = 0
 )
 
 @HiltViewModel
@@ -59,7 +60,19 @@ class AdminDashboardViewModel @Inject constructor(
 
     private var dashboardLoadedAtMs: Long = 0L
 
+    fun refreshUnreadCount() {
+        viewModelScope.launch {
+            val res = safeApiCall(json) { apiService.getNotifications(limit = 1) }
+            if (res is ApiResult.Success) {
+                _uiState.value = _uiState.value.copy(
+                    unreadCount = res.meta?.unread_count ?: 0
+                )
+            }
+        }
+    }
+
     fun loadDashboard(forceRefresh: Boolean = false) {
+        refreshUnreadCount()
         // TTL: dashboard already shown and loaded <60s ago -> no network.
         if (!forceRefresh && _uiState.value.dashboard != null &&
             isWithinLoadTtl(dashboardLoadedAtMs, System.currentTimeMillis())

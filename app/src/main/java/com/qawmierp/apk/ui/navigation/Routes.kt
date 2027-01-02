@@ -42,6 +42,11 @@ object Routes {
     const val TEACHER_GATE_DUTY = "teacher_gate_duty"
     // Batch 25B-2 (APK messaging, guardian + teacher portals only)
     const val MESSAGES = "messages"
+    // Teacher portal dedicated screens (scan hajira, marks summary, exam routine, notices)
+    const val TEACHER_SCAN_ATTENDANCE = "teacher_scan_attendance"
+    const val TEACHER_MARKS_SUMMARY = "teacher_marks_summary"
+    const val TEACHER_EXAM_ROUTINE = "teacher_exam_routine"
+    const val TEACHER_NOTICES = "teacher_notices"
 }
 
 fun resolveHomeRouteForUser(user: UserDto?): String =

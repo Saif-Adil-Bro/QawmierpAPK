@@ -57,20 +57,48 @@ object RoutineDays {
             else -> -1
         }
 
+    /** Sorts slots chronologically by parsed start_time (unparseable/missing last). */
+    fun sortByStartTime(routines: List<RoutineDto>): List<RoutineDto> =
+        routines.sortedWith(
+            compareBy<RoutineDto>(
+                { RoutineClock.parseMinutes(it.start_time) ?: Int.MAX_VALUE },
+                { RoutineClock.parseMinutes(it.end_time) ?: Int.MAX_VALUE },
+                { it.start_time?.trim().orEmpty() },
+                { it.id }
+            )
+        )
+
     fun todayRoutines(
         routines: List<RoutineDto>,
         today: Int = todayIndex()
-    ): List<RoutineDto> = routines
-        .filter { dayIndex(it.day_of_week) == today }
-        .sortedBy { it.start_time ?: "" }
+    ): List<RoutineDto> = sortByStartTime(
+        routines.filter { dayIndex(it.day_of_week) == today }
+    )
 
-    /** Day label (Bangla) to that day's routines, Saturday-first, empty days omitted. */
+    /**
+     * Resolves today's slots for the teacher home carousel:
+     * prefers the server-computed `home.today_routine` (or top-level `today_routine`)
+     * when present — even if explicitly empty (e.g. Friday off-day) — and falls back
+     * to filtering `routines` on older servers. Always sorted chronologically.
+     */
+    fun resolveTeacherTodayRoutines(
+        homeTodayRoutine: List<RoutineDto>?,
+        topLevelTodayRoutine: List<RoutineDto>?,
+        allRoutines: List<RoutineDto>,
+        today: Int = todayIndex()
+    ): List<RoutineDto> {
+        val serverToday = homeTodayRoutine ?: topLevelTodayRoutine
+        return if (serverToday != null) sortByStartTime(serverToday)
+        else todayRoutines(allRoutines, today)
+    }
+
+    /** Day label (localized) to that day's routines, Saturday-first, empty days omitted. */
     fun groupByDay(routines: List<RoutineDto>): List<Pair<String, List<RoutineDto>>> {
         val grouped = routines.groupBy { dayIndex(it.day_of_week) }
         return grouped.keys
             .sortedWith(compareBy { if (it < 0) Int.MAX_VALUE else it })
             .map { idx ->
-                banglaLabel(idx) to grouped[idx].orEmpty().sortedBy { it.start_time ?: "" }
+                banglaLabel(idx) to sortByStartTime(grouped[idx].orEmpty())
             }
     }
 }
@@ -98,9 +126,18 @@ object RoutineClock {
         var hour = match.groupValues[1].toIntOrNull() ?: return null
         val minute = match.groupValues[2].toIntOrNull() ?: return null
         if (minute !in 0..59) return null
-        when (match.groupValues[3].uppercase()) {
+        val meridiem = match.groupValues[3].uppercase()
+        when (meridiem) {
             "AM" -> if (hour == 12) hour = 0
             "PM" -> if (hour in 1..11) hour += 12
+            "" -> {
+                // Optional Bangla meridiem words when AM/PM is omitted.
+                val hasAfternoon = raw.contains("দুপুর") || raw.contains("বিকাল") ||
+                    raw.contains("বিকেল") || raw.contains("সন্ধ্যা") || raw.contains("রাত")
+                val hasMorning = raw.contains("সকাল") || raw.contains("ভোর")
+                if (hasAfternoon && hour in 1..11) hour += 12
+                else if (hasMorning && hour == 12) hour = 0
+            }
         }
         if (hour !in 0..23) return null
         return hour * 60 + minute

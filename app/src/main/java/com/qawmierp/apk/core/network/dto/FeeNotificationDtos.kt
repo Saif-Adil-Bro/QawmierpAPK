@@ -15,15 +15,15 @@ data class StudentFeeDto(
 
 @Serializable
 data class NotificationDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val category: String? = null,
-    val title: String = "",
-    val message: String = "",
+    val title: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val message: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     // Portal-filtered rows carry description/timestamp, not message/created_at.
     val description: String? = null,
     val timestamp: String? = null,
     val severity: String? = null,
-    val is_read: Boolean = false,
+    val is_read: @Serializable(with = FlexibleBooleanDefaultSerializer::class) Boolean = false,
     val created_at: String? = null
 ) {
     val displayText: String get() = message.ifBlank { description ?: "" }
@@ -35,7 +35,7 @@ data class AppVersionDto(
     val min_supported_version_code: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 1,
     val latest_version_code: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 1,
     val update_url: String? = null,
-    val message_bn: String = ""
+    val message_bn: @Serializable(with = FlexibleStringDefaultSerializer::class) String = ""
 )
 
 @Serializable
@@ -46,7 +46,7 @@ data class MarkNotificationRequest(
 
 @Serializable
 data class FeeInvoiceDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val billing_period: String? = null,
     val title: String? = null,
     val fee_type: String? = null,
@@ -59,5 +59,5 @@ data class FeeInvoiceDto(
 
 @Serializable
 data class MarkReadResultDto(
-    val updated: Boolean = false
+    val updated: @Serializable(with = FlexibleBooleanDefaultSerializer::class) Boolean = false
 )

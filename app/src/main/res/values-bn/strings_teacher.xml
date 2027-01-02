@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Teacher Home KPIs & Modules -->
+    <string name="teacher_scan_hajira">স্ক্যান হাজিরা</string>
+    <string name="teacher_scan_hajira_desc">আইডি কার্ডের QR স্ক্যান</string>
+    <string name="teacher_scan_hajira_subtitle">আইডি কার্ড QR বা ভেরিফিকেশন কোড</string>
+    <string name="teacher_marks_summary">নম্বর ও ফলাফল সারসংক্ষেপ</string>
+    <string name="teacher_marks_summary_desc">বিষয়ভিত্তিক নম্বর এন্ট্রির অগ্রগতি</string>
+    <string name="teacher_exam_routine">পরীক্ষার রুটিন</string>
+    <string name="teacher_exam_routine_desc">আসন্ন পরীক্ষার সময়সূচি</string>
+    <string name="teacher_no_classes_today">আজকের কোনো ক্লাস নির্ধারিত নেই</string>
+    <string name="teacher_classes_count_badge">%1$s জামাত</string>
+    <string name="teacher_kpi_total_students">মোট ছাত্র</string>
+    <string name="teacher_kpi_today_attendance">আজকের হাজিরা</string>
+    <string name="teacher_kpi_present_absent">উপস্থিত %1$s • অনুপস্থিত %2$s</string>
+    <string name="teacher_kpi_pending_attendance">বাকি হাজিরা</string>
+    <string name="teacher_kpi_pending_marks">বাকি নম্বর</string>
+    <string name="teacher_kpi_pending_leave">বাকি ছুটি</string>
+
+    <!-- Offline Attendance Queue & Prefill -->
+    <string name="teacher_offline_attendance_pending">অফলাইন হাজিরা বাকি (%1$s)</string>
+    <string name="teacher_offline_attendance_pending_hint">নেট চালু হলে এখনই সিঙ্ক করুন</string>
+    <string name="teacher_syncing">সিঙ্ক হচ্ছে…</string>
+    <string name="teacher_sync_now">সিঙ্ক করুন</string>
+    <string name="teacher_pending_short_badge">বাকি %1$s</string>
+    <string name="teacher_attendance_sync_success">%1$dটি অফলাইন হাজিরা সফলভাবে সিঙ্ক হয়েছে।</string>
+    <string name="teacher_attendance_prefilled_badge">আজকের হাজিরা দেওয়া হয়েছে: %1$s জন</string>
+    <string name="teacher_attendance_marked_tag">হাজিরা দেওয়া</string>
+
+    <!-- Scan Hajira Screen -->
+    <string name="teacher_scan_toggle_flash">ফ্ল্যাশ চালু/বন্ধ</string>
+    <string name="teacher_scan_pause">বিরতি</string>
+    <string name="teacher_scan_resume">চালু করুন</string>
+    <string name="teacher_scan_frame_hint">শিক্ষার্থীর আইডি কার্ডের QR কোড ফ্রেমের ভেতর ধরুন</string>
+    <string name="teacher_scan_paused_hint">স্ক্যানার বিরতিতে আছে — আবার শুরু করতে চালু করুন চাপুন</string>
+    <string name="teacher_scan_camera_permission_title">ক্যামেরার অনুমতি প্রয়োজন</string>
+    <string name="teacher_scan_camera_permission_desc">আইডি কার্ডের QR স্ক্যান করতে ক্যামেরার অনুমতি দিন, অথবা নিচে কোড টাইপ করে হাজিরা দিন।</string>
+    <string name="teacher_scan_allow_camera">ক্যামেরা অনুমতি দিন</string>
+    <string name="teacher_scan_camera_unavailable">ক্যামেরা চালু করা যায়নি। নিচে আইডি কার্ডের ভেরিফিকেশন কোড টাইপ করে হাজিরা দিতে পারবেন।</string>
+    <string name="teacher_scan_manual_title">কোড টাইপ করে হাজিরা</string>
+    <string name="teacher_scan_manual_hint">আইডি কার্ডের QR লিংক বা ভেরিফিকেশন কোড লিখুন</string>
+    <string name="teacher_scan_code_label">QR লিংক বা ভেরিফিকেশন কোড</string>
+    <string name="teacher_scan_code_placeholder">https://.../verify/v_... অথবা কোড</string>
+    <string name="teacher_scan_verifying">যাচাই হচ্ছে…</string>
+    <string name="teacher_scan_submit_code">উপস্থিত দিন</string>
+    <string name="teacher_scan_clear">মুছুন</string>
+    <string name="teacher_scan_enter_code_error">আইডি কার্ডের QR স্ক্যান করুন বা কোড লিখুন।</string>
+    <string name="teacher_scan_invalid_qr">বৈধ শিক্ষার্থী আইডি কার্ড QR নয়। অনুগ্রহ করে অফিসিয়াল আইডি কার্ড স্ক্যান করুন (সার্টিফিকেট QR বা রোল নম্বর গ্রহণযোগ্য নয়)।</string>
+    <string name="teacher_scan_failed_title">হাজিরা দেওয়া যায়নি</string>
+    <string name="teacher_scan_marked_present">আজকের উপস্থিতি সফলভাবে সংরক্ষিত হয়েছে।</string>
+    <string name="teacher_scan_already_marked">আজকের হাজিরা আগে থেকেই দেওয়া আছে।</string>
+    <string name="teacher_scan_recent_title">সাম্প্রতিক স্ক্যান</string>
+
+    <!-- Teacher Notices Screen -->
+    <string name="teacher_notices_count">%1$sটি নোটিশ</string>
+    <string name="teacher_notice_general">সকলের জন্য</string>
+    <string name="teacher_notices_empty">এই মুহূর্তে কোনো নোটিশ নেই।</string>
+
+    <!-- Teacher Marks Summary & Locked Exams -->
+    <string name="teacher_marks_summary_sheets_count">%1$sটি বিষয়</string>
+    <string name="teacher_marks_summary_progress">নম্বর এন্ট্রির সার্বিক অগ্রগতি</string>
+    <string name="teacher_marks_entered_chip">এন্ট্রি হয়েছে: %1$s</string>
+    <string name="teacher_marks_pending_chip">বাকি: %1$s</string>
+    <string name="teacher_marks_sheets_chip">বিষয়: %1$s</string>
+    <string name="teacher_all_exams">সব পরীক্ষা</string>
+    <string name="teacher_marks_summary_empty">আপনার জামাতের কোনো পরীক্ষার নম্বর সারসংক্ষেপ এখনো তৈরি হয়নি।</string>
+    <string name="teacher_exam_locked">লক করা</string>
+    <string name="teacher_exam_published">প্রকাশিত</string>
+    <string name="teacher_exam_draft">খসড়া</string>
+    <string name="teacher_marks_entered_of_total">%2$s জনের মধ্যে %1$s জনের নম্বর দেওয়া হয়েছে</string>
+    <string name="teacher_marks_pending_count">বাকি: %1$s</string>
+    <string name="teacher_marks_avg">গড়</string>
+    <string name="teacher_marks_high">সর্বোচ্চ</string>
+    <string name="teacher_marks_low">সর্বনিম্ন</string>
+    <string name="teacher_marks_passed">উত্তীর্ণ</string>
+    <string name="teacher_marks_exam_locked_hint">এই পরীক্ষাটি লক করা আছে। এখন আর নম্বর পরিবর্তন করা যাবে না।</string>
+
+    <!-- Teacher Exam Routine Screen -->
+    <string name="teacher_exam_routine_count">%1$sটি পরীক্ষার সূচি</string>
+    <string name="teacher_exam_routine_empty">আপনার জামাতের কোনো আসন্ন পরীক্ষার রুটিন পাওয়া যায়নি।</string>
+    <string name="teacher_exam_date_tbd">তারিখ নির্ধারিত নয়</string>
+
+    <!-- Teacher Messaging -->
+    <string name="teacher_messaging_start_hint">শিক্ষার্থীর অভিভাবকের সাথে নতুন কথোপকথন শুরু করতে + চাপুন।</string>
+    <string name="teacher_messaging_pick_student">নতুন কথোপকথন (শিক্ষার্থী নির্বাচন)</string>
+    <string name="teacher_messaging_subject_optional">বিষয় (ঐচ্ছিক)</string>
+    <string name="teacher_messaging_no_students">আপনার নির্ধারিত কোনো শিক্ষার্থী পাওয়া যায়নি।</string>
+</resources>

@@ -3,6 +3,7 @@ package com.qawmierp.apk.ui.p2
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qawmierp.apk.R
+import com.qawmierp.apk.core.auth.RoleRouter
 import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.P2ApiService
@@ -38,6 +39,7 @@ data class AssignmentsUiState(
 class AssignmentsViewModel @Inject constructor(
     private val api: P2ApiService,
     private val portalApi: QawmiApiService,
+    private val sessionManager: SessionManager,
     private val json: Json
 ) : ViewModel() {
 
@@ -47,18 +49,19 @@ class AssignmentsViewModel @Inject constructor(
     fun load() {
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true, error = null, notice = null)
+            val isTeacher = RoleRouter.isTeacher(sessionManager.getUser()?.role)
             val listRes = safeApiCall(json) { api.getAssignments() }
             val portalRes = safeApiCall(json) { portalApi.getTeacherPortal() }
             val portal = (portalRes as? ApiResult.Success)?.data
 
             var classes = portal?.classes ?: emptyList()
-            var subjectNames = portal?.assigned_subjects?.map { it.name }
+            var subjectNames = portal?.assigned_subjects?.map { it.displayName }
                 ?.filter { it.isNotBlank() }?.distinct() ?: emptyList()
-            if (classes.isEmpty()) {
+            if (!isTeacher && classes.isEmpty()) {
                 (safeApiCall(json) { api.getClasses() } as? ApiResult.Success)
                     ?.let { classes = it.data }
             }
-            if (subjectNames.isEmpty()) {
+            if (!isTeacher && subjectNames.isEmpty()) {
                 (safeApiCall(json) { api.getSubjects() } as? ApiResult.Success)
                     ?.let { subjectNames = it.data.map { s -> s.name }.filter { n -> n.isNotBlank() } }
             }
@@ -140,6 +143,7 @@ data class SyllabusUiState(
 class SyllabusViewModel @Inject constructor(
     private val api: P2ApiService,
     private val portalApi: QawmiApiService,
+    private val sessionManager: SessionManager,
     private val json: Json
 ) : ViewModel() {
 
@@ -149,17 +153,19 @@ class SyllabusViewModel @Inject constructor(
     fun load() {
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true, error = null)
+            val isTeacher = RoleRouter.isTeacher(sessionManager.getUser()?.role)
             val listRes = safeApiCall(json) { api.getSyllabuses() }
             val portal = (safeApiCall(json) { portalApi.getTeacherPortal() }
                 as? ApiResult.Success)?.data
             var classes = portal?.classes ?: emptyList()
-            if (classes.isEmpty()) {
+            if (!isTeacher && classes.isEmpty()) {
                 (safeApiCall(json) { api.getClasses() } as? ApiResult.Success)
                     ?.let { classes = it.data }
             }
             var subjects = portal?.assigned_subjects
-                ?.map { SubjectDto(id = it.id, name = it.name) } ?: emptyList()
-            if (subjects.isEmpty()) {
+                ?.map { SubjectDto(id = it.id, name = it.displayName) }
+                ?.filter { it.name.isNotBlank() } ?: emptyList()
+            if (!isTeacher && subjects.isEmpty()) {
                 (safeApiCall(json) { api.getSubjects() } as? ApiResult.Success)
                     ?.let { subjects = it.data }
             }
@@ -229,6 +235,7 @@ class MarksViewModel @Inject constructor(
     private val api: P2ApiService,
     private val phase2Api: Phase2ApiService,
     private val portalApi: QawmiApiService,
+    private val sessionManager: SessionManager,
     private val json: Json
 ) : ViewModel() {
 
@@ -238,6 +245,7 @@ class MarksViewModel @Inject constructor(
     fun load() {
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true, error = null, notice = null)
+            val isTeacher = RoleRouter.isTeacher(sessionManager.getUser()?.role)
             // Teacher tokens cannot read the generic exams/students routes;
             // the teacher portal snapshot carries exams, exam subjects and
             // their roster. Admin callers fall back to the generic routes.
@@ -250,11 +258,11 @@ class MarksViewModel @Inject constructor(
             val examSubjects = portal?.exam_subjects?.mapNotNull {
                 runCatching { json.decodeFromJsonElement<ExamSubjectDto>(it) }.getOrNull()
             }?.filter { it.subject_name.isNotBlank() } ?: emptyList()
-            if (exams.isEmpty()) {
+            if (!isTeacher && exams.isEmpty()) {
                 (safeApiCall(json) { phase2Api.getExams(limit = 50) }
                     as? ApiResult.Success)?.let { exams = it.data }
             }
-            if (students.isEmpty()) {
+            if (!isTeacher && students.isEmpty()) {
                 (safeApiCall(json) { portalApi.getStudents(limit = 100) }
                     as? ApiResult.Success)?.let { students = it.data }
             }
@@ -272,7 +280,11 @@ class MarksViewModel @Inject constructor(
         }
     }
 
-    fun save(editingId: String?, request: CreateExamResultRequest) {
+    fun save(
+        editingId: String?,
+        request: CreateExamResultRequest,
+        onSaved: () -> Unit = {}
+    ) {
         val validation = when {
             request.exam_id.isBlank() -> AppStrings.get(R.string.p2_error_select_exam)
             request.student_id.isBlank() -> AppStrings.get(R.string.p2_error_select_student)
@@ -306,6 +318,7 @@ class MarksViewModel @Inject constructor(
                         message = if (editingId == null) AppStrings.get(R.string.p2_marks_entered)
                         else AppStrings.get(R.string.p2_marks_updated)
                     )
+                    onSaved()
                     load()
                 }
                 is ApiResult.Error -> _state.value =
@@ -500,6 +513,7 @@ data class NooraniUiState(
 class NooraniViewModel @Inject constructor(
     private val api: P2ApiService,
     private val portalApi: QawmiApiService,
+    private val sessionManager: SessionManager,
     private val json: Json
 ) : ViewModel() {
 
@@ -509,23 +523,33 @@ class NooraniViewModel @Inject constructor(
     fun load() {
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true, error = null)
+            val isTeacher = RoleRouter.isTeacher(sessionManager.getUser()?.role)
             val res = safeApiCall(json) { api.getNoorani() }
             val portal = (safeApiCall(json) { portalApi.getTeacherPortal() }
                 as? ApiResult.Success)?.data
             var students = portal?.students ?: emptyList()
-            if (students.isEmpty()) {
+            if (!isTeacher && students.isEmpty()) {
                 (safeApiCall(json) { portalApi.getStudents(limit = 100) }
                     as? ApiResult.Success)?.let { students = it.data }
             }
             _state.value = when (res) {
-                is ApiResult.Success -> _state.value.copy(
-                    isLoading = false, students = students,
-                    curriculum = res.data.curriculum,
-                    progressMap = res.data.progress_map,
-                    selectedStudentId = _state.value.selectedStudentId
-                        ?: students.firstOrNull()?.id,
-                    error = null
-                )
+                is ApiResult.Success -> {
+                    val mergedMap = LinkedHashMap(res.data.progress_map)
+                    res.data.progress?.let { single ->
+                        val sid = single.resolvedStudentId ?: _state.value.selectedStudentId
+                        if (!sid.isNullOrBlank() && sid !in mergedMap) {
+                            mergedMap[sid] = single
+                        }
+                    }
+                    _state.value.copy(
+                        isLoading = false, students = students,
+                        curriculum = res.data.curriculum,
+                        progressMap = mergedMap,
+                        selectedStudentId = _state.value.selectedStudentId
+                            ?: students.firstOrNull()?.id,
+                        error = null
+                    )
+                }
                 is ApiResult.Error -> _state.value.copy(
                     isLoading = false, students = students, error = res.message
                 )

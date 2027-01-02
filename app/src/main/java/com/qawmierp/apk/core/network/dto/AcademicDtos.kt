@@ -4,28 +4,28 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class ClassDto(
-    val id: String,
-    val name: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val department: String? = null
 )
 
 @Serializable
 data class StudentDto(
-    val id: String,
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val madrasa_id: String? = null,
-    val full_name: String = "",
+    val full_name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val first_name: String? = null,
     val last_name: String? = null,
     val roll_number: @Serializable(with = FlexibleStringSerializer::class) String? = null,
-    val student_id_code: String? = null,
-    val student_id_formatted: String? = null,
+    val student_id_code: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val student_id_formatted: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val class_id: String? = null,
     val guardian_name: String? = null,
     val parent_phone: String? = null,
     val photo_url: String? = null,
     val status: String? = null,
     val gender: String? = null,
-    val classes: ClassDto? = null,
+    val classes: @Serializable(with = ClassJoinSerializer::class) ClassDto? = null,
     val class_name: String? = null,
     // Admission details (guardian hero bottom sheet). All nullable:
     // older server payloads simply omit them.
@@ -57,8 +57,8 @@ data class StudentDto(
 
 @Serializable
 data class TeacherDto(
-    val id: String,
-    val full_name: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val full_name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val name: String? = null,
     val first_name: String? = null,
     val last_name: String? = null,
@@ -77,12 +77,16 @@ data class TeacherDto(
 
 @Serializable
 data class AttendanceDto(
-    val id: String = "",
-    val student_id: String = "",
-    val date: String = "",
-    val status: String = "present",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val student_id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val date: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val status: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "present",
+    val notes: String? = null,
     val remarks: String? = null
-)
+) {
+    val displayNote: String? get() = notes?.takeIf { it.isNotBlank() }
+        ?: remarks?.takeIf { it.isNotBlank() }
+}
 
 @Serializable
 data class BulkAttendanceRecordDto(
@@ -94,8 +98,8 @@ data class BulkAttendanceRecordDto(
 @Serializable
 data class BulkAttendanceResultDto(
     val savedCount: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
-    val date: String = "",
-    val records: List<AttendanceDto> = emptyList()
+    val date: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val records: @Serializable(with = AttendanceListSerializer::class) List<AttendanceDto> = emptyList()
 )
 
 @Serializable
@@ -106,22 +110,22 @@ data class BulkAttendanceRequest(
 
 @Serializable
 data class HifzLogDto(
-    val id: String = "",
-    val student_id: String = "",
-    val date: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val student_id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val date: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val log_date: String? = null,
-    val sabak: String? = null,
-    val sabqi: String? = null,
-    val manzil: String? = null,
+    val sabak: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val sabqi: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val manzil: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val sabak_para: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val sabak_page: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val saboki_para: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val amukhta_para: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     // Free-text daily-record fields (teacher portal write contract);
     // the row itself has no sabak/sabqi/manzil columns.
-    val sabak_lines: String? = null,
-    val saboki_pages: String? = null,
-    val amukhta_amount: String? = null,
+    val sabak_lines: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val saboki_pages: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val amukhta_amount: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val status: String? = null,
     val remarks: String? = null,
     val notes: String? = null
@@ -168,9 +172,9 @@ data class HifzPortalSubmitRequest(
 
 @Serializable
 data class KitabLogDto(
-    val id: String = "",
-    val student_id: String = "",
-    val date: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val student_id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val date: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val log_date: String? = null,
     val kitab_name: String? = null,
     // Web stores these as free text (e.g. "মদ্দে লাযীম"), not only page numbers.

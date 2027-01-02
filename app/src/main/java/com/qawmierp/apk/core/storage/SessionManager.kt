@@ -47,8 +47,12 @@ class SessionManager @Inject constructor(
     private val _userFlow = MutableStateFlow<UserDto?>(null)
     val userFlow: StateFlow<UserDto?> = _userFlow.asStateFlow()
 
+    private val _attendanceSyncErrorFlow = MutableStateFlow<String?>(null)
+    val attendanceSyncErrorFlow: StateFlow<String?> = _attendanceSyncErrorFlow.asStateFlow()
+
     init {
         _userFlow.value = getUser()
+        _attendanceSyncErrorFlow.value = prefs.getString(KEY_LAST_ATTENDANCE_SYNC_ERROR, null)
     }
 
     private val _sessionExpiredFlow = MutableStateFlow(false)
@@ -178,6 +182,21 @@ class SessionManager @Inject constructor(
 
     fun getLastSyncError(): String? = prefs.getString(KEY_LAST_SYNC_ERROR, null)
 
+    /** Last offline-attendance sync failure (permanent or transient); never dropped silently. */
+    fun setLastAttendanceSyncError(message: String?) {
+        val clean = message?.trim()?.takeIf { it.isNotEmpty() }
+        prefs.edit().apply {
+            if (clean == null) remove(KEY_LAST_ATTENDANCE_SYNC_ERROR)
+            else putString(KEY_LAST_ATTENDANCE_SYNC_ERROR, clean)
+        }.apply()
+        _attendanceSyncErrorFlow.value = clean
+    }
+
+    fun getLastAttendanceSyncError(): String? =
+        prefs.getString(KEY_LAST_ATTENDANCE_SYNC_ERROR, null).also {
+            if (_attendanceSyncErrorFlow.value != it) _attendanceSyncErrorFlow.value = it
+        }
+
     /** Cache scope so one user's offline portal data never shows to another. */
     fun cacheScope(): String {
         val user = getUser()
@@ -242,10 +261,12 @@ class SessionManager @Inject constructor(
             .remove(KEY_MADRASA)
             .remove(KEY_SELECTED_STUDENT)
             .remove(KEY_LAST_SYNC_ERROR)
+            .remove(KEY_LAST_ATTENDANCE_SYNC_ERROR)
             .remove(KEY_FCM_REGISTERED_USER)
             .remove(KEY_FCM_REGISTERED_STUDENT)
             .apply()
         _userFlow.value = null
+        _attendanceSyncErrorFlow.value = null
         if (expired) _sessionExpiredFlow.value = true
     }
 
@@ -264,6 +285,7 @@ class SessionManager @Inject constructor(
         private const val KEY_APP_UPDATE_URL = "app_update_url"
         private const val KEY_APP_UPDATE_MESSAGE = "app_update_message"
         private const val KEY_LAST_SYNC_ERROR = "last_sync_error"
+        private const val KEY_LAST_ATTENDANCE_SYNC_ERROR = "last_attendance_sync_error"
         private const val KEY_FCM_TOKEN = "fcm_token"
         private const val KEY_FCM_REGISTERED_USER = "fcm_registered_user_id"
         private const val KEY_FCM_REGISTERED_STUDENT = "fcm_registered_student_id"

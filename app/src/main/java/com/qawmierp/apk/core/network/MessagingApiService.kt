@@ -65,5 +65,5 @@ interface MessagingApiService {
 data class MarkReadResultDto(
     val conversation_id: String? = null,
     val last_read_message_id: String? = null,
-    val unread_count: Int? = null
+    val unread_count: @kotlinx.serialization.Serializable(with = com.qawmierp.apk.core.network.dto.FlexibleIntSerializer::class) Int? = null
 )

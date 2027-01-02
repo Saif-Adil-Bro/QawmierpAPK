@@ -37,6 +37,9 @@ data class MessagingUiState(
     val myUserId: String? = null,
     /** Guardian's linked children (portal snapshot); teacher list stays empty. */
     val children: List<StudentDto> = emptyList(),
+    /** Teacher's own-class students for starting GUARDIAN_TEACHER threads. */
+    val teacherStudents: List<StudentDto> = emptyList(),
+    val teacherStudentsLoading: Boolean = false,
     val selectedStudentId: String? = null,
     val conversations: List<ConversationDto> = emptyList(),
     val totalUnread: Int = 0,
@@ -54,7 +57,8 @@ data class MessagingUiState(
 /**
  * Batch 25B-2 messaging. Rules baked in:
  * - Guardian sees only the selected linked child's threads (student_id
- *   filter; server re-checks). Teacher sees server-given threads as-is.
+ *   filter; server re-checks). Teacher sees server-given threads as-is
+ *   and may start GUARDIAN_TEACHER threads for own-class students only.
  * - No offline queue, no silent retry: a failed send shows the error and
  *   keeps the typed text for a manual resend with a fresh uuid.
  * - 15s polling only while the screen/thread is open; stopped on leave.
@@ -139,6 +143,25 @@ class MessagingViewModel @Inject constructor(
         }
     }
 
+    /** Teacher-only: load own-class students from the teacher portal snapshot. */
+    fun loadTeacherStudents() {
+        if (!_state.value.isTeacher) return
+        if (_state.value.teacherStudentsLoading) return
+        _state.value = _state.value.copy(teacherStudentsLoading = true, error = null)
+        viewModelScope.launch {
+            when (val res = safeApiCall(json) { portalApi.getTeacherPortal() }) {
+                is ApiResult.Success -> _state.value = _state.value.copy(
+                    teacherStudentsLoading = false,
+                    teacherStudents = res.data.students
+                )
+                is ApiResult.Error -> _state.value = _state.value.copy(
+                    teacherStudentsLoading = false,
+                    error = friendly(res)
+                )
+            }
+        }
+    }
+
     /** teacherUserId null = office thread. Opens the thread on success. */
     fun createConversation(teacherUserId: String?) {
         val studentId = _state.value.selectedStudentId
@@ -147,6 +170,27 @@ class MessagingViewModel @Inject constructor(
         viewModelScope.launch {
             val res = safeApiCall(json) {
                 api.createConversation(CreateConversationRequest.of(studentId, teacherUserId))
+            }
+            when (res) {
+                is ApiResult.Success -> {
+                    _state.value = _state.value.copy(creating = false)
+                    refreshConversations()
+                    openThread(res.data)
+                }
+                is ApiResult.Error -> _state.value = _state.value.copy(
+                    creating = false, error = friendly(res)
+                )
+            }
+        }
+    }
+
+    /** Teacher starts (or opens existing) GUARDIAN_TEACHER thread for an own-class student. */
+    fun createTeacherConversation(studentId: String, subject: String? = null) {
+        if (!_state.value.isTeacher || studentId.isBlank() || _state.value.creating) return
+        _state.value = _state.value.copy(creating = true, error = null)
+        viewModelScope.launch {
+            val res = safeApiCall(json) {
+                api.createConversation(CreateConversationRequest.forTeacher(studentId, subject))
             }
             when (res) {
                 is ApiResult.Success -> {

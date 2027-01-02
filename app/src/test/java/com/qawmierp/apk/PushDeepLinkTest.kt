@@ -65,5 +65,29 @@ class PushDeepLinkTest {
             Routes.FEES,
             PushDeepLink.resolve("fee_due", null, "guardian_student", Routes.STUDENT_PORTAL)
         )
+        // New teacher screens are strictly blocked for guardians and allowed for teachers.
+        for (screen in listOf("teacher_scan_attendance", "teacher_marks_summary", "teacher_exam_routine", "teacher_notices")) {
+            assertEquals(
+                "guardian blocked $screen",
+                Routes.STUDENT_PORTAL,
+                PushDeepLink.resolve(null, screen, "guardian_student", Routes.STUDENT_PORTAL)
+            )
+        }
+        assertEquals(
+            Routes.TEACHER_NOTICES,
+            PushDeepLink.resolve("notice", null, "teacher", Routes.TEACHER_PORTAL)
+        )
+        assertEquals(
+            Routes.TEACHER_SCAN_ATTENDANCE,
+            PushDeepLink.resolve(null, "scan_attendance", "teacher", Routes.TEACHER_PORTAL)
+        )
+        assertEquals(
+            Routes.TEACHER_MARKS_SUMMARY,
+            PushDeepLink.resolve(null, "marks_summary", "teacher", Routes.TEACHER_PORTAL)
+        )
+        assertEquals(
+            Routes.TEACHER_EXAM_ROUTINE,
+            PushDeepLink.resolve(null, "exam_routine", "teacher", Routes.TEACHER_PORTAL)
+        )
     }
 }

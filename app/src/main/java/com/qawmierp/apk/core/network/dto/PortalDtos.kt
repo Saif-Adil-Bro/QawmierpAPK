@@ -34,6 +34,102 @@ data class ClassTeacherDto(
 )
 
 @Serializable
+data class TeacherHomeKpiDto(
+    val date: String? = null,
+    val total_students: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val present: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val absent: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val late: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val leave: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val marked: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val unmarked: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val attendance_percentage: @Serializable(with = FlexibleIntSerializer::class) Int? = null
+)
+
+@Serializable
+data class TeacherHomePendingDto(
+    val marks_entry_pending: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val leave_pending: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val attendance_unmarked: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0
+)
+
+@Serializable
+data class TeacherHomeDto(
+    val date: String? = null,
+    val day_of_week: String? = null,
+    val madrasa: MadrasaDto? = null,
+    val teacher: TeacherDto? = null,
+    val today_routine: @Serializable(with = NullableRoutineListSerializer::class) List<RoutineDto>? = null,
+    val kpi: TeacherHomeKpiDto? = null,
+    val pending: TeacherHomePendingDto? = null
+)
+
+@Serializable
+data class TeacherMarksSummaryDto(
+    val exam_id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val exam_name: String? = null,
+    val exam_status: String? = null,
+    val is_published: @Serializable(with = FlexibleBooleanDefaultSerializer::class) Boolean = false,
+    val is_locked: @Serializable(with = FlexibleBooleanDefaultSerializer::class) Boolean = false,
+    val class_id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val class_name: String? = null,
+    val subject_name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val total_marks: @Serializable(with = FlexibleDoubleDefaultSerializer::class) Double = 100.0,
+    val pass_marks: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
+    val total_students: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val entered_count: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val pending_count: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val average_marks: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
+    val highest_marks: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
+    val lowest_marks: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
+    val pass_count: @Serializable(with = FlexibleIntSerializer::class) Int? = null
+)
+
+@Serializable
+data class TeacherExamRoutineDto(
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val exam_id: String? = null,
+    val exam_name: String? = null,
+    val class_id: String? = null,
+    val class_name: String? = null,
+    val subject_id: String? = null,
+    val subject_name: String? = null,
+    val exam_date: String? = null,
+    val start_time: String? = null,
+    val end_time: String? = null,
+    val room_number: @Serializable(with = FlexibleStringSerializer::class) String? = null
+)
+
+/**
+ * Scan hajira request: raw scanned ID-card QR (`{origin}/verify/{verification_id}`)
+ * or bare verification token. Never includes client-supplied student_id/status.
+ */
+@Serializable
+data class ScanAttendanceRequest(
+    val qr_payload: String
+)
+
+@Serializable
+data class ScanAttendanceStudentDto(
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val full_name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val roll_number: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val class_id: String? = null,
+    val class_name: String? = null,
+    val photo_url: String? = null,
+    val student_id_code: @Serializable(with = FlexibleStringSerializer::class) String? = null
+)
+
+@Serializable
+data class ScanAttendanceResponseDto(
+    val already_marked: @Serializable(with = FlexibleBooleanDefaultSerializer::class) Boolean = false,
+    val date: String? = null,
+    val status: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "Present",
+    val student: ScanAttendanceStudentDto? = null,
+    val attendance: AttendanceDto? = null
+)
+
+@Serializable
 data class TeacherPortalDto(
     val madrasa: MadrasaDto? = null,
     val teacher: TeacherDto? = null,
@@ -45,19 +141,72 @@ data class TeacherPortalDto(
     val hifz_logs: @Serializable(with = HifzLogListSerializer::class) List<HifzLogDto> = emptyList(),
     val kitab_logs: @Serializable(with = KitabLogListSerializer::class) List<KitabLogDto> = emptyList(),
     val notices: @Serializable(with = NoticeListSerializer::class) List<NoticeDto> = emptyList(),
-    // Shapes not pinned by contract fixtures yet — keep raw so a shape
-    // change cannot break the whole portal parse.
-    val exams: List<JsonElement> = emptyList(),
+    // Teacher home DTOs (web 19a74ab): nullable/defaulted so older servers stay compatible.
+    val home: TeacherHomeDto? = null,
+    val today_routine: @Serializable(with = NullableRoutineListSerializer::class) List<RoutineDto>? = null,
+    val kpi: TeacherHomeKpiDto? = null,
+    val marks_summary: @Serializable(with = TeacherMarksSummaryListSerializer::class) List<TeacherMarksSummaryDto> = emptyList(),
+    val result_summary: @Serializable(with = TeacherMarksSummaryListSerializer::class) List<TeacherMarksSummaryDto> = emptyList(),
+    val exam_routines: @Serializable(with = TeacherExamRoutineListSerializer::class) List<TeacherExamRoutineDto> = emptyList(),
+    // Raw JsonElement lists stay tolerant to null/non-array payloads.
+    val exams: @Serializable(with = TolerantJsonElementListSerializer::class) List<JsonElement> = emptyList(),
     val holidays: @Serializable(with = AcademicHolidayListSerializer::class) List<AcademicHolidayDto> = emptyList(),
     val assignments: @Serializable(with = AssignmentListSerializer::class) List<AssignmentDto> = emptyList(),
-    val in_charge_classes: List<JsonElement> = emptyList(),
-    val exam_results: List<JsonElement> = emptyList(),
-    val exam_subjects: List<JsonElement> = emptyList()
-)
+    val in_charge_classes: @Serializable(with = TolerantJsonElementListSerializer::class) List<JsonElement> = emptyList(),
+    val exam_results: @Serializable(with = TolerantJsonElementListSerializer::class) List<JsonElement> = emptyList(),
+    val exam_subjects: @Serializable(with = TolerantJsonElementListSerializer::class) List<JsonElement> = emptyList()
+) {
+    val resolvedMadrasa: MadrasaDto? get() = home?.madrasa ?: madrasa
+    val resolvedTeacher: TeacherDto? get() = home?.teacher ?: teacher
+    val resolvedMarksSummary: List<TeacherMarksSummaryDto>
+        get() = marks_summary.ifEmpty { result_summary }
+
+    /** Server-provided today KPI, or derived from own roster + today's attendance on older servers. */
+    fun resolvedKpi(todayYmd: String): TeacherHomeKpiDto {
+        (home?.kpi ?: kpi)?.let { return it }
+        val roster = students.map { it.id }.filter { it.isNotBlank() }.toSet()
+        val byStudent = LinkedHashMap<String, String>()
+        for (row in attendance) {
+            if (!row.date.startsWith(todayYmd)) continue
+            if (row.student_id !in roster || row.student_id in byStudent) continue
+            byStudent[row.student_id] = row.status.trim().lowercase()
+        }
+        val present = byStudent.values.count { it == "present" }
+        val absent = byStudent.values.count { it == "absent" }
+        val late = byStudent.values.count { it == "late" }
+        val leave = byStudent.values.count { it == "leave" }
+        val marked = present + absent + late + leave
+        val counted = present + absent + late
+        val pct = if (counted > 0) kotlin.math.round(((present + late) * 100.0) / counted).toInt() else null
+        return TeacherHomeKpiDto(
+            date = todayYmd,
+            total_students = roster.size,
+            present = present,
+            absent = absent,
+            late = late,
+            leave = leave,
+            marked = marked,
+            unmarked = (roster.size - marked).coerceAtLeast(0),
+            attendance_percentage = pct
+        )
+    }
+
+    /** Server-provided pending counters, or derived fallback on older servers. */
+    fun resolvedPending(todayYmd: String): TeacherHomePendingDto {
+        home?.pending?.let { return it }
+        return TeacherHomePendingDto(
+            marks_entry_pending = resolvedMarksSummary
+                .filterNot { it.is_locked }
+                .sumOf { it.pending_count.coerceAtLeast(0) },
+            leave_pending = 0,
+            attendance_unmarked = resolvedKpi(todayYmd).unmarked
+        )
+    }
+}
 
 @Serializable
 data class ExamResultSummaryDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val exam_id: String? = null,
     val exam_name: String? = null,
     val subject_name: String? = null,
@@ -75,13 +224,13 @@ data class ExamResultSummaryDto(
  */
 @Serializable
 data class ExamSummaryDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val exam_id: String? = null,
     val exam_title: String? = null,
     val exam_name: String? = null,
     val exam_year: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val session_name: String? = null,
-    val has_marks: Boolean? = null,
+    val has_marks: @Serializable(with = FlexibleBooleanSerializer::class) Boolean? = null,
     val total_obtained: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
     val total_max: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
     val percentage: @Serializable(with = FlexibleDoubleSerializer::class) Double? = null,
@@ -98,35 +247,48 @@ data class ExamSummaryDto(
 
 @Serializable
 data class SubjectSummaryDto(
-    val id: String = "",
-    val name: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val subject_name: String? = null,
     val class_name: String? = null
-)
+) {
+    val displayName: String get() = name.ifBlank { subject_name ?: "" }
+}
 
 @Serializable
 data class RoutineDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val day_of_week: String? = null,
     val start_time: String? = null,
     val end_time: String? = null,
+    val subject_id: String? = null,
     val subject_name: String? = null,
     val class_name: String? = null,
     val class_id: String? = null,
     val display_title: String? = null,
     val display_subtitle: String? = null,
-    val room_number: String? = null,
-    val clean_room: String? = null,
+    val room_number: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val clean_room: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    /** Present on `home.today_routine` slots (already stripped of BREAK:/CUSTOM:). */
+    val room: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val item_type: String? = null,
     /** Subject/class teacher for this slot; absent on older payloads. */
     val teacher_name: String? = null
 ) {
-    val title: String get() = subject_name ?: display_title ?: "-"
+    val title: String get() = subject_name?.takeIf { it.isNotBlank() }
+        ?: display_title?.takeIf { it.isNotBlank() }
+        ?: "-"
+
+    val displayRoom: String? get() = clean_room?.takeIf { it.isNotBlank() }
+        ?: room?.takeIf { it.isNotBlank() }
+        ?: room_number?.takeIf { it.isNotBlank() }
 }
 
 /** Web AssignmentItem shape (lib/assignmentTypes.ts). */
 @Serializable
 data class AssignmentDto(
-    val id: String = "",
-    val title: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val title: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val type: String? = null,
     val type_bangla: String? = null,
     val target_type: String? = null,
@@ -150,8 +312,8 @@ data class AssignmentDto(
 /** Web AcademicHoliday shape (lib/holidays.ts). */
 @Serializable
 data class AcademicHolidayDto(
-    val id: String = "",
-    val title: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val title: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val category: String? = null,
     val start_date: String? = null,
     val end_date: String? = null,
@@ -163,8 +325,12 @@ data class AcademicHolidayDto(
 
 @Serializable
 data class NoticeDto(
-    val id: String = "",
-    val title: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val title: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val content: String? = null,
+    val target_audience: String? = null,
+    val class_id: String? = null,
+    val class_name: String? = null,
+    val is_active: @Serializable(with = FlexibleBooleanSerializer::class) Boolean? = null,
     val created_at: String? = null
 )

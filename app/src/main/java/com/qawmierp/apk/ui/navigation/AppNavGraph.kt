@@ -51,8 +51,12 @@ import com.qawmierp.apk.ui.portal.StudentAssignmentsScreen
 import com.qawmierp.apk.ui.portal.StudentExamsScreen
 import com.qawmierp.apk.ui.portal.StudentHolidaysScreen
 import com.qawmierp.apk.ui.portal.StudentRoutineScreen
+import com.qawmierp.apk.ui.portal.TeacherExamRoutineScreen
 import com.qawmierp.apk.ui.portal.TeacherLeaveScreen
+import com.qawmierp.apk.ui.portal.TeacherMarksSummaryScreen
+import com.qawmierp.apk.ui.portal.TeacherNoticesScreen
 import com.qawmierp.apk.ui.portal.TeacherRoutineScreen
+import com.qawmierp.apk.ui.portal.TeacherScanAttendanceScreen
 import com.qawmierp.apk.ui.utility.FeesScreen
 import com.qawmierp.apk.ui.utility.NotificationsScreen
 import com.qawmierp.apk.ui.utility.SettingsScreen
@@ -88,16 +92,17 @@ fun bottomTabsFor(role: String?, currentRoute: String? = null): List<String> =
 private fun bottomNavTab(
     route: String,
     unreadCount: Int,
-    messagingUnread: Int
+    messagingUnread: Int,
+    pendingAttendanceCount: Int
 ): BottomNavTab = when (route) {
     Routes.TEACHER_PORTAL, Routes.STUDENT_PORTAL ->
         BottomNavTab(route, R.string.dash_portal, Icons.Default.Home, unreadCount)
     Routes.ADMIN_DASHBOARD ->
-        BottomNavTab(route, R.string.dash_home, Icons.Default.Home)
+        BottomNavTab(route, R.string.dash_home, Icons.Default.Home, unreadCount)
     Routes.STUDENTS ->
         BottomNavTab(route, R.string.dash_students_short, Icons.Default.People)
     Routes.ATTENDANCE ->
-        BottomNavTab(route, R.string.dash_attendance, Icons.Default.FactCheck)
+        BottomNavTab(route, R.string.dash_attendance, Icons.Default.FactCheck, pendingAttendanceCount)
     Routes.HIFZ_KITAB ->
         BottomNavTab(route, R.string.dash_sabak, Icons.Default.MenuBook)
     Routes.FEES ->
@@ -135,6 +140,7 @@ fun AppNavGraph(
     val authViewModel: AuthViewModel = hiltViewModel()
     val unreadCount by portalViewModel.unreadCount.collectAsStateWithLifecycle()
     val messagingUnread by portalViewModel.messagingUnread.collectAsStateWithLifecycle()
+    val pendingAttendanceCount by portalViewModel.pendingAttendanceCount.collectAsStateWithLifecycle()
 
     // Messaging thread open -> outer nav hidden (composer is the bottom bar).
     var messagingThreadOpen by remember { mutableStateOf(false) }
@@ -205,7 +211,7 @@ fun AppNavGraph(
     val showBottomBar = shouldShowBottomNav(currentRoute, messagingThreadOpen)
 
     val bottomTabs = bottomTabsFor(activeRole, currentRoute).map { route ->
-        bottomNavTab(route, unreadCount, messagingUnread)
+        bottomNavTab(route, unreadCount, messagingUnread, pendingAttendanceCount)
     }
     AppVersionGate()
 
@@ -350,7 +356,35 @@ fun AppNavGraph(
                 StudentsScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.ATTENDANCE) {
-                AttendanceScreen(onBack = { navController.popBackStack() })
+                AttendanceScreen(
+                    onBack = { navController.popBackStack() },
+                    onScanHajira = if (RoleRouter.isTeacher(activeRole)) {
+                        { navController.navigate(Routes.TEACHER_SCAN_ATTENDANCE) }
+                    } else null,
+                    onAttendanceChanged = { portalViewModel.invalidateTeacherCache() }
+                )
+            }
+            composable(Routes.TEACHER_SCAN_ATTENDANCE) {
+                TeacherScanAttendanceScreen(
+                    onBack = { navController.popBackStack() },
+                    onAttendanceMarked = { portalViewModel.invalidateTeacherCache() }
+                )
+            }
+            composable(Routes.TEACHER_MARKS_SUMMARY) {
+                TeacherMarksSummaryScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenMarksEntry = { navController.navigate(Routes.TEACHER_MARKS) },
+                    viewModel = portalViewModel
+                )
+            }
+            composable(Routes.TEACHER_EXAM_ROUTINE) {
+                TeacherExamRoutineScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.TEACHER_NOTICES) {
+                TeacherNoticesScreen(
+                    onBack = { navController.popBackStack() },
+                    viewModel = portalViewModel
+                )
             }
             composable(Routes.HIFZ_KITAB) {
                 HifzKitabScreen(onBack = { navController.popBackStack() })
@@ -368,7 +402,10 @@ fun AppNavGraph(
                 OperationsScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.NOTIFICATIONS) {
-                NotificationsScreen(onBack = { navController.popBackStack() })
+                NotificationsScreen(
+                    onBack = { navController.popBackStack() },
+                    onUnreadChanged = { portalViewModel.refreshUnreadCount() }
+                )
             }
             composable(Routes.TEACHER_LEAVE) {
                 TeacherLeaveScreen(onBack = { navController.popBackStack() })
@@ -392,7 +429,12 @@ fun AppNavGraph(
                 TeacherSyllabusScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.TEACHER_MARKS) {
-                TeacherMarksScreen(onBack = { navController.popBackStack() })
+                TeacherMarksScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenSummary = { navController.navigate(Routes.TEACHER_MARKS_SUMMARY) },
+                    onOpenExamRoutine = { navController.navigate(Routes.TEACHER_EXAM_ROUTINE) },
+                    onMarksChanged = { portalViewModel.invalidateTeacherCache() }
+                )
             }
             composable(Routes.NOORANI_PROGRESS) {
                 NooraniProgressScreen(onBack = { navController.popBackStack() })

@@ -1,5 +1,6 @@
 package com.qawmierp.apk.core.network.dto
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.contentOrNull
 
@@ -8,27 +9,33 @@ import kotlinx.serialization.json.contentOrNull
 /** exams table row: title/year (not name); end_date kept for older rows. */
 @Serializable
 data class ExamDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val title: String? = null,
     val name: String? = null,
-    val year: String? = null,
+    val year: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val exam_type: String? = null,
     val start_date: String? = null,
     val end_date: String? = null,
-    val status: String? = null
+    val status: String? = null,
+    val is_published: @Serializable(with = FlexibleBooleanSerializer::class) Boolean? = null,
+    val is_locked: @Serializable(with = FlexibleBooleanSerializer::class) Boolean? = null
 ) {
-    val displayName: String get() = title ?: name ?: "-"
+    val displayName: String get() = title?.takeIf { it.isNotBlank() }
+        ?: name?.takeIf { it.isNotBlank() }
+        ?: "-"
+    val isFrozen: Boolean get() = is_locked == true
 }
 
 @Serializable
 data class ExamRefDto(
-    val id: String = "",
-    val title: String? = null
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val title: String? = null,
+    val year: @Serializable(with = FlexibleStringSerializer::class) String? = null
 )
 
 @Serializable
 data class StudentRefDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val first_name: String? = null,
     val last_name: String? = null,
     val roll_number: kotlinx.serialization.json.JsonElement? = null
@@ -43,10 +50,10 @@ data class StudentRefDto(
 
 /** exam-results select: *, exams(id, title), students(id, first_name,
  * last_name, roll_number) — names are nested, not flat. Flat keys kept
- * optional for older cached rows. */
+ * optional for older cached rows and presentRow aliases. */
 @Serializable
 data class ExamResultDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val exam_id: String? = null,
     val student_id: String? = null,
     val subject_id: String? = null,
@@ -60,39 +67,83 @@ data class ExamResultDto(
     val remarks: String? = null,
     val grade: String? = null,
     val student_name: String? = null,
-    val exams: ExamRefDto? = null,
-    val students: StudentRefDto? = null
+    val exam_name: String? = null,
+    val class_name: String? = null,
+    val exams: @Serializable(with = ExamRefJoinSerializer::class) ExamRefDto? = null,
+    val students: @Serializable(with = StudentRefJoinSerializer::class) StudentRefDto? = null
 ) {
     val displayStudentName: String
         get() = students?.fullName?.takeIf { it.isNotBlank() }
-            ?: student_name ?: student_id ?: "-"
-    val displayExamTitle: String? get() = exams?.title
+            ?: student_name?.takeIf { it.isNotBlank() } ?: student_id ?: "-"
+    val displayExamTitle: String?
+        get() = exams?.title?.takeIf { it.isNotBlank() }
+            ?: exam_name?.takeIf { it.isNotBlank() }
 }
 
 @Serializable
 data class ExamRoutineDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val exam_id: String? = null,
+    val exam_name: String? = null,
+    val class_id: String? = null,
     val class_name: String? = null,
+    val subject_id: String? = null,
     val subject_name: String? = null,
     val exam_date: String? = null,
     val start_time: String? = null,
-    val end_time: String? = null
-)
+    val end_time: String? = null,
+    val room_number: @Serializable(with = FlexibleStringSerializer::class) String? = null,
+    val exam: @Serializable(with = ExamRefJoinSerializer::class) ExamRefDto? = null,
+    val exams: @Serializable(with = ExamRefJoinSerializer::class) ExamRefDto? = null,
+    @SerialName("class")
+    val classRef: @Serializable(with = ClassJoinSerializer::class) ClassDto? = null,
+    val classes: @Serializable(with = ClassJoinSerializer::class) ClassDto? = null,
+    val subject: @Serializable(with = SubjectJoinSerializer::class) SubjectDto? = null,
+    val subjects: @Serializable(with = SubjectJoinSerializer::class) SubjectDto? = null
+) {
+    val displayExamName: String?
+        get() = exam_name?.takeIf { it.isNotBlank() }
+            ?: exam?.title?.takeIf { it.isNotBlank() }
+            ?: exams?.title?.takeIf { it.isNotBlank() }
+
+    val displayClassName: String?
+        get() = class_name?.takeIf { it.isNotBlank() }
+            ?: classRef?.name?.takeIf { it.isNotBlank() }
+            ?: classes?.name?.takeIf { it.isNotBlank() }
+
+    val displaySubjectName: String?
+        get() = subject_name?.takeIf { it.isNotBlank() }
+            ?: subject?.name?.takeIf { it.isNotBlank() }
+            ?: subjects?.name?.takeIf { it.isNotBlank() }
+
+    fun toTeacherExamRoutine(): TeacherExamRoutineDto = TeacherExamRoutineDto(
+        id = id,
+        exam_id = exam_id ?: exam?.id ?: exams?.id,
+        exam_name = displayExamName,
+        class_id = class_id ?: classRef?.id ?: classes?.id,
+        class_name = displayClassName,
+        subject_id = subject_id ?: subject?.id ?: subjects?.id,
+        subject_name = displaySubjectName,
+        exam_date = exam_date?.take(10),
+        start_time = start_time,
+        end_time = end_time,
+        room_number = room_number
+    )
+}
 
 @Serializable
 data class AdmissionDto(
-    val id: String = "",
-    val applicant_name: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val applicant_name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val guardian_name: String? = null,
     val phone: String? = null,
     val applied_class: String? = null,
-    val status: String = "pending"
+    val status: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "pending"
 )
 
 @Serializable
 data class LeaveDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val applicant_id: String? = null,
     val applicant_user_id: String? = null,
     val applicant_name: String? = null,
@@ -103,7 +154,7 @@ data class LeaveDto(
     val start_date: String? = null,
     val end_date: String? = null,
     val total_days: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
-    val status: String = "PENDING",
+    val status: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "PENDING",
     val created_at: String? = null
 ) {
     val displayFrom: String? get() = from_date ?: start_date

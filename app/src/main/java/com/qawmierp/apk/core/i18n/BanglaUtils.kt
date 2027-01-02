@@ -19,6 +19,57 @@ fun toBanglaNumber(input: Any?): String {
     return sb.toString()
 }
 
+/** Converts Bengali ('০'..'৯') and Arabic-Indic ('٠'..'٩') digits to ASCII '0'..'9'. */
+fun normalizeDigits(input: String): String {
+    val sb = StringBuilder(input.length)
+    for (ch in input) {
+        when (ch) {
+            in '০'..'৯' -> sb.append('0' + (ch - '০'))
+            in '٠'..'٩' -> sb.append('0' + (ch - '٠'))
+            else -> sb.append(ch)
+        }
+    }
+    return sb.toString()
+}
+
+/** Parses a decimal number typed in ASCII or Bengali digits (e.g. "৮৫.৫" -> 85.5). */
+fun parseFlexibleDouble(input: String?): Double? {
+    val normalized = input?.trim()?.takeIf { it.isNotEmpty() }
+        ?.let(::normalizeDigits)
+        ?.replace(",", "")
+        ?: return null
+    return normalized.toDoubleOrNull()
+}
+
+/** Parses an integer typed in ASCII or Bengali digits (e.g. "১২" -> 12). */
+fun parseFlexibleInt(input: String?): Int? {
+    val normalized = input?.trim()?.takeIf { it.isNotEmpty() }
+        ?.let(::normalizeDigits)
+        ?.replace(",", "")
+        ?: return null
+    return normalized.toIntOrNull()
+}
+
+/** Keeps ASCII/Bengali digits and at most one decimal point for marks/amount fields. */
+fun filterDecimalInput(input: String): String {
+    var seenDot = false
+    val sb = StringBuilder(input.length)
+    for (ch in input) {
+        when {
+            ch in '0'..'9' || ch in '০'..'৯' -> sb.append(ch)
+            ch == '.' && !seenDot -> {
+                seenDot = true
+                sb.append(ch)
+            }
+        }
+    }
+    return sb.toString()
+}
+
+/** Keeps ASCII/Bengali digits only for integer fields (pages, counts). */
+fun filterIntegerInput(input: String): String =
+    input.filter { it in '0'..'9' || it in '০'..'৯' }
+
 fun formatBanglaCurrency(amount: Double): String {
     val formatted = NumberFormat.getNumberInstance(Locale.US).format(amount.toLong())
     return "৳ ${toBanglaNumber(formatted)}"

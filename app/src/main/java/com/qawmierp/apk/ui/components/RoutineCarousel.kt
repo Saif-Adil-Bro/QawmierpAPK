@@ -245,13 +245,12 @@ fun RoutineCarousel(
                         value = teacher
                     )
                 }
-                (routine.clean_room ?: routine.room_number)
-                    ?.takeIf { it.isNotBlank() }?.let { room ->
-                        SheetDetailRow(
-                            label = stringResource(R.string.portal_room_label),
-                            value = room
-                        )
-                    }
+                routine.displayRoom?.let { room ->
+                    SheetDetailRow(
+                        label = stringResource(R.string.portal_room_label),
+                        value = room
+                    )
+                }
                 routine.display_subtitle?.takeIf { it.isNotBlank() }?.let {
                     Text(
                         text = it,
@@ -366,9 +365,7 @@ private fun RoutineSlotCard(
             val sub = listOfNotNull(
                 routine.class_name?.takeIf { it.isNotBlank() },
                 routine.display_subtitle?.takeIf { it.isNotBlank() },
-                (routine.clean_room ?: routine.room_number)
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { stringResource(R.string.portal_room, it) }
+                routine.displayRoom?.let { stringResource(R.string.portal_room, it) }
             ).joinToString(" • ")
             if (sub.isNotBlank()) {
                 Text(

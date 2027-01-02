@@ -212,8 +212,7 @@ fun QawmiBadge(
 /**
  * Header icon button: visible 36dp box, radius 12, slate-100 / white-6%
  * background (template), inside a 48dp touch target. [badgeCount] > 0
- * shows an amber dot (template notification dot); the count itself is
- * announced through [contentDescription] by the caller when needed.
+ * shows the real unread count pill (capped at 99+).
  */
 @Composable
 fun QawmiHeaderIconButton(
@@ -246,14 +245,26 @@ fun QawmiHeaderIconButton(
                 tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(19.dp)
             )
-            if (badgeCount > 0) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = (-7).dp, y = 7.dp)
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(QawmiPalette.Amber500)
+        }
+        if (badgeCount > 0) {
+            val label = if (badgeCount > 99) "99+" else badgeCount.toString()
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 4.dp, end = 4.dp)
+                    .sizeIn(minWidth = 17.dp, minHeight = 17.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.error)
+                    .padding(horizontal = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    color = MaterialTheme.colorScheme.onError,
+                    fontSize = 9.5.sp,
+                    lineHeight = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
                 )
             }
         }
