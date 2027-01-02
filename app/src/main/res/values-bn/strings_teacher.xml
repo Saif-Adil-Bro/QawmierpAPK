@@ -102,6 +102,7 @@
     <string name="teacher_face_hint_too_small">আরও কাছে আনুন</string>
     <string name="teacher_face_hint_pose">সোজা ক্যামেরার দিকে তাকান</string>
     <string name="teacher_face_hint_no_landmarks">মুখ স্পষ্ট নয়, কোণ ঠিক করুন</string>
+    <string name="teacher_face_hint_engine_error">মুখ চেনার engine চলছে না। ক্যামেরা বন্ধ করে আবার খুলুন।</string>
     <string name="teacher_face_hint_unknown">আপনার জামাতে চেনা যায়নি</string>
     <string name="teacher_face_hint_no_templates">এখনো কোনো মুখ এনরোল হয়নি। আগে ছবি সিঙ্ক বা এনরোল করুন।</string>
     <string name="teacher_face_hint_matching">যাচাই হচ্ছে… %1$s</string>
