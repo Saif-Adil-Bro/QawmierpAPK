@@ -32,10 +32,16 @@ object AppStrings {
             setLocale(Locale(languageTag))
         }
         val localized = context.createConfigurationContext(config)
-        return if (args.isEmpty()) {
-            localized.getString(resId)
-        } else {
+        if (args.isEmpty()) return localized.getString(resId)
+        return try {
             localized.getString(resId, *args)
+        } catch (e: java.util.IllegalFormatException) {
+            // A placeholder/argument mismatch must never crash the app
+            // (2027-01-02: face sync summary gained %5$s, one call site
+            // still passed 4 args and the camera screen crashed).
+            // StringFormatContractTest guards the call sites; this is the
+            // last line of defence.
+            localized.getString(resId)
         }
     }
 }
