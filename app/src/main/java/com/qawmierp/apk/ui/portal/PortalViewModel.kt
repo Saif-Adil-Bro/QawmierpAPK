@@ -11,6 +11,7 @@ import com.qawmierp.apk.core.network.QawmiApiService
 import com.qawmierp.apk.core.network.dto.StudentPortalDto
 import com.qawmierp.apk.core.network.dto.TeacherPortalDto
 import com.qawmierp.apk.core.network.safeApiCall
+import com.qawmierp.apk.core.push.PushManager
 import com.qawmierp.apk.core.storage.PortalCacheDao
 import com.qawmierp.apk.core.storage.PortalCacheEntity
 import com.qawmierp.apk.core.storage.SessionManager
@@ -45,6 +46,7 @@ class PortalViewModel @Inject constructor(
     private val messagingApi: MessagingApiService,
     private val portalCacheDao: PortalCacheDao,
     private val sessionManager: SessionManager,
+    private val pushManager: PushManager,
     private val json: Json
 ) : ViewModel() {
 
@@ -118,7 +120,12 @@ class PortalViewModel @Inject constructor(
         // Selected child is remembered (SessionManager) so sub-pages and
         // Fees keep showing the same child the guardian picked.
         val effectiveId = studentId ?: sessionManager.getSelectedStudentId()
-        if (studentId != null) sessionManager.setSelectedStudentId(studentId)
+        if (studentId != null) {
+            sessionManager.setSelectedStudentId(studentId)
+            // Child switch: attendance push targets student_id, keep the
+            // server token row pointing at the selected child.
+            pushManager.registerCurrentToken()
+        }
         // TTL: same child, data already shown, loaded <60s ago -> no network.
         if (!forceRefresh && _studentState.value.data != null &&
             studentLoadedId == effectiveId &&
@@ -153,6 +160,10 @@ class PortalViewModel @Inject constructor(
                 is ApiResult.Success -> {
                     sessionManager.updateMadrasaFromPortal(result.data.madrasa)
                     result.data.active_student?.id?.let { sessionManager.setSelectedStudentId(it) }
+                    // The selected child is known now (it was not at login):
+                    // re-register the FCM token with student_id so attendance
+                    // push can find this device. No-op if already current.
+                    pushManager.registerCurrentToken()
                     portalCacheDao.upsert(PortalCacheEntity(cacheKey, json.encodeToString(result.data)))
                     studentLoadedAtMs = System.currentTimeMillis()
                     studentLoadedId = effectiveId
