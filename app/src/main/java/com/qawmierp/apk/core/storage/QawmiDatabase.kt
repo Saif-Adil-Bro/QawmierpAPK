@@ -32,6 +32,46 @@ data class PortalCacheEntity(
     val updatedAt: Long = System.currentTimeMillis()
 )
 
+/**
+ * On-device face template (own-class students of the signed-in teacher).
+ * Scoped by tenant+user [cacheScope] and wiped on logout; never uploaded.
+ */
+@Entity(tableName = "face_embeddings")
+data class FaceEmbeddingEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val cacheScope: String,
+    val studentId: String,
+    val source: String,
+    val sourceHash: String,
+    val engineVersion: String,
+    val vectorJson: String,
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
+@Dao
+interface FaceEmbeddingDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(item: FaceEmbeddingEntity)
+
+    @Query("SELECT * FROM face_embeddings WHERE cacheScope = :scope")
+    suspend fun getByScope(scope: String): List<FaceEmbeddingEntity>
+
+    @Query("SELECT * FROM face_embeddings WHERE cacheScope = :scope")
+    fun getByScopeFlow(scope: String): Flow<List<FaceEmbeddingEntity>>
+
+    @Query("DELETE FROM face_embeddings WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM face_embeddings WHERE cacheScope = :scope AND studentId = :studentId")
+    suspend fun deleteForStudent(scope: String, studentId: String)
+
+    @Query("DELETE FROM face_embeddings WHERE cacheScope = :scope AND studentId = :studentId AND source = :source")
+    suspend fun deleteForStudentSource(scope: String, studentId: String, source: String)
+
+    @Query("DELETE FROM face_embeddings")
+    suspend fun deleteAll()
+}
+
 @Dao
 interface PendingAttendanceDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -106,9 +146,10 @@ interface PortalCacheDao {
         PendingAttendanceEntity::class,
         PendingHifzEntity::class,
         PendingKitabEntity::class,
-        PortalCacheEntity::class
+        PortalCacheEntity::class,
+        FaceEmbeddingEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class QawmiDatabase : RoomDatabase() {
@@ -116,6 +157,7 @@ abstract class QawmiDatabase : RoomDatabase() {
     abstract fun pendingHifzDao(): PendingHifzDao
     abstract fun pendingKitabDao(): PendingKitabDao
     abstract fun portalCacheDao(): PortalCacheDao
+    abstract fun faceEmbeddingDao(): FaceEmbeddingDao
 
     companion object {
         /**
@@ -135,6 +177,20 @@ abstract class QawmiDatabase : RoomDatabase() {
                     "CREATE TABLE IF NOT EXISTS `pending_kitab` " +
                         "(`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
                         "`payloadJson` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)"
+                )
+            }
+        }
+
+        /** v2 -> v3 adds the on-device face template table only. */
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `face_embeddings` " +
+                        "(`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`cacheScope` TEXT NOT NULL, `studentId` TEXT NOT NULL, " +
+                        "`source` TEXT NOT NULL, `sourceHash` TEXT NOT NULL, " +
+                        "`engineVersion` TEXT NOT NULL, `vectorJson` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL)"
                 )
             }
         }

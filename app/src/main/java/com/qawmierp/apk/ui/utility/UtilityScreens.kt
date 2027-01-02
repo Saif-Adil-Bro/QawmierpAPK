@@ -57,6 +57,7 @@ import com.qawmierp.apk.core.network.dto.FeeInvoiceDto
 import com.qawmierp.apk.core.network.dto.MarkNotificationRequest
 import com.qawmierp.apk.core.network.dto.NotificationDto
 import com.qawmierp.apk.core.network.safeApiCall
+import com.qawmierp.apk.core.storage.FaceEmbeddingDao
 import com.qawmierp.apk.core.storage.PendingAttendanceDao
 import com.qawmierp.apk.core.storage.PendingHifzDao
 import com.qawmierp.apk.core.storage.PendingKitabDao
@@ -120,6 +121,7 @@ class UtilityViewModel @Inject constructor(
     private val pendingAttendanceDao: PendingAttendanceDao,
     private val pendingHifzDao: PendingHifzDao,
     private val pendingKitabDao: PendingKitabDao,
+    private val faceEmbeddingDao: FaceEmbeddingDao,
     private val pushManager: PushManager,
     private val json: Json
 ) : ViewModel() {
@@ -348,6 +350,8 @@ class UtilityViewModel @Inject constructor(
             runCatching { pendingAttendanceDao.deleteAll() }
             runCatching { pendingHifzDao.deleteAll() }
             runCatching { pendingKitabDao.deleteAll() }
+            // Face templates are biometric data of this teacher's classes.
+            runCatching { faceEmbeddingDao.deleteAll() }
             // No server token-removal route yet: clear + delete FCM token locally.
             runCatching { pushManager.onLogout() }
             sessionManager.clearSession()

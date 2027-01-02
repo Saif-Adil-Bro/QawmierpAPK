@@ -151,6 +151,8 @@ dependencies {
     implementation(libs.camerax.camera2)
     implementation(libs.camerax.lifecycle)
     implementation(libs.camerax.view)
+    // On-device face detection + landmarks (bundled model, fully offline)
+    implementation(libs.mlkit.face.detection)
     implementation(libs.kotlinx.coroutines.android)
 
     // Unit Testing

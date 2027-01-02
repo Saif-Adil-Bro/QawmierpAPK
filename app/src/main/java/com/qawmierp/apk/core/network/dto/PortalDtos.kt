@@ -101,13 +101,25 @@ data class TeacherExamRoutineDto(
 )
 
 /**
- * Scan hajira request: raw scanned ID-card QR (`{origin}/verify/{verification_id}`)
- * or bare verification token. Never includes client-supplied student_id/status.
+ * Scan hajira request. QR mode: raw scanned ID-card QR or bare token
+ * (`qr_payload` only — default-null fields are omitted from the JSON).
+ * Face mode: `mode = "face"` + the student id matched on device; the server
+ * re-checks own-class/tenant scope and never trusts the client's match.
+ * Status is never client-supplied (always Present).
  */
 @Serializable
 data class ScanAttendanceRequest(
-    val qr_payload: String
-)
+    val qr_payload: String? = null,
+    val mode: String? = null,
+    val student_id: String? = null,
+    val confidence: Double? = null
+) {
+    companion object {
+        fun forQr(payload: String) = ScanAttendanceRequest(qr_payload = payload)
+        fun forFace(studentId: String, confidence: Double? = null) =
+            ScanAttendanceRequest(mode = "face", student_id = studentId, confidence = confidence)
+    }
+}
 
 @Serializable
 data class ScanAttendanceStudentDto(

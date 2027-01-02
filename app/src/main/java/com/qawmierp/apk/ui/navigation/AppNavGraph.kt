@@ -52,6 +52,7 @@ import com.qawmierp.apk.ui.portal.StudentExamsScreen
 import com.qawmierp.apk.ui.portal.StudentHolidaysScreen
 import com.qawmierp.apk.ui.portal.StudentRoutineScreen
 import com.qawmierp.apk.ui.portal.TeacherExamRoutineScreen
+import com.qawmierp.apk.ui.portal.TeacherFaceEnrollScreen
 import com.qawmierp.apk.ui.portal.TeacherLeaveScreen
 import com.qawmierp.apk.ui.portal.TeacherMarksSummaryScreen
 import com.qawmierp.apk.ui.portal.TeacherNoticesScreen
@@ -367,8 +368,12 @@ fun AppNavGraph(
             composable(Routes.TEACHER_SCAN_ATTENDANCE) {
                 TeacherScanAttendanceScreen(
                     onBack = { navController.popBackStack() },
-                    onAttendanceMarked = { portalViewModel.invalidateTeacherCache() }
+                    onAttendanceMarked = { portalViewModel.invalidateTeacherCache() },
+                    onOpenFaceEnroll = { navController.navigate(Routes.TEACHER_FACE_ENROLL) }
                 )
+            }
+            composable(Routes.TEACHER_FACE_ENROLL) {
+                TeacherFaceEnrollScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.TEACHER_MARKS_SUMMARY) {
                 TeacherMarksSummaryScreen(
