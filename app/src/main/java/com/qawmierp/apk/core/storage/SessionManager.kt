@@ -65,7 +65,11 @@ class SessionManager @Inject constructor(
             .putString(KEY_REFRESH_TOKEN, refreshToken)
             .putString(KEY_USER, json.encodeToString(user))
             .apply {
-                if (madrasa != null) putString(KEY_MADRASA, json.encodeToString(madrasa))
+                // Merge, never blind-overwrite: an auth payload with a
+                // blank logo_url must not erase a logo the portal
+                // snapshot already taught the session.
+                val merged = mergeMadrasaIdentity(getMadrasa(), madrasa)
+                if (merged != null) putString(KEY_MADRASA, json.encodeToString(merged))
             }
             .apply()
         _userFlow.value = user
@@ -90,6 +94,19 @@ class SessionManager @Inject constructor(
     fun getMadrasa(): MadrasaDto? {
         val raw = prefs.getString(KEY_MADRASA, null) ?: return null
         return runCatching { json.decodeFromString<MadrasaDto>(raw) }.getOrNull()
+    }
+
+    /**
+     * Fold a portal snapshot's madrasa (name/address/logo) into the
+     * session. Repairs sessions saved before the server sent logo_url:
+     * the stored blank logo is replaced by the portal logo, and every
+     * surface reading [getMadrasa] (admin drawer, documents fallback)
+     * picks it up without a re-login. Returns the merged identity.
+     */
+    fun updateMadrasaFromPortal(incoming: MadrasaDto?): MadrasaDto? {
+        val merged = mergeMadrasaIdentity(getMadrasa(), incoming) ?: return null
+        prefs.edit().putString(KEY_MADRASA, json.encodeToString(merged)).apply()
+        return merged
     }
 
     fun getBaseUrl(): String {

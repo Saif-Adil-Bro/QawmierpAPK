@@ -132,6 +132,7 @@ class PortalViewModel @Inject constructor(
             }
             // Cache-first: show cached portal immediately, refresh behind it.
             // The offline badge is set only if the refresh actually fails.
+            if (cached != null) sessionManager.updateMadrasaFromPortal(cached.madrasa)
             if (cached != null && (_studentState.value.data == null || studentLoadedId != effectiveId)) {
                 _studentState.value = _studentState.value.copy(
                     isLoading = true, data = cached, isOfflineCache = false, error = null
@@ -150,6 +151,7 @@ class PortalViewModel @Inject constructor(
             }
             when (val result = safeApiCall(json) { apiService.getStudentPortal(effectiveId) }) {
                 is ApiResult.Success -> {
+                    sessionManager.updateMadrasaFromPortal(result.data.madrasa)
                     result.data.active_student?.id?.let { sessionManager.setSelectedStudentId(it) }
                     portalCacheDao.upsert(PortalCacheEntity(cacheKey, json.encodeToString(result.data)))
                     studentLoadedAtMs = System.currentTimeMillis()
@@ -187,6 +189,7 @@ class PortalViewModel @Inject constructor(
                 runCatching { json.decodeFromString<TeacherPortalDto>(it.payloadJson) }.getOrNull()
             }
             // Cache-first: show cached portal immediately, refresh behind it.
+            if (cached != null) sessionManager.updateMadrasaFromPortal(cached.madrasa)
             if (cached != null && _teacherState.value.data == null) {
                 _teacherState.value = _teacherState.value.copy(
                     isLoading = true, data = cached, isOfflineCache = false, error = null
@@ -203,6 +206,7 @@ class PortalViewModel @Inject constructor(
             }
             when (val result = safeApiCall(json) { apiService.getTeacherPortal() }) {
                 is ApiResult.Success -> {
+                    sessionManager.updateMadrasaFromPortal(result.data.madrasa)
                     portalCacheDao.upsert(PortalCacheEntity(cacheKey, json.encodeToString(result.data)))
                     teacherLoadedAtMs = System.currentTimeMillis()
                     _teacherState.value = _teacherState.value.copy(

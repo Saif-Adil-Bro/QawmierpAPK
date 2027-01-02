@@ -56,12 +56,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.i18n.translateRoleToBangla
 import com.qawmierp.apk.ui.navigation.Routes
@@ -343,29 +341,12 @@ private fun DarkTopBarAvatar(
     onClick: () -> Unit
 ) {
     DarkTopBarAction(onClick = onClick) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary),
-            contentAlignment = Alignment.Center
-        ) {
-            if (!photoUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = photoUrl,
-                    contentDescription = userFullName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Text(
-                    text = userFullName.trim().firstOrNull()?.toString() ?: fallbackInitial,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
+        PersonAvatar(
+            name = userFullName.ifBlank { fallbackInitial },
+            photoUrl = photoUrl,
+            size = 36.dp,
+            shape = CircleShape
+        )
     }
 }
 

@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.FamilyRestroom
-import androidx.compose.material.icons.filled.Mosque
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -29,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -40,11 +38,11 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil.compose.AsyncImage
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.auth.LoginKind
 import com.qawmierp.apk.core.auth.MadrasaLookupDto
 import com.qawmierp.apk.core.auth.SelectedMadrasa
+import com.qawmierp.apk.ui.components.MadrasaLogoImage
 import kotlinx.coroutines.delay
 
 /**
@@ -600,33 +598,10 @@ private fun CredentialsForm(
     }
 }
 
-/** Circular madrasa logo; falls back to a mosque icon, never a letter. */
+/** Circular madrasa logo — same hardened component as drawer/top bar. */
 @Composable
 private fun MadrasaLogo(name: String, logoUrl: String?, size: androidx.compose.ui.unit.Dp) {
-    Box(
-        modifier = Modifier
-            .size(size)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.primary),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = Icons.Default.Mosque,
-            contentDescription = name,
-            tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(size * 0.55f)
-        )
-        var loadFailed by remember(logoUrl) { mutableStateOf(false) }
-        if (!logoUrl.isNullOrBlank() && !loadFailed) {
-            AsyncImage(
-                model = logoUrl,
-                contentDescription = name,
-                contentScale = ContentScale.Crop,
-                onError = { loadFailed = true },
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-    }
+    MadrasaLogoImage(name = name, logoUrl = logoUrl, size = size, shape = CircleShape)
 }
 
 @Composable

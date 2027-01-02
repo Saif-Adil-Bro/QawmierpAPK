@@ -99,6 +99,15 @@
     <string name="p2_certificate">Certificate</string>
     <string name="p2_no_certificate_for_student">This student has no certificate.</string>
     <string name="p2_certificate_number_value">Certificate number: %1$s</string>
+    <string name="p2_id_card_official">Official ID card</string>
+    <string name="p2_id_card_app_generated">App-generated card</string>
+    <string name="p2_id_card_app_generated_note">The madrasa has not issued an official ID card yet, so this card was made in the app from the student information. It has no card number or verification.</string>
+    <string name="p2_id_card_student_id_value">Student ID: %1$s</string>
+    <string name="p2_id_card_jamaat_value">Jamaat: %1$s</string>
+    <string name="p2_id_card_session_value">Session: %1$s</string>
+    <string name="p2_id_card_status_value">Status: %1$s</string>
+    <string name="p2_id_card_save_failed">Could not save the image. Please try again.</string>
+    <string name="p2_id_card_share_failed">Could not share the image. Please try again.</string>
     <string name="p2_teachers_and_staff">Teachers and staff</string>
     <string name="p2_no_staff_found">No staff found.</string>
     <string name="p2_details_value">Details: %1$s</string>

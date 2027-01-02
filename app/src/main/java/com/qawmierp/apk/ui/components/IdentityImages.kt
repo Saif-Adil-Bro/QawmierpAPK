@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.qawmierp.apk.R
+import com.qawmierp.apk.core.media.ImageUrls
 import com.qawmierp.apk.core.network.dto.HifzLogDto
 import com.qawmierp.apk.ui.theme.QawmiPalette
 
@@ -45,6 +47,12 @@ import com.qawmierp.apk.ui.theme.QawmiPalette
  * loads, when there is no logo, or when loading fails, a mosque icon on
  * the template emerald logo gradient (radius 12) shows instead. No
  * initial-letter badge anywhere (director, 2027-01-02).
+ *
+ * Hardened 2027-01-02 (logo showed nowhere on the phone): the URL is
+ * trimmed/normalized (relative paths resolve against the production
+ * origin), an http:// logo retries once over https, the logo is Fit
+ * (never Crop — a wide logo must not be cut) on a white/light backing
+ * so a transparent logo stays visible in dark mode too.
  */
 @Composable
 fun MadrasaLogoImage(
@@ -55,7 +63,9 @@ fun MadrasaLogoImage(
     containerColor: Color = Color.Unspecified,
     contentColor: Color = Color.White
 ) {
-    var loadFailed by remember(logoUrl) { mutableStateOf(false) }
+    val candidates = remember(logoUrl) { ImageUrls.candidates(logoUrl) }
+    var attempt by remember(logoUrl) { mutableStateOf(0) }
+    var loaded by remember(logoUrl) { mutableStateOf(false) }
     Box(
         modifier = Modifier.size(size).clip(shape)
             .background(QawmiPalette.LogoGradient)
@@ -68,13 +78,21 @@ fun MadrasaLogoImage(
             tint = contentColor,
             modifier = Modifier.size(size * 0.55f)
         )
-        if (!logoUrl.isNullOrBlank() && !loadFailed) {
+        val model = candidates.getOrNull(attempt)
+        if (model != null) {
             AsyncImage(
-                model = logoUrl,
+                model = model,
                 contentDescription = name,
-                contentScale = ContentScale.Crop,
-                onError = { loadFailed = true },
+                contentScale = ContentScale.Fit,
+                onSuccess = { loaded = true },
+                onError = {
+                    loaded = false
+                    if (attempt < candidates.lastIndex) attempt++
+                    else attempt = candidates.size
+                },
                 modifier = Modifier.fillMaxSize()
+                    .background(if (loaded) Color.White else Color.Transparent)
+                    .padding(size * 0.07f)
             )
         }
     }
@@ -90,7 +108,8 @@ fun PersonAvatar(
     containerColor: Color = Color.Unspecified,
     contentColor: Color = Color.White
 ) {
-    var loadFailed by remember(photoUrl) { mutableStateOf(false) }
+    val candidates = remember(photoUrl) { ImageUrls.candidates(photoUrl) }
+    var attempt by remember(photoUrl) { mutableStateOf(0) }
     Box(
         modifier = Modifier.size(size).clip(shape)
             .background(QawmiPalette.LogoGradient)
@@ -103,12 +122,13 @@ fun PersonAvatar(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
-        if (!photoUrl.isNullOrBlank() && !loadFailed) {
+        val model = candidates.getOrNull(attempt)
+        if (model != null) {
             AsyncImage(
-                model = photoUrl,
+                model = model,
                 contentDescription = name,
                 contentScale = ContentScale.Crop,
-                onError = { loadFailed = true },
+                onError = { attempt++ },
                 modifier = Modifier.fillMaxSize()
             )
         }
