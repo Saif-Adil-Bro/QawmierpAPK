@@ -92,7 +92,10 @@
     <string name="teacher_face_sync_photos">Sync profile photos</string>
     <string name="teacher_face_syncing">Syncing photos…</string>
     <string name="teacher_face_enroll_open">Face enrollment</string>
-    <string name="teacher_face_sync_result">New: %1$s • Already enrolled: %2$s • No clear face: %3$s • Download failed: %4$s</string>
+    <string name="teacher_face_sync_result">New: %1$s • Already enrolled: %2$s • No photo: %5$s • No clear face: %3$s • Download failed: %4$s</string>
+    <string name="teacher_face_loading_roster">Loading student list…</string>
+    <string name="teacher_face_no_assignment">No class is assigned to you yet, so the student list is empty. Ask the admin to assign a class/subject, then retry.</string>
+    <string name="teacher_face_retry">Retry</string>
     <string name="teacher_face_hint_idle">Point the camera at one student\'s face</string>
     <string name="teacher_face_hint_no_face">No face found</string>
     <string name="teacher_face_hint_multiple">Only one face at a time, please</string>

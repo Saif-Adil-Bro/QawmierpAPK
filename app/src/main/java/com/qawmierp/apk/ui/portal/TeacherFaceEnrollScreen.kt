@@ -55,6 +55,8 @@ import javax.inject.Inject
 
 data class FaceEnrollUiState(
     val students: List<StudentDto> = emptyList(),
+    val loading: Boolean = true,
+    val loadError: String? = null,
     val profileCount: Map<String, Int> = emptyMap(),
     val cameraCount: Map<String, Int> = emptyMap(),
     val capturingId: String? = null,
@@ -79,10 +81,23 @@ class FaceEnrollViewModel @Inject constructor(
     private val busy = AtomicBoolean(false)
 
     init {
+        loadRoster()
+    }
+
+    fun loadRoster() {
+        _state.update { it.copy(loading = true, loadError = null) }
         viewModelScope.launch {
             roster.cached()?.let { dto -> _state.update { it.copy(students = dto.students) } }
-            roster.fresh()?.let { dto -> _state.update { it.copy(students = dto.students) } }
+            when (val res = roster.freshResult()) {
+                is com.qawmierp.apk.core.network.ApiResult.Success ->
+                    _state.update { it.copy(students = res.data.students, loading = false, loadError = null) }
+                is com.qawmierp.apk.core.network.ApiResult.Error ->
+                    _state.update { it.copy(loading = false, loadError = res.message) }
+            }
         }
+    }
+
+    init {
         viewModelScope.launch {
             repo.enrolledFlow().collect { list ->
                 val profile = list.filter { it.source == FaceEnrollmentRepository.SOURCE_PROFILE }
@@ -98,6 +113,13 @@ class FaceEnrollViewModel @Inject constructor(
         if (_state.value.syncing) return
         _state.update { it.copy(syncing = true, syncSummary = null) }
         viewModelScope.launch {
+            // Never report an all-zero sync just because the roster had not
+            // loaded yet (or the first fetch failed): fetch it first.
+            if (_state.value.students.isEmpty()) {
+                (roster.freshResult() as? com.qawmierp.apk.core.network.ApiResult.Success)?.let { res ->
+                    _state.update { it.copy(students = res.data.students, loading = false, loadError = null) }
+                }
+            }
             val summary = runCatching { repo.syncFromProfilePhotos(_state.value.students) }.getOrNull()
             _state.update { it.copy(syncing = false, syncSummary = summary) }
         }
@@ -170,8 +192,9 @@ fun TeacherFaceEnrollScreen(
         val q = query.trim()
         if (q.isEmpty()) state.students
         else state.students.filter {
-            it.full_name.contains(q, ignoreCase = true) ||
-                (it.roll_number ?: "").contains(q, ignoreCase = true)
+            it.displayName.contains(q, ignoreCase = true) ||
+                (it.roll_number ?: "").contains(q, ignoreCase = true) ||
+                (it.displayId ?: "").contains(q, ignoreCase = true)
         }
     }
     val capturing = state.students.firstOrNull { it.id == state.capturingId }
@@ -207,7 +230,7 @@ fun TeacherFaceEnrollScreen(
                             Text(
                                 AppStrings.get(
                                     R.string.teacher_face_sync_result,
-                                    s.newlyEnrolled, s.alreadyEnrolled, s.noFace, s.downloadFailed
+                                    s.newlyEnrolled, s.alreadyEnrolled, s.noFace, s.downloadFailed, s.noPhoto
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -301,11 +324,27 @@ fun TeacherFaceEnrollScreen(
 
             if (filtered.isEmpty()) {
                 item {
-                    Text(
-                        stringResource(R.string.teacher_face_no_students),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            when {
+                                state.loading && state.students.isEmpty() ->
+                                    stringResource(R.string.teacher_face_loading_roster)
+                                state.students.isEmpty() && state.loadError != null ->
+                                    state.loadError
+                                state.students.isEmpty() ->
+                                    stringResource(R.string.teacher_face_no_assignment)
+                                else -> stringResource(R.string.teacher_face_no_students)
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (state.students.isEmpty() && !state.loading) {
+                            QawmiSecondaryButton(
+                                text = stringResource(R.string.teacher_face_retry),
+                                onClick = { viewModel.loadRoster() }
+                            )
+                        }
+                    }
                 }
             }
 
