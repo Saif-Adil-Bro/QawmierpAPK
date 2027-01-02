@@ -31,6 +31,9 @@ object FaceEmbeddingCodec {
         }
         return out
     }
+
+        return out
+    }
 }
 
 object FaceVectorMath {
@@ -95,9 +98,26 @@ object FacePreprocess {
         }
         return out
     }
+
+    /**
+     * Packs per-image inputs into the model's fixed batch. The bundled
+     * MobileFaceNet has a fixed batch of 2 (resize is rejected), so feeding
+     * a single image makes every inference throw. Extra slots repeat the
+     * last input; surplus inputs are dropped.
+     */
+    fun packBatch(inputs: List<FloatArray>, batch: Int): FloatArray? {
+        if (inputs.isEmpty() || batch <= 0) return null
+        val per = inputs[0].size
+        if (per == 0 || inputs.any { it.size != per }) return null
+        val out = FloatArray(batch * per)
+        for (i in 0 until batch) {
+            inputs[minOf(i, inputs.lastIndex)].copyInto(out, i * per)
+        }
+        return out
+    }
 }
 
-enum class FaceReject { NO_FACE, MULTIPLE_FACES, TOO_SMALL, POSE, NO_LANDMARKS }
+enum class FaceReject { NO_FACE, MULTIPLE_FACES, TOO_SMALL, POSE, NO_LANDMARKS, ENGINE_ERROR }
 
 object FaceQualityPolicy {
     const val MAX_YAW = 22f

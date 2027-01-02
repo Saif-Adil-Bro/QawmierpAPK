@@ -43,6 +43,19 @@ class FaceScanAttendanceTest {
     }
 
     @Test
+    fun `packBatch fills the fixed model batch of two`() {
+        // Bundled MobileFaceNet is fixed batch 2; a single-image feed throws
+        // on every frame, which left enrollment stuck at 0 of 3 samples.
+        val a = floatArrayOf(1f, 2f, 3f)
+        val b = floatArrayOf(4f, 5f, 6f)
+        assertEquals(listOf(1f, 2f, 3f, 4f, 5f, 6f), FacePreprocess.packBatch(listOf(a, b), 2)!!.toList())
+        assertEquals(listOf(1f, 2f, 3f, 1f, 2f, 3f), FacePreprocess.packBatch(listOf(a), 2)!!.toList())
+        assertEquals(listOf(1f, 2f, 3f), FacePreprocess.packBatch(listOf(a, b), 1)!!.toList())
+        assertNull(FacePreprocess.packBatch(emptyList(), 2))
+        assertNull(FacePreprocess.packBatch(listOf(a, floatArrayOf(1f)), 2))
+    }
+
+    @Test
     fun `engine version is mobilefacenet v2`() {
         assertEquals("v2_mobilefacenet", FACE_ENGINE_VERSION)
     }

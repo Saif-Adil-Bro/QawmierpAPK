@@ -102,6 +102,7 @@
     <string name="teacher_face_hint_too_small">Move closer</string>
     <string name="teacher_face_hint_pose">Look straight at the camera</string>
     <string name="teacher_face_hint_no_landmarks">Face not clear, adjust the angle</string>
+    <string name="teacher_face_hint_engine_error">Face engine could not run. Close and reopen the camera.</string>
     <string name="teacher_face_hint_unknown">Not recognised in your class</string>
     <string name="teacher_face_hint_no_templates">No faces enrolled yet. Sync photos or enroll first.</string>
     <string name="teacher_face_hint_matching">Verifying… %1$s</string>

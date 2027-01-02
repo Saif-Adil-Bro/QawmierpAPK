@@ -79,6 +79,18 @@ class OnDeviceFaceEngine @Inject constructor(
         }
     }
 
+    /**
+     * Fixed input batch read from the model itself. The bundled
+     * MobileFaceNet is batch 2 and rejects resize, so a single-image feed
+     * throws on every frame (2027-01-02: enroll stuck at 0/3 with a
+     * misleading "face not clear" hint).
+     */
+    private val inputBatch: Int by lazy {
+        synchronized(interpreterLock) {
+            interpreter.getInputTensor(0).shape().firstOrNull()?.coerceAtLeast(1) ?: 1
+        }
+    }
+
     /** Live camera frame (strict pose) or a still photo (relaxed pose). */
     suspend fun extract(bitmap: Bitmap, strictPose: Boolean, live: Boolean = strictPose): FaceExtraction {
         val detector = if (live) liveDetector else stillDetector
@@ -101,13 +113,24 @@ class OnDeviceFaceEngine @Inject constructor(
         fun pt(type: Int): FacePoint? =
             face.getLandmark(type)?.position?.let { FacePoint(it.x, it.y) }
 
-        // Only the two eyes are required for alignment; nose/mouth landmarks
+        // Only the two eyes are used for alignment; nose/mouth landmarks
         // are often missing on classroom cameras and must not reject a face.
+        // When even the eyes are missing, fall back to estimated eye
+        // positions inside the bounding box instead of rejecting a clear
+        // face outright.
         val a = pt(FaceLandmark.LEFT_EYE)
         val b = pt(FaceLandmark.RIGHT_EYE)
-        if (a == null || b == null) return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
-        // Order by x so the result never depends on ML Kit's left/right convention.
-        val (leftEye, rightEye) = if (a.x <= b.x) a to b else b to a
+        val (leftEye, rightEye) = if (a != null && b != null) {
+            // Order by x so the result never depends on ML Kit's left/right convention.
+            if (a.x <= b.x) a to b else b to a
+        } else {
+            val box = face.boundingBox
+            if (box.width() <= 0 || box.height() <= 0) {
+                return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
+            }
+            FacePoint(box.left + box.width() * 0.32f, box.top + box.height() * 0.42f) to
+                FacePoint(box.left + box.width() * 0.68f, box.top + box.height() * 0.42f)
+        }
 
         val chip = alignedChip(bitmap, leftEye, rightEye)
         val pixels = IntArray(FACE_CHIP_SIZE * FACE_CHIP_SIZE)
@@ -117,24 +140,42 @@ class OnDeviceFaceEngine @Inject constructor(
         // Average the embedding of the chip and its mirror image: the result
         // is invariant to front-camera mirroring and slightly more accurate.
         val normal = FacePreprocess.bitmapPixelsToNormalizedRgb(pixels, flipHorizontal = false)
-            ?: return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
+            ?: return FaceExtraction.Rejected(FaceReject.ENGINE_ERROR)
         val flipped = FacePreprocess.bitmapPixelsToNormalizedRgb(pixels, flipHorizontal = true)
-            ?: return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
-        val v1 = runModel(normal) ?: return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
-        val v2 = runModel(flipped) ?: return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
-        val vec = FaceVectorMath.average(listOf(v1, v2))
-            ?: return FaceExtraction.Rejected(FaceReject.NO_LANDMARKS)
+            ?: return FaceExtraction.Rejected(FaceReject.ENGINE_ERROR)
+        // One inference for both orientations: the model's fixed batch is 2,
+        // which is exactly the normal+mirror pair.
+        val vectors = runModelBatch(listOf(normal, flipped))
+            ?: return FaceExtraction.Rejected(FaceReject.ENGINE_ERROR)
+        val vec = FaceVectorMath.average(vectors)
+            ?: return FaceExtraction.Rejected(FaceReject.ENGINE_ERROR)
         return FaceExtraction.Ok(vec)
     }
 
-    private fun runModel(input: FloatArray): FloatArray? = runCatching {
-        val buffer = ByteBuffer.allocateDirect(input.size * 4).order(ByteOrder.nativeOrder())
-        buffer.asFloatBuffer().put(input)
-        val output = Array(1) { FloatArray(embeddingDim) }
-        synchronized(interpreterLock) {
-            interpreter.run(buffer, output)
+    /**
+     * Runs [inputs] through the model honouring its fixed batch size:
+     * batch 2 takes both inputs in one call, batch 1 runs them one by one.
+     * Returns one embedding per input, or null when inference fails.
+     */
+    private fun runModelBatch(inputs: List<FloatArray>): List<FloatArray>? = runCatching {
+        val batch = inputBatch
+        if (batch == 1) {
+            inputs.map { input ->
+                val buffer = ByteBuffer.allocateDirect(input.size * 4).order(ByteOrder.nativeOrder())
+                buffer.asFloatBuffer().put(input)
+                val output = Array(1) { FloatArray(embeddingDim) }
+                synchronized(interpreterLock) { interpreter.run(buffer, output) }
+                output[0]
+            }
+        } else {
+            val packed = FacePreprocess.packBatch(inputs, batch)
+                ?: return@runCatching null
+            val buffer = ByteBuffer.allocateDirect(packed.size * 4).order(ByteOrder.nativeOrder())
+            buffer.asFloatBuffer().put(packed)
+            val output = Array(batch) { FloatArray(embeddingDim) }
+            synchronized(interpreterLock) { interpreter.run(buffer, output) }
+            output.take(inputs.size)
         }
-        output[0]
     }.getOrNull()
 
     /** Rotates/scales so the eyes are horizontal at a fixed position/distance in the chip. */

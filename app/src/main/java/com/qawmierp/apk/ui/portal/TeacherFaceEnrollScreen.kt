@@ -180,7 +180,9 @@ class FaceEnrollViewModel @Inject constructor(
         }
         viewModelScope.launch(Dispatchers.Default) {
             try {
-                when (val r = engine.extract(bmp, strictPose = true)) {
+                // Relaxed pose for enrollment: a clear face in the oval must
+                // capture; strict pose is for attendance matching.
+                when (val r = engine.extract(bmp, strictPose = false, live = true)) {
                     is FaceExtraction.Rejected ->
                         _state.update { it.copy(hint = r.reason.toHint(), hintDetail = null) }
                     is FaceExtraction.Ok -> {
@@ -401,16 +403,16 @@ fun TeacherFaceEnrollScreen(
                     )
                     if (!hasCamera) {
                         Text(
-                            stringResource(R.string.teacher_face_camera_permission_desc),
+                            AppStrings.get(R.string.teacher_face_camera_permission_desc),
                             style = MaterialTheme.typography.bodySmall
                         )
                         QawmiPrimaryButton(
-                            text = stringResource(R.string.teacher_scan_allow_camera),
+                            text = AppStrings.get(R.string.teacher_scan_allow_camera),
                             onClick = { launcher.launch(Manifest.permission.CAMERA) }
                         )
                     } else if (cameraFailed) {
                         Text(
-                            stringResource(R.string.teacher_scan_camera_unavailable),
+                            AppStrings.get(R.string.teacher_scan_camera_unavailable),
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -433,7 +435,7 @@ fun TeacherFaceEnrollScreen(
                                     state.hint == FaceHint.MATCHING -> Color(0xFF22D3EE)
                                     state.hint in listOf(
                                         FaceHint.TOO_SMALL, FaceHint.POSE, FaceHint.MULTIPLE,
-                                        FaceHint.NO_LANDMARKS, FaceHint.UNKNOWN
+                                        FaceHint.NO_LANDMARKS, FaceHint.UNKNOWN, FaceHint.ENGINE_ERROR
                                     ) -> Color(0xFFFBBF24)
                                     else -> Color.White.copy(alpha = 0.65f)
                                 }
@@ -486,7 +488,7 @@ fun TeacherFaceEnrollScreen(
                         }
                         Text(
                             when {
-                                state.enrollDone -> stringResource(R.string.teacher_face_enroll_done)
+                                state.enrollDone -> AppStrings.get(R.string.teacher_face_enroll_done)
                                 state.autoCapture -> AppStrings.get(
                                     R.string.teacher_face_auto_capturing,
                                     (state.savedSamples + 1).coerceAtMost(FaceEnrollmentRepository.MAX_CAMERA_SAMPLES),
@@ -508,18 +510,18 @@ fun TeacherFaceEnrollScreen(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             QawmiPrimaryButton(
-                                text = stringResource(R.string.teacher_face_capture),
+                                text = AppStrings.get(R.string.teacher_face_capture),
                                 onClick = { viewModel.requestCapture() },
                                 modifier = Modifier.weight(1f)
                             )
                             QawmiSecondaryButton(
-                                text = stringResource(R.string.teacher_face_flip_camera),
+                                text = AppStrings.get(R.string.teacher_face_flip_camera),
                                 onClick = { useFront = !useFront }
                             )
                         }
                     }
                     QawmiSecondaryButton(
-                        text = stringResource(R.string.teacher_face_stop),
+                        text = AppStrings.get(R.string.teacher_face_stop),
                         onClick = { viewModel.stopCapture() }
                     )
                     Spacer(Modifier.height(16.dp))

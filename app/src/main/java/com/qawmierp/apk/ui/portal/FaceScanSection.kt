@@ -95,7 +95,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
-enum class FaceHint { IDLE, NO_FACE, MULTIPLE, TOO_SMALL, POSE, NO_LANDMARKS, UNKNOWN, MATCHING, NO_TEMPLATES }
+enum class FaceHint { IDLE, NO_FACE, MULTIPLE, TOO_SMALL, POSE, NO_LANDMARKS, UNKNOWN, MATCHING, NO_TEMPLATES, ENGINE_ERROR }
 
 fun FaceReject.toHint(): FaceHint = when (this) {
     FaceReject.NO_FACE -> FaceHint.NO_FACE
@@ -103,19 +103,24 @@ fun FaceReject.toHint(): FaceHint = when (this) {
     FaceReject.TOO_SMALL -> FaceHint.TOO_SMALL
     FaceReject.POSE -> FaceHint.POSE
     FaceReject.NO_LANDMARKS -> FaceHint.NO_LANDMARKS
+    FaceReject.ENGINE_ERROR -> FaceHint.ENGINE_ERROR
 }
 
 @Composable
 fun faceHintText(hint: FaceHint, detail: String?): String = when (hint) {
-    FaceHint.IDLE -> stringResource(R.string.teacher_face_hint_idle)
-    FaceHint.NO_FACE -> stringResource(R.string.teacher_face_hint_no_face)
-    FaceHint.MULTIPLE -> stringResource(R.string.teacher_face_hint_multiple)
-    FaceHint.TOO_SMALL -> stringResource(R.string.teacher_face_hint_too_small)
-    FaceHint.POSE -> stringResource(R.string.teacher_face_hint_pose)
-    FaceHint.NO_LANDMARKS -> stringResource(R.string.teacher_face_hint_no_landmarks)
-    FaceHint.UNKNOWN -> stringResource(R.string.teacher_face_hint_unknown)
-    FaceHint.MATCHING -> stringResource(R.string.teacher_face_hint_matching, detail.orEmpty())
-    FaceHint.NO_TEMPLATES -> stringResource(R.string.teacher_face_hint_no_templates)
+    // AppStrings (not stringResource): the enroll bottom sheet is a dialog
+    // whose context follows the system locale, so stringResource showed
+    // English hints inside an otherwise Bangla sheet.
+    FaceHint.IDLE -> AppStrings.get(R.string.teacher_face_hint_idle)
+    FaceHint.NO_FACE -> AppStrings.get(R.string.teacher_face_hint_no_face)
+    FaceHint.MULTIPLE -> AppStrings.get(R.string.teacher_face_hint_multiple)
+    FaceHint.TOO_SMALL -> AppStrings.get(R.string.teacher_face_hint_too_small)
+    FaceHint.POSE -> AppStrings.get(R.string.teacher_face_hint_pose)
+    FaceHint.NO_LANDMARKS -> AppStrings.get(R.string.teacher_face_hint_no_landmarks)
+    FaceHint.UNKNOWN -> AppStrings.get(R.string.teacher_face_hint_unknown)
+    FaceHint.MATCHING -> AppStrings.get(R.string.teacher_face_hint_matching, detail.orEmpty())
+    FaceHint.NO_TEMPLATES -> AppStrings.get(R.string.teacher_face_hint_no_templates)
+    FaceHint.ENGINE_ERROR -> AppStrings.get(R.string.teacher_face_hint_engine_error)
 }
 
 data class FaceScanResultUi(
@@ -606,7 +611,7 @@ fun FaceScanSection(
                         state.hint == FaceHint.MATCHING -> Color(0xFF22D3EE)
                         state.hint in listOf(
                             FaceHint.TOO_SMALL, FaceHint.POSE, FaceHint.MULTIPLE,
-                            FaceHint.NO_LANDMARKS, FaceHint.UNKNOWN
+                            FaceHint.NO_LANDMARKS, FaceHint.UNKNOWN, FaceHint.ENGINE_ERROR
                         ) -> Color(0xFFFBBF24)
                         else -> Color.White.copy(alpha = 0.65f)
                     }
