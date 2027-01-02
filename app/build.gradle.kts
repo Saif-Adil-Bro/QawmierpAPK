@@ -145,6 +145,8 @@ dependencies {
 
     // Media & Coroutines
     implementation(libs.coil.compose)
+    // QR codes for official ID card / certificate verification (web parity)
+    implementation(libs.zxing.core)
     implementation(libs.kotlinx.coroutines.android)
 
     // Unit Testing

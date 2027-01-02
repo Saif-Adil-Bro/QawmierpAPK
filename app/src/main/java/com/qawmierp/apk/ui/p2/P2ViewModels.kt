@@ -422,6 +422,8 @@ data class GuardianDocumentsUiState(
     val selectedStudentId: String? = null,
     val cards: List<IdCardDto> = emptyList(),
     val certificates: List<CertificateDto> = emptyList(),
+    /** API base; its origin is the QR verification host (web parity). */
+    val baseUrl: String = "",
     val error: String? = null
 )
 
@@ -468,6 +470,7 @@ class GuardianDocumentsViewModel @Inject constructor(
                 // selected child for display.
                 certificates = ((certsRes as? ApiResult.Success)?.data ?: emptyList())
                     .filter { selected == null || it.student_id == selected },
+                baseUrl = sessionManager.getBaseUrl(),
                 error = errors.firstOrNull()
             )
         }

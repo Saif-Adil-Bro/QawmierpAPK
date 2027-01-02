@@ -169,7 +169,12 @@ data class IdCardSnapshotDto(
     val rollText: String? get() = roll_number.textOrNull()
 }
 
-/** Fixture id-card-portal.json. verification_token is not modelled. */
+/**
+ * Fixture id-card-portal.json plus the current StudentIDCard shape.
+ * [verification_id] is the unguessable token web encodes in the card QR
+ * (`{origin}/verify/{verification_id}`); without it there is no QR —
+ * /verify never accepts a predictable card/student number.
+ */
 @Serializable
 data class IdCardDto(
     val id: String = "",
@@ -180,6 +185,7 @@ data class IdCardDto(
     val status: String? = null,
     val issue_date: String? = null,
     val expiry_date: String? = null,
+    val verification_id: String? = null,
     val snapshot: IdCardSnapshotDto? = null
 )
 
@@ -187,9 +193,18 @@ data class IdCardDto(
 data class CertificateSnapshotDto(
     val student_name: String? = null,
     val student_id_code: String? = null,
+    val father_name: String? = null,
+    val mother_name: String? = null,
+    val guardian_name: String? = null,
     val class_name: String? = null,
-    val session_name: String? = null
-)
+    val roll_number: JsonElement? = null,
+    val session_name: String? = null,
+    val madrasa_name: String? = null,
+    val madrasa_address: String? = null,
+    val photo_url: String? = null
+) {
+    val rollText: String? get() = roll_number.textOrNull()
+}
 
 /** Fixture certificate-portal.json (flat legacy keys) plus the current
  * StudentCertificate shape (certificate_number/type title/snapshot). */
@@ -206,6 +221,10 @@ data class CertificateDto(
     val issue_date: String? = null,
     val expiry_date: String? = null,
     val purpose: String? = null,
+    val additional_statement: String? = null,
+    /** Unguessable token web encodes in the certificate QR
+     *  (`{origin}/verify/certificate/{verification_token}`). */
+    val verification_token: String? = null,
     val snapshot: CertificateSnapshotDto? = null
 ) {
     val displayStudentName: String? get() = student_name ?: snapshot?.student_name

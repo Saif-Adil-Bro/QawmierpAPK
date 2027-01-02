@@ -159,30 +159,48 @@ fun GuardianDocumentsScreen(
         items(state.cards, key = { it.id }) { card ->
             val owner = state.children.firstOrNull { it.id == card.student_id }
                 ?: selectedStudent
-            IdCardBlock(serverIdCardData(card, owner, state.madrasa))
+            IdCardBlock(serverIdCardData(card, owner, state.madrasa, state.baseUrl))
         }
         item { P2SectionTitle(stringResource(R.string.p2_certificate)) }
         if (!state.isLoading && state.error == null && state.certificates.isEmpty()) {
             p2Empty(AppStrings.get(R.string.p2_no_certificate_for_student))
         }
         items(state.certificates, key = { it.id }) { cert ->
+            var showPreview by remember(cert.id) { mutableStateOf(false) }
             P2Card {
-                Row(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxWidth().clickable { showPreview = true }
+                ) {
+                    Row(Modifier.fillMaxWidth()) {
+                        Text(
+                            cert.displayType ?: stringResource(R.string.p2_certificate), Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
+                        )
+                        cert.status?.let { P2Pill(it) }
+                    }
+                    val sub = listOfNotNull(
+                        cert.displayStudentName,
+                        cert.displayNumber?.let { stringResource(R.string.p2_certificate_number_value, it) },
+                        cert.snapshot?.class_name,
+                        cert.snapshot?.session_name,
+                        cert.issue_date?.let { stringResource(R.string.p2_issue_value, bnDigits(it)) },
+                        cert.purpose
+                    ).joinToString(" • ")
+                    if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
-                        cert.displayType ?: stringResource(R.string.p2_certificate), Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
+                        stringResource(R.string.p2_certificate_tap_to_view),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
                     )
-                    cert.status?.let { P2Pill(it) }
                 }
-                val sub = listOfNotNull(
-                    cert.displayStudentName,
-                    cert.displayNumber?.let { stringResource(R.string.p2_certificate_number_value, it) },
-                    cert.snapshot?.class_name,
-                    cert.snapshot?.session_name,
-                    cert.issue_date?.let { stringResource(R.string.p2_issue_value, bnDigits(it)) },
-                    cert.purpose
-                ).joinToString(" • ")
-                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (showPreview) {
+                val owner = state.children.firstOrNull { it.id == cert.student_id }
+                    ?: selectedStudent
+                CertificateDialog(
+                    certificateDisplayData(cert, owner, state.madrasa, state.baseUrl)
+                ) { showPreview = false }
             }
         }
     }

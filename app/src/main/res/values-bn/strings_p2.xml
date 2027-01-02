@@ -108,6 +108,14 @@
     <string name="p2_id_card_status_value">অবস্থা: %1$s</string>
     <string name="p2_id_card_save_failed">ছবিটি সেভ করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="p2_id_card_share_failed">ছবিটি শেয়ার করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="p2_qr_verify_caption">স্ক্যান করে যাচাই করুন</string>
+    <string name="p2_certificate_preview_title">সনদ</string>
+    <string name="p2_certificate_tap_to_view">সনদটি দেখতে চাপ দিন</string>
+    <string name="p2_certificate_father_value">পিতা: %1$s</string>
+    <string name="p2_certificate_mother_value">মাতা: %1$s</string>
+    <string name="p2_certificate_purpose_value">উদ্দেশ্য: %1$s</string>
+    <string name="p2_certificate_save_failed">ছবিটি সেভ করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="p2_certificate_share_failed">ছবিটি শেয়ার করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="p2_teachers_and_staff">শিক্ষক ও স্টাফ</string>
     <string name="p2_no_staff_found">কোনো স্টাফ পাওয়া যায়নি।</string>
     <string name="p2_details_value">বিস্তারিত: %1$s</string>

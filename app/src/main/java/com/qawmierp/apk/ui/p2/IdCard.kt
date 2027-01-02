@@ -85,7 +85,10 @@ data class IdCardDisplayData(
     val issueDate: String?,
     val expiryDate: String?,
     val status: String?,
-    val isAppGenerated: Boolean
+    val isAppGenerated: Boolean,
+    /** Web-parity QR verification link; null when the server card has
+     *  no verification token (app-generated cards never carry one). */
+    val verifyUrl: String? = null
 )
 
 private fun String?.clean(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
@@ -94,7 +97,8 @@ private fun String?.clean(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
 fun serverIdCardData(
     card: IdCardDto,
     student: StudentDto?,
-    madrasa: MadrasaDto?
+    madrasa: MadrasaDto?,
+    baseUrl: String? = null
 ): IdCardDisplayData = IdCardDisplayData(
     madrasaName = madrasa?.name.clean(),
     madrasaAddress = madrasa?.address.clean(),
@@ -112,7 +116,8 @@ fun serverIdCardData(
     issueDate = card.issue_date.clean()?.take(10),
     expiryDate = card.expiry_date.clean()?.take(10),
     status = card.status.clean(),
-    isAppGenerated = false
+    isAppGenerated = false,
+    verifyUrl = VerifyQr.idCardUrl(baseUrl, card.verification_id)
 )
 
 /** No server card: build the same card from what the portal already knows. */
@@ -317,6 +322,10 @@ private fun IdCardPreview(data: IdCardDisplayData) {
                     FieldLine(stringResource(R.string.p2_id_card_session_value, bnDigits(it)))
                 }
             }
+            data.verifyUrl?.let { url ->
+                Spacer(Modifier.width(12.dp))
+                VerifyQrBlock(url, size = 80.dp)
+            }
         }
 
         // Footer: card number / dates / status — official cards only
@@ -465,10 +474,27 @@ suspend fun renderIdCardBitmap(
         )
     }
 
+    // Verification QR (official cards with a token), right of the fields.
+    val qrSize = 250f
+    val qrBitmap = data.verifyUrl?.let { VerifyQr.bitmap(it, 512) }
+    if (qrBitmap != null) {
+        val qrRect = RectF(
+            width - 56f - qrSize, headerH + 56f,
+            width - 56f, headerH + 56f + qrSize
+        )
+        canvas.drawBitmap(qrBitmap, null, qrRect, paint(1f, ink))
+        canvas.drawText(
+            context.getString(R.string.p2_qr_verify_caption),
+            qrRect.centerX(), qrRect.bottom + 44f,
+            paint(32f, muted, bold, Paint.Align.CENTER)
+        )
+    }
+    val fieldRight = if (qrBitmap != null) width - 56f - qrSize - 36f else width - 56f
+
     // Identity fields.
     val x = 56f + 300f + 52f
     var y = headerH + 118f
-    fitted(data.studentName, x, y, width - x - 56f, paint(58f, ink, bold))
+    fitted(data.studentName, x, y, fieldRight - x, paint(58f, ink, bold))
     val lines = listOfNotNull(
         data.studentId?.let {
             context.getString(R.string.p2_id_card_student_id_value, bnDigits(it))
@@ -481,7 +507,7 @@ suspend fun renderIdCardBitmap(
     )
     for (line in lines) {
         y += 64f
-        fitted(line, x, y, width - x - 56f, paint(40f, muted))
+        fitted(line, x, y, fieldRight - x, paint(40f, muted))
     }
 
     // Footer strip.
