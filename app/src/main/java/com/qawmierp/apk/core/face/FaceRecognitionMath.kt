@@ -105,6 +105,9 @@ object FaceQualityPolicy {
     const val MAX_PITCH = 22f
     const val MIN_FACE_RATIO = 0.14f
 
+    /** Still profile photos may hold a smaller face than a live frame. */
+    const val MIN_FACE_RATIO_STILL = 0.10f
+
     /** Returns the reason a frame must be ignored, or null when it is usable. */
     fun check(
         faceCount: Int,
@@ -117,7 +120,8 @@ object FaceQualityPolicy {
     ): FaceReject? {
         if (faceCount <= 0) return FaceReject.NO_FACE
         if (faceCount > 1) return FaceReject.MULTIPLE_FACES
-        if (imageWidth <= 0 || faceWidth.toFloat() / imageWidth < MIN_FACE_RATIO) return FaceReject.TOO_SMALL
+        val minRatio = if (strictPose) MIN_FACE_RATIO else MIN_FACE_RATIO_STILL
+        if (imageWidth <= 0 || faceWidth.toFloat() / imageWidth < minRatio) return FaceReject.TOO_SMALL
         if (strictPose && (abs(yaw) > MAX_YAW || abs(roll) > MAX_ROLL || abs(pitch) > MAX_PITCH)) {
             return FaceReject.POSE
         }

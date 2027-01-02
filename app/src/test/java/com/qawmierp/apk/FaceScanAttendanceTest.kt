@@ -229,6 +229,9 @@ class FaceScanAttendanceTest {
         assertEquals(FaceReject.POSE, check(1, 400, roll = 35f))
         assertEquals(FaceReject.POSE, check(1, 400, pitch = 35f))
         assertNull(check(1, 400, yaw = 40f, strict = false))
+        // 0.11 face ratio: too small live, acceptable in a still profile photo.
+        assertEquals(FaceReject.TOO_SMALL, check(1, 110, strict = true))
+        assertNull(check(1, 110, strict = false))
         assertNull(check(1, 400))
     }
 
