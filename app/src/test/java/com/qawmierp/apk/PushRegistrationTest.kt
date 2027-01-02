@@ -1,9 +1,17 @@
 package com.qawmierp.apk
 
+import com.qawmierp.apk.core.network.dto.PushTestResultDto
+import com.qawmierp.apk.core.network.dto.PushTokenStatusDto
 import com.qawmierp.apk.core.push.PushManager
+import com.qawmierp.apk.core.push.PushRegistrationFailure
+import com.qawmierp.apk.core.push.PushTestOutcome
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 /**
  * Attendance push is targeted by student_id server-side. At guardian login
@@ -82,5 +90,102 @@ class PushRegistrationTest {
                 registeredStudentId = "student-1"
             )
         )
+    }
+
+    // ---- Push status/test (Settings screen) -------------------------------
+
+    @Test
+    fun `registration failure kind separates network from server`() {
+        assertEquals(
+            PushRegistrationFailure.NETWORK,
+            PushManager.registrationFailureFor(IOException("offline"))
+        )
+        assertEquals(
+            PushRegistrationFailure.SERVER_ERROR,
+            PushManager.registrationFailureFor(IllegalStateException("boom"))
+        )
+    }
+
+    @Test
+    fun `test outcome maps server result to user meaning`() {
+        // Sent wins when at least one device got it.
+        assertEquals(
+            PushTestOutcome.SENT,
+            PushManager.pushTestOutcome(
+                PushTestResultDto(
+                    fcmConfigured = true, oauthOk = true,
+                    tokenCount = 2, sent = 1, failed = 1
+                )
+            )
+        )
+        // No token on the server: nothing to send to.
+        assertEquals(
+            PushTestOutcome.NO_TOKEN,
+            PushManager.pushTestOutcome(
+                PushTestResultDto(
+                    fcmConfigured = true, oauthOk = true, tokenCount = 0
+                )
+            )
+        )
+        // FCM not configured is the root cause even with zero tokens.
+        assertEquals(
+            PushTestOutcome.FCM_NOT_CONFIGURED,
+            PushManager.pushTestOutcome(
+                PushTestResultDto(fcmConfigured = false, tokenCount = 0)
+            )
+        )
+        // Tokens exist, none sent, OAuth broken: FCM problem.
+        assertEquals(
+            PushTestOutcome.FCM_AUTH_ERROR,
+            PushManager.pushTestOutcome(
+                PushTestResultDto(
+                    fcmConfigured = true, oauthOk = false,
+                    oauthErrorCode = "invalid_grant",
+                    tokenCount = 1, sent = 0, failed = 1
+                )
+            )
+        )
+        // OAuth fine but every send failed (e.g. stale tokens).
+        assertEquals(
+            PushTestOutcome.SEND_FAILED,
+            PushManager.pushTestOutcome(
+                PushTestResultDto(
+                    fcmConfigured = true, oauthOk = true,
+                    tokenCount = 1, sent = 0, failed = 1
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `push status and test DTOs parse the server contract`() {
+        val json = Json { ignoreUnknownKeys = true }
+        val status = json.decodeFromString<PushTokenStatusDto>(
+            """{"tokenCount":3,"withStudent":1,"fcmConfigured":true}"""
+        )
+        assertEquals(3, status.tokenCount)
+        assertEquals(1, status.withStudent)
+        assertTrue(status.fcmConfigured)
+
+        // errors as strings…
+        val test = json.decodeFromString<PushTestResultDto>(
+            """{"fcmConfigured":true,"oauthOk":false,""" +
+                """"oauthErrorCode":"invalid_grant","tokenCount":1,""" +
+                """"sent":0,"failed":1,"errors":["UNREGISTERED"]}"""
+        )
+        assertEquals("invalid_grant", test.oauthErrorCode)
+        assertEquals("UNREGISTERED", test.firstErrorText())
+
+        // …and as objects must not break parsing either.
+        val objectErrors = json.decodeFromString<PushTestResultDto>(
+            """{"fcmConfigured":true,"oauthOk":true,"tokenCount":1,""" +
+                """"sent":0,"failed":1,"errors":[{"code":"UNREGISTERED"}]}"""
+        )
+        assertTrue(objectErrors.firstErrorText()!!.contains("UNREGISTERED"))
+
+        // Minimal payload: defaults fill the rest.
+        val minimal = json.decodeFromString<PushTestResultDto>("{}")
+        assertEquals(0, minimal.tokenCount)
+        assertNull(minimal.firstErrorText())
     }
 }

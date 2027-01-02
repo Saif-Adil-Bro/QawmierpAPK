@@ -88,7 +88,10 @@ class AuthViewModel @Inject constructor(
         // Batch 27 B2: cached user goes home immediately; getMe verifies in
         // the background. The guard is unchanged — an invalid session is
         // cleared and sessionExpiredFlow sends the user back to login.
-        pushManager.registerCurrentToken()
+        // Force: opening the app after install/update must (re)send the
+        // device token even if local markers claim it registered — the
+        // server held zero tokens while markers said otherwise.
+        pushManager.registerCurrentToken(force = true)
         _uiState.value = AuthUiState(
             currentUser = cachedUser,
             targetRoute = resolveHomeRouteForUser(cachedUser)
