@@ -8,17 +8,23 @@ import com.qawmierp.apk.core.isWithinLoadTtl
 import com.qawmierp.apk.core.network.ApiResult
 import com.qawmierp.apk.core.network.MessagingApiService
 import com.qawmierp.apk.core.network.QawmiApiService
+import com.qawmierp.apk.core.network.dto.MadrasaDto
 import com.qawmierp.apk.core.network.dto.StudentPortalDto
 import com.qawmierp.apk.core.network.dto.TeacherPortalDto
+import com.qawmierp.apk.core.network.dto.UserDto
 import com.qawmierp.apk.core.network.safeApiCall
 import com.qawmierp.apk.core.push.PushManager
+import com.qawmierp.apk.core.storage.AttendanceSyncCoordinator
+import com.qawmierp.apk.core.storage.PendingAttendanceDao
 import com.qawmierp.apk.core.storage.PortalCacheDao
 import com.qawmierp.apk.core.storage.PortalCacheEntity
 import com.qawmierp.apk.core.storage.SessionManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -37,7 +43,8 @@ data class TeacherPortalUiState(
     val data: TeacherPortalDto? = null,
     val isOfflineCache: Boolean = false,
     val error: String? = null,
-    val userFullName: String = AppStrings.get(R.string.portal_respected_teacher)
+    val userFullName: String = AppStrings.get(R.string.portal_respected_teacher),
+    val sessionMadrasa: MadrasaDto? = null
 )
 
 @HiltViewModel
@@ -45,6 +52,8 @@ class PortalViewModel @Inject constructor(
     private val apiService: QawmiApiService,
     private val messagingApi: MessagingApiService,
     private val portalCacheDao: PortalCacheDao,
+    private val pendingAttendanceDao: PendingAttendanceDao,
+    private val attendanceSyncCoordinator: AttendanceSyncCoordinator,
     private val sessionManager: SessionManager,
     private val pushManager: PushManager,
     private val json: Json
@@ -53,13 +62,26 @@ class PortalViewModel @Inject constructor(
     private val initialUserName: String =
         sessionManager.getUser()?.full_name?.takeIf { it.isNotBlank() } ?: ""
 
+    val sessionUser: StateFlow<UserDto?> = sessionManager.userFlow
+
+    val pendingAttendanceCount: StateFlow<Int> = pendingAttendanceDao.countFlow()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    val attendanceSyncError: StateFlow<String?> = sessionManager.attendanceSyncErrorFlow
+
+    private val _isSyncingAttendance = MutableStateFlow(false)
+    val isSyncingAttendance: StateFlow<Boolean> = _isSyncingAttendance.asStateFlow()
+
     private val _studentState = MutableStateFlow(
         StudentPortalUiState(userFullName = initialUserName.ifBlank { AppStrings.get(R.string.portal_guardian) })
     )
     val studentState: StateFlow<StudentPortalUiState> = _studentState.asStateFlow()
 
     private val _teacherState = MutableStateFlow(
-        TeacherPortalUiState(userFullName = initialUserName.ifBlank { AppStrings.get(R.string.portal_respected_teacher) })
+        TeacherPortalUiState(
+            userFullName = initialUserName.ifBlank { AppStrings.get(R.string.portal_respected_teacher) },
+            sessionMadrasa = sessionManager.getMadrasa()
+        )
     )
     val teacherState: StateFlow<TeacherPortalUiState> = _teacherState.asStateFlow()
 
@@ -90,8 +112,30 @@ class PortalViewModel @Inject constructor(
         )
         _teacherState.value = TeacherPortalUiState(
             userFullName = sessionManager.getUser()?.full_name?.takeIf { it.isNotBlank() }
-                ?: AppStrings.get(R.string.portal_respected_teacher)
+                ?: AppStrings.get(R.string.portal_respected_teacher),
+            sessionMadrasa = sessionManager.getMadrasa()
         )
+    }
+
+    /** Forces the next Teacher Home visit to refresh KPI / pending / notices. */
+    fun invalidateTeacherCache() {
+        teacherLoadedAtMs = 0L
+    }
+
+    fun retryPendingAttendance() {
+        if (_isSyncingAttendance.value) return
+        viewModelScope.launch {
+            _isSyncingAttendance.value = true
+            val summary = attendanceSyncCoordinator.syncPending()
+            _isSyncingAttendance.value = false
+            if (summary.syncedCount > 0) {
+                loadTeacherPortal(forceRefresh = true)
+            }
+        }
+    }
+
+    fun dismissAttendanceSyncError() {
+        sessionManager.setLastAttendanceSyncError(null)
     }
 
     fun refreshMessagingUnread(studentId: String? = null) {
@@ -190,6 +234,7 @@ class PortalViewModel @Inject constructor(
     fun loadTeacherPortal(forceRefresh: Boolean = false) {
         refreshUnreadCount()
         refreshMessagingUnread()
+        sessionManager.getLastAttendanceSyncError()
         if (!forceRefresh && _teacherState.value.data != null &&
             isWithinLoadTtl(teacherLoadedAtMs, System.currentTimeMillis())
         ) return
@@ -200,13 +245,21 @@ class PortalViewModel @Inject constructor(
                 runCatching { json.decodeFromString<TeacherPortalDto>(it.payloadJson) }.getOrNull()
             }
             // Cache-first: show cached portal immediately, refresh behind it.
-            if (cached != null) sessionManager.updateMadrasaFromPortal(cached.madrasa)
+            if (cached != null) sessionManager.updateMadrasaFromPortal(cached.resolvedMadrasa)
             if (cached != null && _teacherState.value.data == null) {
                 _teacherState.value = _teacherState.value.copy(
-                    isLoading = true, data = cached, isOfflineCache = false, error = null
+                    isLoading = true,
+                    data = cached,
+                    isOfflineCache = false,
+                    error = null,
+                    sessionMadrasa = sessionManager.getMadrasa()
                 )
             } else {
-                _teacherState.value = _teacherState.value.copy(isLoading = true, error = null)
+                _teacherState.value = _teacherState.value.copy(
+                    isLoading = true,
+                    error = null,
+                    sessionMadrasa = sessionManager.getMadrasa()
+                )
             }
             if (!forceRefresh && cached != null && cachedEntity != null &&
                 isWithinLoadTtl(cachedEntity.updatedAt, System.currentTimeMillis())
@@ -217,14 +270,15 @@ class PortalViewModel @Inject constructor(
             }
             when (val result = safeApiCall(json) { apiService.getTeacherPortal() }) {
                 is ApiResult.Success -> {
-                    sessionManager.updateMadrasaFromPortal(result.data.madrasa)
+                    val mergedMadrasa = sessionManager.updateMadrasaFromPortal(result.data.resolvedMadrasa)
                     portalCacheDao.upsert(PortalCacheEntity(cacheKey, json.encodeToString(result.data)))
                     teacherLoadedAtMs = System.currentTimeMillis()
                     _teacherState.value = _teacherState.value.copy(
                         isLoading = false,
                         data = result.data,
                         isOfflineCache = false,
-                        error = null
+                        error = null,
+                        sessionMadrasa = mergedMadrasa ?: sessionManager.getMadrasa()
                     )
                 }
                 is ApiResult.Error -> {

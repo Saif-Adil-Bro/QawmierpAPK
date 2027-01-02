@@ -24,7 +24,9 @@ object PushDeepLink {
         Routes.STUDENT_ROUTINE, Routes.STUDENT_ASSIGNMENTS, Routes.STUDENT_HOLIDAYS,
         Routes.TEACHER_ASSIGNMENTS, Routes.TEACHER_SYLLABUS, Routes.TEACHER_MARKS,
         Routes.NOORANI_PROGRESS, Routes.GUARDIAN_FEEDBACK, Routes.GUARDIAN_DOCUMENTS,
-        Routes.TEACHER_GATE_DUTY, Routes.MESSAGES
+        Routes.TEACHER_GATE_DUTY, Routes.TEACHER_SCAN_ATTENDANCE,
+        Routes.TEACHER_MARKS_SUMMARY, Routes.TEACHER_EXAM_ROUTINE,
+        Routes.TEACHER_NOTICES, Routes.MESSAGES
     )
 
     fun resolve(type: String?, screen: String?, role: String?, homeRoute: String): String {
@@ -40,14 +42,19 @@ object PushDeepLink {
 
         val key = (type ?: screen)?.trim()?.lowercase()?.replace('-', '_') ?: return homeRoute
         return when (key) {
-            // No dedicated notice screen yet; the in-app notifications list
-            // is where notices are read.
-            "notice", "notices", "announcement", "notification", "notifications",
+            "notice", "notices" -> if (teacher) Routes.TEACHER_NOTICES else Routes.NOTIFICATIONS
+            "announcement", "notification", "notifications",
             "early_warning", "health", "health_alert", "subscription" -> Routes.NOTIFICATIONS
             "message", "messages", "messaging", "chat", "conversation" -> Routes.MESSAGES
             "fee", "fees", "fee_due", "due", "payment", "invoice" -> Routes.FEES
+            "exam_routine", "exam_routines" ->
+                if (teacher) Routes.TEACHER_EXAM_ROUTINE else Routes.STUDENT_EXAMS
+            "marks_summary", "result_summary" ->
+                if (teacher) Routes.TEACHER_MARKS_SUMMARY else Routes.STUDENT_EXAMS
             "result", "results", "exam", "exams", "marks", "result_publish" ->
                 if (teacher) Routes.TEACHER_MARKS else Routes.STUDENT_EXAMS
+            "scan_attendance", "scan_hajira" ->
+                if (teacher) Routes.TEACHER_SCAN_ATTENDANCE else homeRoute
             "attendance", "absent", "absence" ->
                 if (teacher) Routes.ATTENDANCE else Routes.STUDENT_ATTENDANCE
             "assignment", "assignments", "homework" ->

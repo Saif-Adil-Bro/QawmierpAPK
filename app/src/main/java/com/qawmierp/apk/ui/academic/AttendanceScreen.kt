@@ -11,6 +11,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
@@ -27,6 +30,13 @@ import com.qawmierp.apk.R
 import com.qawmierp.apk.core.i18n.AppStrings
 import com.qawmierp.apk.core.network.dto.BulkAttendanceRecordDto
 import com.qawmierp.apk.ui.components.ListSkeleton
+import com.qawmierp.apk.ui.components.QawmiBadge
+import com.qawmierp.apk.ui.components.QawmiCard
+import com.qawmierp.apk.ui.components.QawmiHeaderIconButton
+import com.qawmierp.apk.ui.components.QawmiIconTile
+import com.qawmierp.apk.ui.components.QawmiPrimaryButton
+import com.qawmierp.apk.ui.components.QawmiSecondaryButton
+import com.qawmierp.apk.ui.components.QawmiTint
 import com.qawmierp.apk.ui.components.QawmiTopBar
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -61,15 +71,31 @@ private fun bn(n: Int): String =
 @Composable
 fun AttendanceScreen(
     onBack: () -> Unit,
+    onScanHajira: (() -> Unit)? = null,
+    onAttendanceChanged: () -> Unit = {},
     viewModel: AcademicViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
     val statusMap = remember { mutableStateMapOf<String, String>() }
     val notesMap = remember { mutableStateMapOf<String, String>() }
+    var dirtyStudentIds by remember { mutableStateOf(emptySet<String>()) }
     var query by remember { mutableStateOf("") }
 
-    LaunchedEffect(Unit) { viewModel.loadStudents() }
+    LaunchedEffect(today) {
+        viewModel.loadStudents(todayYmd = today)
+        viewModel.refreshPendingCounts()
+    }
+
+    // Prefill today's already-marked attendance without overriding unsaved edits.
+    LaunchedEffect(state.prefilledAttendance) {
+        state.prefilledAttendance.forEach { (studentId, dto) ->
+            if (studentId !in dirtyStudentIds) {
+                AttendancePrefill.normalizeStatus(dto.status)?.let { statusMap[studentId] = it }
+                dto.displayNote?.let { notesMap[studentId] = it }
+            }
+        }
+    }
 
     // Filter/count remembered or derived, not recomputed per recomposition.
     val students = remember(state.students, query) {
@@ -94,7 +120,26 @@ fun AttendanceScreen(
             QawmiTopBar(
                 title = stringResource(R.string.misc_daily_attendance),
                 subtitle = today,
-                onBack = onBack
+                onBack = onBack,
+                actions = {
+                    if (state.pendingAttendanceCount > 0) {
+                        QawmiBadge(
+                            text = stringResource(
+                                R.string.teacher_pending_short_badge,
+                                bn(state.pendingAttendanceCount)
+                            ),
+                            tint = QawmiTint.Amber
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    onScanHajira?.let { openScan ->
+                        QawmiHeaderIconButton(
+                            icon = Icons.Default.QrCodeScanner,
+                            contentDescription = stringResource(R.string.teacher_scan_hajira),
+                            onClick = openScan
+                        )
+                    }
+                }
             )
         },
         bottomBar = {
@@ -110,7 +155,10 @@ fun AttendanceScreen(
                                 BulkAttendanceRecordDto(s.id, it, notesMap[s.id]?.takeIf { n -> n.isNotBlank() })
                             }
                         }
-                        viewModel.submitBulkAttendance(today, records)
+                        viewModel.submitBulkAttendance(today, records) {
+                            dirtyStudentIds = emptySet()
+                            onAttendanceChanged()
+                        }
                     },
                     enabled = all.size > unmarked && !state.isLoading,
                     shape = MaterialTheme.shapes.small,
@@ -129,6 +177,90 @@ fun AttendanceScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (state.pendingAttendanceCount > 0) {
+                item {
+                    QawmiCard(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            QawmiIconTile(Icons.Default.CloudUpload, QawmiTint.Amber)
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    stringResource(
+                                        R.string.teacher_offline_attendance_pending,
+                                        bn(state.pendingAttendanceCount)
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    stringResource(R.string.teacher_offline_attendance_pending_hint),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f)
+                                )
+                            }
+                            QawmiPrimaryButton(
+                                text = if (state.isSyncingAttendance) {
+                                    stringResource(R.string.teacher_syncing)
+                                } else {
+                                    stringResource(R.string.teacher_sync_now)
+                                },
+                                enabled = !state.isSyncingAttendance,
+                                onClick = {
+                                    viewModel.retryPendingAttendance(onSynced = onAttendanceChanged)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            state.attendanceSyncError?.let { syncErr ->
+                item {
+                    QawmiCard(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.ErrorOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                syncErr,
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (state.pendingAttendanceCount > 0) {
+                                QawmiPrimaryButton(
+                                    text = stringResource(R.string.portal_retry),
+                                    enabled = !state.isSyncingAttendance,
+                                    onClick = {
+                                        viewModel.retryPendingAttendance(onSynced = onAttendanceChanged)
+                                    }
+                                )
+                            }
+                            QawmiSecondaryButton(
+                                text = stringResource(R.string.portal_close),
+                                onClick = { viewModel.dismissAttendanceSyncError() }
+                            )
+                        }
+                    }
+                }
+            }
             state.statusMessage?.let { msg ->
                 item {
                     Row(
@@ -179,6 +311,24 @@ fun AttendanceScreen(
                 }
             }
 
+            if (state.prefilledCount > 0) {
+                item {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        QawmiBadge(
+                            text = stringResource(
+                                R.string.teacher_attendance_prefilled_badge,
+                                bn(state.prefilledCount)
+                            ),
+                            tint = QawmiTint.Emerald
+                        )
+                    }
+                }
+            }
+
             // Summary counters
             item {
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
@@ -194,7 +344,14 @@ fun AttendanceScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Present" to stringResource(R.string.misc_all_present), "Absent" to stringResource(R.string.misc_all_absent), "Leave" to stringResource(R.string.misc_all_leave)).forEach { (k, label) ->
                         OutlinedButton(
-                            onClick = { all.forEach { statusMap[it.id] = k } },
+                            onClick = {
+                                val updatedDirty = dirtyStudentIds.toMutableSet()
+                                all.forEach {
+                                    statusMap[it.id] = k
+                                    updatedDirty.add(it.id)
+                                }
+                                dirtyStudentIds = updatedDirty
+                            },
                             shape = MaterialTheme.shapes.small,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                             modifier = Modifier.weight(1f).heightIn(min = 48.dp)
@@ -225,11 +382,23 @@ fun AttendanceScreen(
 
             items(students, key = { it.id }) { s ->
                 val current = statusMap[s.id]
+                val wasPrefilled = s.id in state.prefilledAttendance
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(s.displayName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(s.displayName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                    if (wasPrefilled) {
+                                        QawmiBadge(
+                                            text = stringResource(R.string.teacher_attendance_marked_tag),
+                                            tint = QawmiTint.Teal
+                                        )
+                                    }
+                                }
                                 Text(s.displayClassName ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(stringResource(R.string.misc_roll_colon, s.roll_number ?: "-"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -245,7 +414,10 @@ fun AttendanceScreen(
                                             if (sel) colors.first
                                             else MaterialTheme.colorScheme.surfaceVariant
                                         )
-                                        .clickable { statusMap[s.id] = st.key }
+                                        .clickable {
+                                            statusMap[s.id] = st.key
+                                            dirtyStudentIds = dirtyStudentIds + s.id
+                                        }
                                         .heightIn(min = 48.dp)
                                         .padding(horizontal = 4.dp, vertical = 12.dp),
                                     contentAlignment = Alignment.Center
@@ -264,7 +436,10 @@ fun AttendanceScreen(
                         if (current != null && current != "Present") {
                             OutlinedTextField(
                                 value = notesMap[s.id] ?: "",
-                                onValueChange = { notesMap[s.id] = it },
+                                onValueChange = {
+                                    notesMap[s.id] = it
+                                    dirtyStudentIds = dirtyStudentIds + s.id
+                                },
                                 placeholder = { Text(stringResource(R.string.misc_enter_remarks_or_reason), style = MaterialTheme.typography.bodyMedium) },
                                 singleLine = true,
                                 shape = MaterialTheme.shapes.small,

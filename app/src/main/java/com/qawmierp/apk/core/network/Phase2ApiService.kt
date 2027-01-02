@@ -24,7 +24,9 @@ interface Phase2ApiService {
     @GET("exam-routines")
     suspend fun getExamRoutines(
         @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 30
+        @Query("limit") limit: Int = 100,
+        @Query("exam_id") examId: String? = null,
+        @Query("class_id") classId: String? = null
     ): Response<ApiResponse<List<ExamRoutineDto>>>
 
     @GET("admissions")

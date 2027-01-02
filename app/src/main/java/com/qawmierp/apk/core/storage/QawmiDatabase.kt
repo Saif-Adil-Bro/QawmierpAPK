@@ -1,6 +1,7 @@
 package com.qawmierp.apk.core.storage
 
 import androidx.room.*
+import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "pending_attendance")
 data class PendingAttendanceEntity(
@@ -44,6 +45,9 @@ interface PendingAttendanceDao {
 
     @Query("SELECT COUNT(*) FROM pending_attendance")
     suspend fun count(): Int
+
+    @Query("SELECT COUNT(*) FROM pending_attendance")
+    fun countFlow(): Flow<Int>
 
     @Query("DELETE FROM pending_attendance")
     suspend fun deleteAll()

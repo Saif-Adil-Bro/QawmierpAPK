@@ -92,6 +92,12 @@ interface QawmiApiService {
         @Body request: CreateLeaveRequest
     ): Response<ApiResponse<LeaveDto>>
 
+    // Teacher scan hajira (ID-card QR -> own-class today Present + guardian push)
+    @POST("portal/teacher/scan-attendance")
+    suspend fun scanTeacherAttendance(
+        @Body request: ScanAttendanceRequest
+    ): Response<ApiResponse<ScanAttendanceResponseDto>>
+
     // Version check, x-api-key only (no JWT, no tenant data)
     @GET("app-version")
     suspend fun getAppVersion(): Response<ApiResponse<AppVersionDto>>
@@ -107,6 +113,15 @@ interface QawmiApiService {
     ): Response<ApiResponse<List<StudentDto>>>
 
     // 5. Attendance, Hifz, Kitab
+    // Admin-only attendance list (portal teachers read today's rows from portal/teacher).
+    @GET("attendance")
+    suspend fun getAttendance(
+        @Query("date") date: String? = null,
+        @Query("student_id") studentId: String? = null,
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 500
+    ): Response<ApiResponse<List<AttendanceDto>>>
+
     @POST("attendance/bulk")
     suspend fun submitBulkAttendance(
         @Body request: BulkAttendanceRequest

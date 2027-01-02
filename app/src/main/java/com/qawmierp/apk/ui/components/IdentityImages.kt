@@ -203,17 +203,37 @@ fun MadrasaIdentityBlock(
             val subtitle = madrasaAddress?.takeIf { it.isNotBlank() }
                 ?: fallbackSubtitle?.takeIf { it.isNotBlank() }
             if (subtitle != null) {
-                Text(
+                MarqueeSubtitle(
                     text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Medium,
                     color = subtitleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
     }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MarqueeSubtitle(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Medium,
+        color = color,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Visible,
+        modifier = modifier.basicMarquee(
+            iterations = Int.MAX_VALUE,
+            initialDelayMillis = 1500,
+            repeatDelayMillis = 1800
+        )
+    )
 }
 
 /**

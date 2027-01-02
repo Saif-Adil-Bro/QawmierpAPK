@@ -107,6 +107,7 @@ fun AdminDashboardScreen(
                 madrasaAddress = state.madrasaAddress,
                 userFullName = state.userFullName,
                 userRole = state.userRole,
+                unreadCount = state.unreadCount,
                 onRefresh = { viewModel.loadDashboard(forceRefresh = true) },
                 onNavigate = onNavigate
             )

@@ -301,7 +301,7 @@ private fun RoutineRow(r: RoutineDto) {
             val sub = listOfNotNull(
                 r.class_name,
                 r.display_subtitle,
-                (r.clean_room ?: r.room_number)?.let { stringResource(R.string.portal_room, it) }
+                r.displayRoom?.let { stringResource(R.string.portal_room, it) }
             ).joinToString(" • ")
             if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             r.teacher_name?.takeIf { it.isNotBlank() }?.let { teacher ->

@@ -22,6 +22,11 @@
     <string name="core_enter_credentials">Enter your email/ID and password.</string>
     <string name="core_hifz_sync_rejected">An offline Hifz entry was not accepted by the server (HTTP %1$s).</string>
     <string name="core_kitab_sync_rejected">An offline Kitab entry was not accepted by the server (HTTP %1$s).</string>
+    <string name="core_attendance_sync_corrupt">Saved offline attendance data could not be read (%1$s). Please mark attendance again.</string>
+    <string name="core_attendance_sync_rejected_detail">Offline attendance (%1$s) was rejected by the server: %2$s</string>
+    <string name="core_attendance_sync_rejected">Offline attendance (%1$s) was not accepted by the server (HTTP %2$s).</string>
+    <string name="core_attendance_sync_retry_failed">Offline attendance could not be synced (HTTP %1$s). Please retry.</string>
+    <string name="core_attendance_sync_exhausted">Offline attendance could not sync automatically. Please retry from the Attendance screen.</string>
     <string name="core_error_network">No internet connection. Check your connection and try again.</string>
     <string name="core_error_data">Something went wrong while loading. Please try again in a moment.</string>
     <string name="core_error_server">The server could not complete this right now. Please try again in a moment.</string>

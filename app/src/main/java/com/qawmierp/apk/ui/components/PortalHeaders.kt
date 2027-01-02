@@ -79,6 +79,7 @@ fun AdminPanelHeader(
     madrasaAddress: String? = null,
     userFullName: String,
     userRole: String,
+    unreadCount: Int = 0,
     onRefresh: () -> Unit,
     onNavigate: (String) -> Unit
 ) {
@@ -224,29 +225,13 @@ fun AdminPanelHeader(
                         }
                     }
 
-                    // GlobalNotificationBell
-                    Box(
-                        modifier = Modifier
-                            .qawmiMinTouchTarget()
-                            .clip(MaterialTheme.shapes.small)
-                            .clickable { onNavigate(Routes.NOTIFICATIONS) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Notifications,
-                            contentDescription = stringResource(R.string.portal_notifications),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = 10.dp, end = 10.dp)
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondary)
-                        )
-                    }
+                    // GlobalNotificationBell (real unreadCount, never hardcoded)
+                    QawmiHeaderIconButton(
+                        icon = Icons.Default.Notifications,
+                        contentDescription = stringResource(R.string.portal_notifications),
+                        onClick = { onNavigate(Routes.NOTIFICATIONS) },
+                        badgeCount = unreadCount
+                    )
 
                     // HeaderUserProfile Pill
                     Surface(
@@ -548,6 +533,7 @@ fun TeacherPortalHeader(
     madrasaName: String? = null,
     madrasaLogoUrl: String? = null,
     madrasaAddress: String? = null,
+    unreadCount: Int = 0,
     onRefresh: () -> Unit,
     onNavigate: (String) -> Unit
 ) {
@@ -576,7 +562,7 @@ fun TeacherPortalHeader(
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.portal_notice_board)) },
                 leadingIcon = { Icon(Icons.Default.Notifications, contentDescription = null) },
-                onClick = { closeMenu(); onNavigate(Routes.NOTIFICATIONS) }
+                onClick = { closeMenu(); onNavigate(Routes.TEACHER_NOTICES) }
             )
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.portal_settings)) },
@@ -595,7 +581,7 @@ fun TeacherPortalHeader(
                 icon = Icons.Default.Notifications,
                 contentDescription = stringResource(R.string.portal_notifications),
                 onClick = { onNavigate(Routes.NOTIFICATIONS) },
-                badgeCount = 1
+                badgeCount = unreadCount
             )
 
             DarkTopBarAvatar(

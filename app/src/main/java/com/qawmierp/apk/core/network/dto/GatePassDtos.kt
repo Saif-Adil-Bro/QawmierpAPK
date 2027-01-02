@@ -12,13 +12,13 @@ import kotlinx.serialization.Serializable
 /** Fixture gate-pass-record.json / gate-pass-checkout.json record shape. */
 @Serializable
 data class GatePassDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val studentId: String? = null,
     val studentName: String? = null,
-    val studentRoll: String? = null,
+    val studentRoll: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val className: String? = null,
     val date: String? = null,
-    val passCode: String? = null,
+    val passCode: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val pickupPersonName: String? = null,
     val pickupPersonRelation: String? = null,
     val pickupPersonPhone: String? = null,
@@ -58,20 +58,20 @@ data class GatePassCheckoutRequest(
 /** Fixture gate-pass-authorized-pickups.json read shape. Phone may be masked. */
 @Serializable
 data class AuthorizedPickupDto(
-    val id: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val name: String? = null,
     val relation: String? = null,
     val phone: String? = null,
-    val isPrimaryEmergency: Boolean? = null
+    val isPrimaryEmergency: @Serializable(with = FlexibleBooleanSerializer::class) Boolean? = null
 )
 
 @Serializable
 data class AuthorizedPickupsDto(
     val student_id: String? = null,
     val student_name: String? = null,
-    val student_roll: String? = null,
+    val student_roll: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val class_name: String? = null,
-    val authorized_pickups: List<AuthorizedPickupDto> = emptyList()
+    val authorized_pickups: @Serializable(with = AuthorizedPickupListSerializer::class) List<AuthorizedPickupDto> = emptyList()
 )
 
 /** WAITING first, then the rest; stable within each group. Pure for tests. */

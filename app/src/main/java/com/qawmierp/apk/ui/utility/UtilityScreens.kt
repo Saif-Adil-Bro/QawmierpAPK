@@ -274,12 +274,39 @@ class UtilityViewModel @Inject constructor(
         }
     }
 
-    fun markAllRead() {
+    fun markAllRead(onUnreadChanged: () -> Unit = {}) {
         viewModelScope.launch {
             when (val res = safeApiCall(json) {
                 apiService.markNotifications(MarkNotificationRequest(mark_all = true))
             }) {
-                is ApiResult.Success -> loadNotifications()
+                is ApiResult.Success -> {
+                    loadNotifications()
+                    onUnreadChanged()
+                }
+                is ApiResult.Error -> _notificationsState.value =
+                    _notificationsState.value.copy(error = res.message)
+            }
+        }
+    }
+
+    fun markOneRead(notificationId: String, onUnreadChanged: () -> Unit = {}) {
+        if (notificationId.isBlank()) return
+        viewModelScope.launch {
+            when (val res = safeApiCall(json) {
+                apiService.markNotifications(MarkNotificationRequest(notification_id = notificationId))
+            }) {
+                is ApiResult.Success -> {
+                    val updatedItems = _notificationsState.value.items.map { item ->
+                        if (item.id == notificationId) item.copy(is_read = true) else item
+                    }
+                    val nextUnread = res.data.unread_count
+                        ?: updatedItems.count { !it.is_read }
+                    _notificationsState.value = _notificationsState.value.copy(
+                        items = updatedItems,
+                        unreadCount = nextUnread
+                    )
+                    onUnreadChanged()
+                }
                 is ApiResult.Error -> _notificationsState.value =
                     _notificationsState.value.copy(error = res.message)
             }
@@ -496,6 +523,7 @@ fun FeesScreen(
 @Composable
 fun NotificationsScreen(
     onBack: () -> Unit,
+    onUnreadChanged: () -> Unit = {},
     viewModel: UtilityViewModel = hiltViewModel()
 ) {
     val state by viewModel.notificationsState.collectAsStateWithLifecycle()
@@ -508,7 +536,10 @@ fun NotificationsScreen(
                 title = stringResource(R.string.notifications),
                 onBack = onBack,
                 actions = {
-                    TextButton(onClick = { viewModel.markAllRead() }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.misc_mark_all_read)) }
+                    TextButton(
+                        onClick = { viewModel.markAllRead(onUnreadChanged) },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) { Text(stringResource(R.string.misc_mark_all_read)) }
                 }
             )
         }
@@ -526,8 +557,12 @@ fun NotificationsScreen(
             if (!state.isLoading && state.error == null && state.items.isEmpty()) {
                 item { Text(stringResource(R.string.misc_no_notifications)) }
             }
-            items(state.items) { n ->
-                QawmiCard {
+            items(state.items, key = { it.id.ifBlank { "${it.title}_${it.displayTime}" } }) { n ->
+                QawmiCard(
+                    onClick = if (!n.is_read && n.id.isNotBlank()) {
+                        { viewModel.markOneRead(n.id, onUnreadChanged) }
+                    } else null
+                ) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.Top

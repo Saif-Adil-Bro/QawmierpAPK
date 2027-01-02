@@ -117,4 +117,22 @@ class RoleRouterTest {
         assertFalse(RoleRouter.canSeeDeveloperOptions("teacher"))
         assertFalse(RoleRouter.canSeeDeveloperOptions("guardian_student"))
     }
+
+    @Test
+    fun `new teacher portal routes are guarded strictly to teacher and admin`() {
+        val newTeacherRoutes = listOf(
+            Routes.TEACHER_SCAN_ATTENDANCE,
+            Routes.TEACHER_MARKS_SUMMARY,
+            Routes.TEACHER_EXAM_ROUTINE,
+            Routes.TEACHER_NOTICES
+        )
+        for (route in newTeacherRoutes) {
+            assertNull("teacher allowed: $route", RoleRouter.guardRedirect("teacher", route))
+            assertNull("hifz_teacher allowed: $route", RoleRouter.guardRedirect("hifz_teacher", route))
+            assertNull("admin allowed: $route", RoleRouter.guardRedirect("muhtamim", route))
+            assertEquals("guardian blocked: $route", Routes.STUDENT_PORTAL, RoleRouter.guardRedirect("guardian_student", route))
+            assertEquals("student blocked: $route", Routes.STUDENT_PORTAL, RoleRouter.guardRedirect("student", route))
+            assertEquals("unknown blocked: $route", Routes.STUDENT_PORTAL, RoleRouter.guardRedirect("unknown_role", route))
+        }
+    }
 }

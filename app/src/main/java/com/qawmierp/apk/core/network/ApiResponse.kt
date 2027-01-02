@@ -1,5 +1,8 @@
 package com.qawmierp.apk.core.network
 
+import com.qawmierp.apk.core.network.dto.FlexibleBooleanSerializer
+import com.qawmierp.apk.core.network.dto.FlexibleIntDefaultSerializer
+import com.qawmierp.apk.core.network.dto.FlexibleIntSerializer
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -13,18 +16,18 @@ data class ApiResponse<T>(
 
 @Serializable
 data class PaginationMeta(
-    val page: Int = 1,
-    val limit: Int = 20,
-    val total: Int = 0,
-    val totalPages: Int = 1,
-    val unread_count: Int? = null,
+    val page: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 1,
+    val limit: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 20,
+    val total: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
+    val totalPages: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 1,
+    val unread_count: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
     // Messaging (Batch 25B-2) cursor meta
     val nextCursor: String? = null,
-    val hasMore: Boolean? = null,
-    val totalUnread: Int? = null,
-    val migrationPending: Boolean? = null,
-    val created: Boolean? = null,
-    val idempotent: Boolean? = null
+    val hasMore: @Serializable(with = FlexibleBooleanSerializer::class) Boolean? = null,
+    val totalUnread: @Serializable(with = FlexibleIntSerializer::class) Int? = null,
+    val migrationPending: @Serializable(with = FlexibleBooleanSerializer::class) Boolean? = null,
+    val created: @Serializable(with = FlexibleBooleanSerializer::class) Boolean? = null,
+    val idempotent: @Serializable(with = FlexibleBooleanSerializer::class) Boolean? = null
 )
 
 sealed class ApiResult<out T> {

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Teacher Home KPIs & Modules -->
+    <string name="teacher_scan_hajira">Scan Attendance</string>
+    <string name="teacher_scan_hajira_desc">Scan student ID card QR</string>
+    <string name="teacher_scan_hajira_subtitle">ID Card QR or Verification Code</string>
+    <string name="teacher_marks_summary">Marks &amp; Result Summary</string>
+    <string name="teacher_marks_summary_desc">Subject-wise entry progress</string>
+    <string name="teacher_exam_routine">Exam Routine</string>
+    <string name="teacher_exam_routine_desc">Upcoming exam schedule</string>
+    <string name="teacher_no_classes_today">No classes scheduled for today</string>
+    <string name="teacher_classes_count_badge">%1$s classes</string>
+    <string name="teacher_kpi_total_students">Total Students</string>
+    <string name="teacher_kpi_today_attendance">Today\'s Attendance</string>
+    <string name="teacher_kpi_present_absent">Present %1$s • Absent %2$s</string>
+    <string name="teacher_kpi_pending_attendance">Unmarked</string>
+    <string name="teacher_kpi_pending_marks">Pending Marks</string>
+    <string name="teacher_kpi_pending_leave">Pending Leave</string>
+
+    <!-- Offline Attendance Queue & Prefill -->
+    <string name="teacher_offline_attendance_pending">Offline attendance pending (%1$s)</string>
+    <string name="teacher_offline_attendance_pending_hint">Tap Sync Now when online to upload</string>
+    <string name="teacher_syncing">Syncing…</string>
+    <string name="teacher_sync_now">Sync Now</string>
+    <string name="teacher_pending_short_badge">Pending %1$s</string>
+    <string name="teacher_attendance_sync_success">Synced %1$d offline attendance batch(es).</string>
+    <string name="teacher_attendance_prefilled_badge">Already marked today: %1$s</string>
+    <string name="teacher_attendance_marked_tag">Marked</string>
+
+    <!-- Scan Hajira Screen -->
+    <string name="teacher_scan_toggle_flash">Toggle flash</string>
+    <string name="teacher_scan_pause">Pause</string>
+    <string name="teacher_scan_resume">Resume</string>
+    <string name="teacher_scan_frame_hint">Align the student ID card QR inside the frame</string>
+    <string name="teacher_scan_paused_hint">Scanner paused — tap Resume to scan again</string>
+    <string name="teacher_scan_camera_permission_title">Camera permission needed</string>
+    <string name="teacher_scan_camera_permission_desc">Allow camera access to scan student ID card QR codes, or enter the code manually below.</string>
+    <string name="teacher_scan_allow_camera">Allow Camera</string>
+    <string name="teacher_scan_camera_unavailable">Camera preview is unavailable. You can type the ID verification code below.</string>
+    <string name="teacher_scan_manual_title">Type ID Verification Code</string>
+    <string name="teacher_scan_manual_hint">Paste the QR verify link or the verification token from the ID card</string>
+    <string name="teacher_scan_code_label">QR link or verification code</string>
+    <string name="teacher_scan_code_placeholder">https://.../verify/v_... or token</string>
+    <string name="teacher_scan_verifying">Verifying…</string>
+    <string name="teacher_scan_submit_code">Mark Present</string>
+    <string name="teacher_scan_clear">Clear</string>
+    <string name="teacher_scan_enter_code_error">Enter or scan a student ID card QR code.</string>
+    <string name="teacher_scan_invalid_qr">Invalid student ID card QR. Please scan an official student ID card (certificate QR or roll number cannot be used).</string>
+    <string name="teacher_scan_failed_title">Attendance could not be marked</string>
+    <string name="teacher_scan_marked_present">Marked Present for today.</string>
+    <string name="teacher_scan_already_marked">Attendance was already marked for today.</string>
+    <string name="teacher_scan_recent_title">Recent Scans</string>
+
+    <!-- Teacher Notices Screen -->
+    <string name="teacher_notices_count">%1$s notices</string>
+    <string name="teacher_notice_general">General</string>
+    <string name="teacher_notices_empty">No notices available right now.</string>
+
+    <!-- Teacher Marks Summary & Locked Exams -->
+    <string name="teacher_marks_summary_sheets_count">%1$s subject sheets</string>
+    <string name="teacher_marks_summary_progress">Overall Marks Progress</string>
+    <string name="teacher_marks_entered_chip">Entered: %1$s</string>
+    <string name="teacher_marks_pending_chip">Pending: %1$s</string>
+    <string name="teacher_marks_sheets_chip">Subjects: %1$s</string>
+    <string name="teacher_all_exams">All Exams</string>
+    <string name="teacher_marks_summary_empty">No marks summary available for your assigned classes yet.</string>
+    <string name="teacher_exam_locked">Locked</string>
+    <string name="teacher_exam_published">Published</string>
+    <string name="teacher_exam_draft">Draft</string>
+    <string name="teacher_marks_entered_of_total">Entered %1$s of %2$s</string>
+    <string name="teacher_marks_pending_count">Pending: %1$s</string>
+    <string name="teacher_marks_avg">Avg</string>
+    <string name="teacher_marks_high">High</string>
+    <string name="teacher_marks_low">Low</string>
+    <string name="teacher_marks_passed">Passed</string>
+    <string name="teacher_marks_exam_locked_hint">This exam is locked. Marks can no longer be edited.</string>
+
+    <!-- Teacher Exam Routine Screen -->
+    <string name="teacher_exam_routine_count">%1$s exam slots</string>
+    <string name="teacher_exam_routine_empty">No upcoming exam routine found for your classes.</string>
+    <string name="teacher_exam_date_tbd">Date TBD</string>
+
+    <!-- Teacher Messaging -->
+    <string name="teacher_messaging_start_hint">Tap + to start a conversation with a student\'s guardian.</string>
+    <string name="teacher_messaging_pick_student">Start conversation (select student)</string>
+    <string name="teacher_messaging_subject_optional">Topic / subject (optional)</string>
+    <string name="teacher_messaging_no_students">No assigned students found.</string>
+</resources>

@@ -21,23 +21,23 @@ data class ConversationParticipantDto(
 
 @Serializable
 data class ConversationDto(
-    val id: String = "",
-    val student_id: String = "",
-    val student_name: String = "",
-    val student_roll: String? = null,
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val student_id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val student_name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val student_roll: @Serializable(with = FlexibleStringSerializer::class) String? = null,
     val class_id: String? = null,
-    val class_name: String = "",
+    val class_name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     /** GUARDIAN_TEACHER | GUARDIAN_OFFICE */
-    val type: String = "",
+    val type: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val teacher_user_id: String? = null,
     val subject: String? = null,
     val last_message_id: String? = null,
     val last_message_at: String? = null,
     val last_message_preview: String? = null,
     val unread_count: @Serializable(with = FlexibleIntDefaultSerializer::class) Int = 0,
-    val participants: List<ConversationParticipantDto> = emptyList(),
-    val created_at: String = "",
-    val updated_at: String = ""
+    val participants: @Serializable(with = ConversationParticipantListSerializer::class) List<ConversationParticipantDto> = emptyList(),
+    val created_at: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val updated_at: @Serializable(with = FlexibleStringDefaultSerializer::class) String = ""
 ) {
     val isOffice: Boolean get() = type == "GUARDIAN_OFFICE"
 
@@ -53,39 +53,40 @@ data class ConversationDto(
 /** Teacher picker row: user_id + name + role only, never phone/email. */
 @Serializable
 data class EligibleTeacherDto(
-    val user_id: String = "",
-    val name: String = "",
-    val role: String = "",
-    val role_label: String = ""
+    val user_id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val role: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val role_label: @Serializable(with = FlexibleStringDefaultSerializer::class) String = ""
 )
 
 @Serializable
 data class MessageDto(
-    val id: String = "",
-    val conversation_id: String = "",
-    val sender_id: String = "",
-    val sender_name: String = "",
+    val id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val conversation_id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val sender_id: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
+    val sender_name: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val sender_role: String? = null,
     val client_message_id: String? = null,
-    val body: String = "",
+    val body: @Serializable(with = FlexibleStringDefaultSerializer::class) String = "",
     val attachment_url: String? = null,
     val edited_at: String? = null,
     val deleted_at: String? = null,
-    val created_at: String = ""
+    val created_at: @Serializable(with = FlexibleStringDefaultSerializer::class) String = ""
 )
 
 /**
  * Create/find thread. The server requires the exact conversation type:
- * GUARDIAN_TEACHER when a teacher is chosen, GUARDIAN_OFFICE for the
- * office (teacher_user_id absent). Sending no type was rejected with
- * "কথোপকথনের ধরন সঠিক নয়" (2027-01-02).
+ * GUARDIAN_TEACHER when a teacher is chosen (or initiated by a teacher),
+ * GUARDIAN_OFFICE for the office (teacher_user_id absent). Sending no
+ * type was rejected with "কথোপকথনের ধরন সঠিক নয়" (2027-01-02).
  */
 @Serializable
 data class CreateConversationRequest(
     val student_id: String,
     /** GUARDIAN_TEACHER | GUARDIAN_OFFICE */
     val type: String,
-    val teacher_user_id: String? = null
+    val teacher_user_id: String? = null,
+    val subject: String? = null
 ) {
     companion object {
         const val TYPE_GUARDIAN_TEACHER = "GUARDIAN_TEACHER"
@@ -105,6 +106,15 @@ data class CreateConversationRequest(
                     teacher_user_id = teacherUserId
                 )
             }
+
+        /** Teacher starting a thread with a student's guardian; server derives teacher_user_id. */
+        fun forTeacher(studentId: String, subject: String? = null): CreateConversationRequest =
+            CreateConversationRequest(
+                student_id = studentId,
+                type = TYPE_GUARDIAN_TEACHER,
+                teacher_user_id = null,
+                subject = subject?.trim()?.takeIf { it.isNotBlank() }
+            )
     }
 }
 

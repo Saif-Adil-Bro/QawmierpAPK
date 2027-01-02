@@ -129,10 +129,17 @@ fun MessagingScreen(
             )
         },
         floatingActionButton = {
-            if (!state.isTeacher && state.selectedStudentId != null) {
+            if (state.isTeacher) {
+                FloatingActionButton(
+                    onClick = { showPicker = true; viewModel.loadTeacherStudents() },
+                    containerColor = QawmiPalette.Brand600,
+                    contentColor = androidx.compose.ui.graphics.Color.White
+                ) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.misc_new_conversation)) }
+            } else if (state.selectedStudentId != null) {
                 FloatingActionButton(
                     onClick = { showPicker = true; viewModel.loadTeachers() },
-                    containerColor = QawmiPalette.Brand600, contentColor = androidx.compose.ui.graphics.Color.White
+                    containerColor = QawmiPalette.Brand600,
+                    contentColor = androidx.compose.ui.graphics.Color.White
                 ) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.misc_new_conversation)) }
             }
         }
@@ -195,7 +202,7 @@ fun MessagingScreen(
                         Text(stringResource(R.string.misc_no_conversations_yet), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            if (state.isTeacher) stringResource(R.string.misc_guardian_message_hint)
+                            if (state.isTeacher) stringResource(R.string.teacher_messaging_start_hint)
                             else stringResource(R.string.misc_start_message_hint),
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -208,7 +215,116 @@ fun MessagingScreen(
         }
     }
 
-    if (showPicker) {
+    if (showPicker && state.isTeacher) {
+        var studentQuery by remember { mutableStateOf("") }
+        var threadSubject by remember { mutableStateOf("") }
+        val filteredStudents = remember(state.teacherStudents, studentQuery) {
+            val q = studentQuery.trim()
+            if (q.isEmpty()) state.teacherStudents
+            else state.teacherStudents.filter { s ->
+                s.displayName.contains(q, ignoreCase = true) ||
+                    (s.roll_number ?: "").contains(q, ignoreCase = true) ||
+                    (s.displayClassName ?: "").contains(q, ignoreCase = true)
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            title = { Text(stringResource(R.string.teacher_messaging_pick_student)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = threadSubject,
+                        onValueChange = { threadSubject = it },
+                        label = { Text(stringResource(R.string.teacher_messaging_subject_optional)) },
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = studentQuery,
+                        onValueChange = { studentQuery = it },
+                        placeholder = { Text(stringResource(R.string.misc_search_student_name_roll)) },
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    when {
+                        state.teacherStudentsLoading -> {
+                            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                        filteredStudents.isEmpty() -> {
+                            Text(
+                                stringResource(R.string.teacher_messaging_no_students),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        else -> {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                items(filteredStudents, key = { it.id }) { student ->
+                                    Row(
+                                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small)
+                                            .clickable(enabled = !state.creating) {
+                                                showPicker = false
+                                                viewModel.createTeacherConversation(
+                                                    studentId = student.id,
+                                                    subject = threadSubject.trim().ifBlank { null }
+                                                )
+                                            }
+                                            .heightIn(min = 48.dp)
+                                            .padding(vertical = 10.dp, horizontal = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Person,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                        Spacer(Modifier.width(10.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                student.displayName,
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            val meta = listOfNotNull(
+                                                student.displayClassName?.takeIf { it.isNotBlank() },
+                                                student.roll_number?.takeIf { it.isNotBlank() }
+                                                    ?.let { stringResource(R.string.misc_roll_colon, it) }
+                                            ).joinToString(" • ")
+                                            if (meta.isNotBlank()) {
+                                                Text(
+                                                    meta,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showPicker = false }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.misc_close))
+                }
+            }
+        )
+    }
+
+    if (showPicker && !state.isTeacher) {
         AlertDialog(
             onDismissRequest = { showPicker = false },
             title = { Text(stringResource(R.string.misc_new_conversation)) },

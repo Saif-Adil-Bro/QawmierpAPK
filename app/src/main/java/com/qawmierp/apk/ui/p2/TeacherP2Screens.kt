@@ -13,11 +13,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.qawmierp.apk.R
 import com.qawmierp.apk.core.i18n.AppStrings
+import com.qawmierp.apk.core.i18n.filterDecimalInput
+import com.qawmierp.apk.core.i18n.filterIntegerInput
+import com.qawmierp.apk.core.i18n.parseFlexibleDouble
+import com.qawmierp.apk.core.i18n.parseFlexibleInt
 import com.qawmierp.apk.core.network.dto.AssignmentDto
 import com.qawmierp.apk.core.network.dto.AssignmentRequest
 import com.qawmierp.apk.core.network.dto.CreateExamResultRequest
 import com.qawmierp.apk.core.network.dto.ExamResultDto
 import com.qawmierp.apk.core.network.dto.NooraniProgressRequest
+import com.qawmierp.apk.core.network.dto.NooraniStatusNormalizer
 import com.qawmierp.apk.core.network.dto.SyllabusDto
 import com.qawmierp.apk.core.network.dto.SyllabusRequest
 
@@ -269,7 +274,7 @@ fun TeacherSyllabusScreen(
                         state.subjects.map { it.id to it.name },
                         subjectId, { subjectId = it }
                     )
-                    P2TextField(stringResource(R.string.p2_total_pages), totalPages, { totalPages = it.filter { c -> c.isDigit() } })
+                    P2TextField(stringResource(R.string.p2_total_pages), totalPages, { totalPages = filterIntegerInput(it) })
                     P2TextField(stringResource(R.string.p2_description), description, { description = it }, singleLine = false)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         P2DateField(stringResource(R.string.p2_start_date), startDate, { startDate = it }, Modifier.weight(1f))
@@ -296,7 +301,7 @@ fun TeacherSyllabusScreen(
                                 start_date = startDate.ifBlank { null },
                                 end_date = endDate.ifBlank { null },
                                 status = status,
-                                total_pages = totalPages.toIntOrNull(),
+                                total_pages = parseFlexibleInt(totalPages),
                                 description = description.trim().ifBlank { null }
                             )
                         )
@@ -340,6 +345,9 @@ fun TeacherSyllabusScreen(
 @Composable
 fun TeacherMarksScreen(
     onBack: () -> Unit,
+    onOpenSummary: (() -> Unit)? = null,
+    onOpenExamRoutine: (() -> Unit)? = null,
+    onMarksChanged: () -> Unit = {},
     viewModel: MarksViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -352,6 +360,11 @@ fun TeacherMarksScreen(
     var remarks by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) { viewModel.load() }
+
+    val selectedExam = remember(state.exams, examId) {
+        state.exams.firstOrNull { it.id == examId }
+    }
+    val isSelectedExamLocked = selectedExam?.isFrozen == true
 
     // Subjects configured for the chosen exam (and the student's class when known).
     val studentClassId = remember(state.students, studentId) {
@@ -373,14 +386,62 @@ fun TeacherMarksScreen(
         notice = state.notice,
         onRetry = { viewModel.load() }
     ) {
+        if (onOpenSummary != null || onOpenExamRoutine != null) {
+            item {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    onOpenSummary?.let { openSummary ->
+                        OutlinedButton(
+                            onClick = openSummary,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        ) {
+                            Text(
+                                stringResource(R.string.teacher_marks_summary),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    onOpenExamRoutine?.let { openRoutine ->
+                        OutlinedButton(
+                            onClick = openRoutine,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        ) {
+                            Text(
+                                stringResource(R.string.teacher_exam_routine),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        }
         item {
             P2Card {
                 P2SectionTitle(if (editing == null) stringResource(R.string.p2_new_marks_entry) else stringResource(R.string.p2_edit_marks))
                 P2Dropdown(
                     stringResource(R.string.p2_exam),
-                    state.exams.map { it.id to it.displayName },
+                    state.exams.map { exam ->
+                        val suffix = if (exam.isFrozen) " (${AppStrings.get(R.string.teacher_exam_locked)})" else ""
+                        exam.id to "${exam.displayName}$suffix"
+                    },
                     examId, { examId = it }
                 )
+                if (isSelectedExamLocked) {
+                    Text(
+                        stringResource(R.string.teacher_marks_exam_locked_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 P2Dropdown(
                     stringResource(R.string.p2_student),
                     state.students.map { it.id to it.displayName },
@@ -403,19 +464,19 @@ fun TeacherMarksScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     P2TextField(
                         stringResource(R.string.p2_marks_obtained), marks,
-                        { marks = it.filter { c -> c.isDigit() || c == '.' } },
+                        { marks = filterDecimalInput(it) },
                         Modifier.weight(1f)
                     )
                     P2TextField(
                         stringResource(R.string.p2_total_marks), totalMarks,
-                        { totalMarks = it.filter { c -> c.isDigit() || c == '.' } },
+                        { totalMarks = filterDecimalInput(it) },
                         Modifier.weight(1f)
                     )
                 }
                 P2TextField(stringResource(R.string.p2_remarks), remarks, { remarks = it })
                 P2SaveButton(
                     text = if (editing == null) stringResource(R.string.p2_submit_marks) else stringResource(R.string.p2_update),
-                    enabled = !state.isSaving
+                    enabled = !state.isSaving && !isSelectedExamLocked
                 ) {
                     viewModel.save(
                         editing?.id,
@@ -423,10 +484,16 @@ fun TeacherMarksScreen(
                             exam_id = examId ?: "",
                             student_id = studentId ?: "",
                             subject_name = subjectName.trim(),
-                            marks_obtained = marks.toDoubleOrNull() ?: -1.0,
-                            total_marks = totalMarks.toDoubleOrNull() ?: 0.0,
+                            marks_obtained = parseFlexibleDouble(marks) ?: -1.0,
+                            total_marks = parseFlexibleDouble(totalMarks) ?: 0.0,
                             remarks = remarks.trim().ifBlank { null }
-                        )
+                        ),
+                        onSaved = {
+                            editing = null
+                            marks = ""
+                            remarks = ""
+                            onMarksChanged()
+                        }
                     )
                 }
                 if (editing != null) {
@@ -439,6 +506,7 @@ fun TeacherMarksScreen(
             p2Empty(AppStrings.get(R.string.p2_no_marks_entries))
         }
         items(state.results, key = { it.id }) { result ->
+            val rowLocked = state.exams.firstOrNull { it.id == result.exam_id }?.isFrozen == true
             P2Card {
                 Row(Modifier.fillMaxWidth()) {
                     Text(
@@ -454,15 +522,19 @@ fun TeacherMarksScreen(
                     result.remarks
                 ).joinToString(" • ")
                 if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
-                    editing = result
-                    examId = result.exam_id
-                    studentId = result.student_id
-                    subjectName = result.subject_name ?: ""
-                    marks = fmtPlain(result.marks_obtained)
-                    totalMarks = fmtPlain(result.total_marks)
-                    remarks = result.remarks ?: ""
-                }) { Text(stringResource(R.string.p2_edit)) }
+                if (rowLocked) {
+                    P2Pill(stringResource(R.string.teacher_exam_locked))
+                } else {
+                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
+                        editing = result
+                        examId = result.exam_id
+                        studentId = result.student_id
+                        subjectName = result.subject_name ?: ""
+                        marks = fmtPlain(result.marks_obtained)
+                        totalMarks = fmtPlain(result.total_marks)
+                        remarks = result.remarks ?: ""
+                    }) { Text(stringResource(R.string.p2_edit)) }
+                }
             }
         }
     }
@@ -473,11 +545,11 @@ private fun fmtPlain(v: Double): String =
 
 // --------------------------------------------------------------------- noorani
 
-private fun evaluationBn(status: String?): String = when (status?.uppercase()) {
+private fun evaluationBn(status: String?): String = when (status?.trim()?.uppercase()) {
     "BEGINNER" -> AppStrings.get(R.string.p2_evaluation_beginner)
-    "IN_PROGRESS" -> AppStrings.get(R.string.p2_status_active)
-    "READY_FOR_NAZERA" -> AppStrings.get(R.string.p2_evaluation_ready_for_nazera)
-    "COMPLETED" -> AppStrings.get(R.string.p2_status_completed)
+    "IN_PROGRESS", "PROGRESSING" -> AppStrings.get(R.string.p2_status_active)
+    "READY_FOR_NAZERA", "READY_FOR_QURAN" -> AppStrings.get(R.string.p2_evaluation_ready_for_nazera)
+    "COMPLETED", "EXCELLENT" -> AppStrings.get(R.string.p2_status_completed)
     else -> status ?: AppStrings.get(R.string.p2_evaluation_none)
 }
 
@@ -492,20 +564,20 @@ fun NooraniProgressScreen(
 
     val selectedId = state.selectedStudentId
     val progress = selectedId?.let { state.progressMap[it] }
-    var currentTakhti by remember(selectedId, progress?.currentTakhtiId) {
-        mutableStateOf(progress?.currentTakhtiId?.toString())
+    var currentTakhti by remember(selectedId, progress) {
+        mutableStateOf(progress?.resolvedCurrentTakhtiId?.toString())
     }
-    var evaluation by remember(selectedId, progress?.evaluationStatus) {
-        mutableStateOf(progress?.evaluationStatus ?: "BEGINNER")
+    var evaluation by remember(selectedId, progress) {
+        mutableStateOf(progress?.normalizedEvaluationStatus ?: "BEGINNER")
     }
-    var notes by remember(selectedId, progress?.teacherNotes) {
-        mutableStateOf(progress?.teacherNotes ?: "")
+    var notes by remember(selectedId, progress) {
+        mutableStateOf(progress?.resolvedTeacherNotes ?: "")
     }
-    var completed by remember(selectedId, progress?.completedTakhtis) {
-        mutableStateOf(progress?.completedTakhtis?.toSet() ?: emptySet())
+    var completed by remember(selectedId, progress) {
+        mutableStateOf(progress?.resolvedCompletedTakhtis?.toSet() ?: emptySet())
     }
-    var weaknesses by remember(selectedId, progress?.makhrajWeaknesses) {
-        mutableStateOf(progress?.makhrajWeaknesses?.toSet() ?: emptySet())
+    var weaknesses by remember(selectedId, progress) {
+        mutableStateOf(progress?.resolvedMakhrajWeaknesses?.toSet() ?: emptySet())
     }
 
     P2Frame(
@@ -534,13 +606,13 @@ fun NooraniProgressScreen(
                     Text(
                         stringResource(
                             R.string.p2_noorani_current_takhti_fragment,
-                            bnDigits((it.currentTakhtiId ?: 0).toString())
+                            bnDigits((it.resolvedCurrentTakhtiId ?: 0).toString())
                         ) +
                             stringResource(
                                 R.string.p2_noorani_completed_fragment,
-                                bnDigits(it.completedTakhtis.size.toString())
+                                bnDigits(it.resolvedCompletedTakhtis.size.toString())
                             ) +
-                            evaluationBn(it.evaluationStatus),
+                            evaluationBn(it.normalizedEvaluationStatus),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -561,8 +633,7 @@ fun NooraniProgressScreen(
                     )
                     P2Dropdown(
                         stringResource(R.string.p2_evaluation),
-                        listOf("BEGINNER", "IN_PROGRESS", "READY_FOR_NAZERA", "COMPLETED")
-                            .map { it to evaluationBn(it) },
+                        NooraniStatusNormalizer.API_STATUSES.map { it to evaluationBn(it) },
                         evaluation, { evaluation = it }
                     )
                     Text(stringResource(R.string.p2_completed_takhtis_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -603,10 +674,10 @@ fun NooraniProgressScreen(
                         viewModel.save(
                             NooraniProgressRequest(
                                 student_id = selectedId,
-                                currentTakhtiId = currentTakhti?.toIntOrNull(),
+                                currentTakhtiId = parseFlexibleInt(currentTakhti),
                                 completedTakhtis = completed.sorted(),
                                 makhrajWeaknesses = weaknesses.sorted(),
-                                evaluationStatus = evaluation,
+                                evaluationStatus = NooraniStatusNormalizer.normalizeForApi(evaluation),
                                 teacherNotes = notes.trim()
                             )
                         )
